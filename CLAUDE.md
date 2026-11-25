@@ -1,0 +1,142 @@
+# Madrasati — Project Memory for Claude Code
+
+Read this file FIRST when a new Claude Code session opens on this
+project. It's the compressed context handoff from the previous machine.
+
+---
+
+## Project
+
+Mobile-first PWA (Next.js 14 App Router + TypeScript + Tailwind + Supabase)
+for small private schools and daycares in Algeria. Multi-tenant via
+`school_id`. Roles: `super_admin`, `director`, `parent`, `student`.
+
+- Live: deployed on Vercel from `main`, auto-deploy on push.
+- Repo: https://github.com/kreeax-dot/Madrasati
+- Current version: **v22** (see `src/lib/version.ts` for the changelog).
+
+## Important commands
+
+```bash
+npm run dev      # local dev
+npx tsc --noEmit # typecheck (always run before pushing)
+npm run build    # production build
+```
+
+Never skip `npx tsc --noEmit` + `next build` before `git push` — Vercel
+auto-deploys and a broken main costs an incident.
+
+## Deploy workflow
+
+Every change: edit → tsc → build → commit → `git push origin main`.
+Vercel picks it up within ~60s. The header badge reads
+`vX · <7-char-sha>` so you can confirm the right build is live
+(director only; hidden for students/parents by design).
+
+**Bump `APP_VERSION` in `src/lib/version.ts` AND the `VERSION` constant
+in `public/sw.js` on every release.** Both need to match — the SW uses
+it to nuke old caches on activate, which is how PWA clients get the new
+build without manual intervention.
+
+## Supabase
+
+- Service-role key is set on Vercel as `SUPABASE_SERVICE_ROLE_KEY`.
+- All director-side write actions go through `adminWriter()` in
+  `src/app/actions/director.ts`, which falls back to the user-scoped
+  client if the service role key is missing (idempotent safety net).
+- RLS is enabled everywhere but we don't rely on it alone for writes —
+  server actions always double-check the school via `getSchoolId()`.
+
+### Migrations
+
+All in `supabase/`. Apply in order in the Supabase SQL Editor. Each is
+idempotent (safe to re-run). After any `ALTER TABLE` we always
+`notify pgrst, 'reload schema'` so PostgREST picks up the change
+without a restart.
+
+| # | Purpose |
+|---|---|
+| schema.sql | Base: schools, profiles, students, payments, messages |
+| v2 | Super admin, classes, schedules, absences, is_active, features |
+| v3 | Student codes, homework, profiles.student_id |
+| v4 | Canteen + public.* helper functions (current_role_value, etc.) |
+| v5 | (user-written) anti-escalation trigger on profiles |
+| v6 | School integrity repair (is_active backfill, FK fixes) |
+| v7 | Exams + remedials + photos + storage buckets + RLS |
+| v8 | students.avatar_url if missing |
+| v9 | student_codes table if missing |
+| v10 | messages table if missing |
+| v11 | students.is_active for disable-account flow |
+| v12 | announcements table (school-wide broadcast) |
+
+If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
+the fix is almost always "apply the migration you haven't run yet".
+
+### Email templates (operator config, one-time)
+
+The OTP flows (student signup + password reset) both use
+`signInWithOtp` + `verifyOtp({type:'email'})` which triggers the
+**Magic Link** email template. That template MUST contain
+`{{ .Token }}` (6-digit code), NOT `{{ .ConfirmationURL }}`.
+
+OTP expiry is controlled by Auth → URL Configuration → "OTP Expiry".
+Keep it ≥ 600 seconds (default 3600 = 1h is fine).
+
+## Architecture — do's and don'ts
+
+**DO**
+
+- Server actions must **never throw** — return `{ ok, error, step, details }`
+  structured results. A throwing action + `revalidatePath` = Next.js
+  "Server Components render" digest error with no useful info.
+- Resolve FK relations with separate batched queries (`.in("id", [...])`),
+  NOT with embedded Supabase join syntax (`students(full_name)`) in
+  pages — embedded joins silently null-out when FKs don't resolve and
+  cause the exact bugs we've chased for weeks.
+- Use `st()` (server-side) or `useTranslation()` (client) for every
+  visible string. Dictionary is in `src/lib/i18n/dictionary.ts`.
+  FR + AR, RTL auto-applied via `<html dir>`.
+- For media uploads, use the user-scoped client when possible; upload is
+  always best-effort (wrap in try/catch, swallow, log). Never block the
+  primary action on a storage failure.
+
+**DON'T**
+
+- Never use `supabase.from("x").select("x, y(z)")` embedded joins on
+  load-bearing pages. It crashes hard when the FK name drifts.
+- Never hardcode UI strings — go through the dictionary.
+- Never throw in a server action if a `revalidatePath` follows. Return
+  an error object.
+
+## Features inventory (where each lives)
+
+- **Dashboard tiles** → `src/lib/features.ts` (iconKey, color, href)
+- **Messaging** (chat-thread model) → `/messages` list +
+  `/messages/[partnerId]` thread + `sendMessageInThread` action
+- **Announcements** (school-wide) → `/announcements` + `createAnnouncement`
+- **Student management** → `/students`, `/students/[id]`, with
+  `StudentDangerZone` component for disable/delete
+- **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
+- **Password reset** → 3-step OTP flow in `/login` → "Mot de passe oublié"
+- **Student signup via code** → 2-step OTP flow (form → OTP verify)
+- **i18n toggle** → `LanguageToggle` in header (FR ↔ AR)
+- **PWA update** → `public/sw.js` nuclear-reset on version change,
+  `PWARegister` auto-reload, `/force-update` escape hatch for stuck users
+
+## Known operator tasks (things the user must do manually)
+
+1. Apply every new migration in Supabase SQL Editor after a release that
+   adds one.
+2. Set `SUPABASE_SERVICE_ROLE_KEY` on Vercel (Production + Preview).
+3. Configure the Magic Link email template with `{{ .Token }}`.
+4. If OTPs expire too fast, raise "OTP Expiry" in Auth → URL Configuration.
+
+## Previous machine notes
+
+Project was developed from `C:\Users\PC PRO MAX\School` on Windows. On
+the Mac, cloning the GitHub repo gives you **100% of the code** (all
+migrations, components, actions, dictionaries).
+
+The version badge in the header is the easiest way to confirm you're
+on the latest build after any deploy: it should read `vX · <sha>` where
+sha matches the latest commit on `main`.
