@@ -6,17 +6,69 @@ import { requireRole } from "@/lib/auth";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
 import { PaymentsExplorer } from "@/components/payments/PaymentsExplorer";
+import { BulkPaymentSheet } from "@/components/payments/BulkPaymentSheet";
 
-export default async function PaymentsPage() {
+/** Lignes par page côté directeur. */
+const PAGE_SIZE = 100;
+
+export default async function PaymentsPage({
+  searchParams,
+}: {
+  searchParams?: { page?: string; status?: string };
+}) {
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
+  const isDirectorView = profile.role === "director";
 
-  const { data: paymentsRaw } = await supabase
+  // PAGINATION — une école de 200 élèves sur 9 mois, c'est 1800 échéances.
+  // Les charger toutes et les pousser au téléphone du directeur était le
+  // principal poste de lenteur de cette page.
+  const page = Math.max(1, Number(searchParams?.page ?? 1) || 1);
+  const statusFilter = searchParams?.status ?? "";
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
+  let paymentsQuery = supabase
     .from("payments")
     .select(
-      "id, amount, status, due_date, paid_at, description, student_id",
+      "id, amount, status, due_date, paid_at, description, student_id, receipt_no",
+      isDirectorView ? { count: "exact" } : {},
     )
     .order("due_date", { ascending: false });
+
+  if (statusFilter === "paid" || statusFilter === "pending") {
+    paymentsQuery =
+      statusFilter === "paid"
+        ? paymentsQuery.eq("status", "paid")
+        : paymentsQuery.neq("status", "paid");
+  }
+  // Un parent n'a que les échéances de ses enfants : pas de pagination, la
+  // liste tient sur un écran et couper l'historique serait une régression.
+  if (isDirectorView) paymentsQuery = paymentsQuery.range(from, to);
+
+  let { data: paymentsRaw, count: totalCount, error: paymentsErr } =
+    await paymentsQuery;
+
+  // receipt_no n'existe pas tant que la v14 n'est pas appliquée.
+  if (paymentsErr && (paymentsErr as any).code === "PGRST204") {
+    let retry = supabase
+      .from("payments")
+      .select(
+        "id, amount, status, due_date, paid_at, description, student_id",
+        isDirectorView ? { count: "exact" } : {},
+      )
+      .order("due_date", { ascending: false });
+    if (statusFilter === "paid" || statusFilter === "pending") {
+      retry =
+        statusFilter === "paid"
+          ? retry.eq("status", "paid")
+          : retry.neq("status", "paid");
+    }
+    if (isDirectorView) retry = retry.range(from, to);
+    const r = await retry;
+    paymentsRaw = r.data as any;
+    totalCount = r.count ?? null;
+  }
 
   const rawList = (paymentsRaw as any[]) ?? [];
   // Resolve student names via a separate query — avoids embedded-join crashes.
@@ -48,13 +100,25 @@ export default async function PaymentsPage() {
     { paid: 0, pending: 0 },
   );
 
-  const isDirector = profile.role === "director";
+  const isDirector = isDirectorView;
 
   if (isDirector) {
-    const { data: students } = await supabase
-      .from("students")
-      .select("id, full_name")
-      .order("full_name");
+    const [{ data: students }, { data: classes }, { count: studentCount }] =
+      await Promise.all([
+        supabase.from("students").select("id, full_name").order("full_name"),
+        supabase
+          .from("classes")
+          .select("id, name")
+          .eq("school_id", profile.school_id ?? "")
+          .order("name"),
+        supabase
+          .from("students")
+          .select("id", { count: "exact", head: true })
+          .eq("school_id", profile.school_id ?? ""),
+      ]);
+
+    const totalPages = Math.max(1, Math.ceil((totalCount ?? 0) / PAGE_SIZE));
+
     return (
       <div className="space-y-5">
         <Realtime tables={["payments"]} />
@@ -65,9 +129,17 @@ export default async function PaymentsPage() {
           accent="from-emerald-500 to-emerald-700"
         />
         <Totals paid={totals.paid} pending={totals.pending} />
+        <BulkPaymentSheet
+          classes={(classes as any[]) ?? []}
+          studentCount={studentCount ?? 0}
+        />
         <PaymentsExplorer
           payments={list}
           students={(students as any[]) ?? []}
+          page={page}
+          totalPages={totalPages}
+          totalCount={totalCount ?? list.length}
+          statusFilter={statusFilter}
         />
       </div>
     );
@@ -97,14 +169,14 @@ export default async function PaymentsPage() {
       {next ? (
         <div className="card border-0 bg-gradient-to-br from-emerald-500 to-emerald-700 p-5 text-white">
           <p className="text-[11px] font-medium uppercase tracking-wide text-white/80">
-            Prochaine échéance
+            {st("page.payments.nextDue")}
           </p>
           <p className="mt-2 text-3xl font-bold">
             {formatCurrency(Number(next.amount))}
           </p>
           <p className="mt-1 text-sm text-white/90">{next.description}</p>
           <p className="mt-2 text-xs text-white/80">
-            À régler avant le {formatDate(next.due_date)}
+            {st("page.payments.payBefore")} {formatDate(next.due_date)}
           </p>
         </div>
       ) : (
@@ -113,26 +185,36 @@ export default async function PaymentsPage() {
             <Check className="h-4 w-4" />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold">Aucun paiement à venir</p>
-            <p className="mt-0.5 text-xs">Tout est à jour.</p>
+            <p className="text-sm font-semibold">
+              {st("page.payments.allClear")}
+            </p>
+            <p className="mt-0.5 text-xs">{st("page.payments.allClearHint")}</p>
           </div>
         </div>
       )}
 
       <div className="grid grid-cols-2 gap-3">
-        <Stat label="Réglé" value={formatCurrency(totals.paid)} tone="emerald" />
-        <Stat label="Restant" value={formatCurrency(totals.pending)} tone="amber" />
+        <Stat
+          label={st("page.payments.settled")}
+          value={formatCurrency(totals.paid)}
+          tone="emerald"
+        />
+        <Stat
+          label={st("page.payments.remaining")}
+          value={formatCurrency(totals.pending)}
+          tone="amber"
+        />
       </div>
 
       <section>
         <div className="mb-2 flex items-center gap-2">
           <Clock className="h-4 w-4 text-amber-500" />
-          <h2 className="section-title">À venir</h2>
+          <h2 className="section-title">{st("page.payments.upcoming")}</h2>
           <span className="text-[11px] text-slate-400">· {upcoming.length}</span>
         </div>
         {upcoming.length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-slate-400">
-            Rien d&apos;exigible.
+            {st("page.payments.noneDue")}
           </div>
         ) : (
           <ul className="card divide-y divide-slate-100">
@@ -146,12 +228,12 @@ export default async function PaymentsPage() {
       <section>
         <div className="mb-2 flex items-center gap-2">
           <Wallet className="h-4 w-4 text-emerald-500" />
-          <h2 className="section-title">Historique</h2>
+          <h2 className="section-title">{st("page.payments.history")}</h2>
           <span className="text-[11px] text-slate-400">· {history.length}</span>
         </div>
         {history.length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-slate-400">
-            Aucun paiement réglé pour le moment.
+            {st("page.payments.noHistory")}
           </div>
         ) : (
           <ul className="card divide-y divide-slate-100">
@@ -181,8 +263,8 @@ function PaymentRow({
         <p className="mt-0.5 truncate text-xs text-slate-500">
           {payment.students?.full_name ?? "—"} ·{" "}
           {historic && payment.paid_at
-            ? `Payé le ${formatDate(payment.paid_at)}`
-            : `Échéance ${formatDate(payment.due_date)}`}
+            ? `${st("page.payments.paidOn")} ${formatDate(payment.paid_at)}`
+            : `${st("page.payments.dueOn")} ${formatDate(payment.due_date)}`}
         </p>
       </div>
       <div className="text-right">
@@ -198,8 +280,16 @@ function PaymentRow({
 function Totals({ paid, pending }: { paid: number; pending: number }) {
   return (
     <div className="grid grid-cols-2 gap-3">
-      <Stat label="Encaissé" value={formatCurrency(paid)} tone="emerald" />
-      <Stat label="En attente" value={formatCurrency(pending)} tone="amber" />
+      <Stat
+        label={st("page.payments.collected")}
+        value={formatCurrency(paid)}
+        tone="emerald"
+      />
+      <Stat
+        label={st("page.payments.pending")}
+        value={formatCurrency(pending)}
+        tone="amber"
+      />
     </div>
   );
 }
@@ -228,7 +318,15 @@ function Stat({
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "paid") return <span className="badge-green">Payé</span>;
-  if (status === "overdue") return <span className="badge-red">En retard</span>;
-  return <span className="badge-amber">En attente</span>;
+  if (status === "paid")
+    return (
+      <span className="badge-green">{st("page.payments.status.paid")}</span>
+    );
+  if (status === "overdue")
+    return (
+      <span className="badge-red">{st("page.payments.status.overdue")}</span>
+    );
+  return (
+    <span className="badge-amber">{st("page.payments.status.pending")}</span>
+  );
 }

@@ -12,6 +12,7 @@ import {
   X,
 } from "lucide-react";
 import { sendMessage } from "@/app/actions/director";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Cls = { id: string; name: string };
 type Student = { id: string; full_name: string; class_id: string | null };
@@ -29,6 +30,7 @@ export function MessageComposer({
   classes: Cls[];
   students: Student[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<"student" | "class">("student");
   const [studentQuery, setStudentQuery] = useState("");
@@ -61,7 +63,7 @@ export function MessageComposer({
     fd.set("scope", scope);
     if (scope === "student") {
       if (!selectedStudentId) {
-        setError({ message: "Sélectionnez un élève.", step: "client_validate" });
+        setError({ message: t("remedial.pickStudent"), step: "client_validate" });
         return;
       }
       fd.set("student_id", selectedStudentId);
@@ -72,7 +74,7 @@ export function MessageComposer({
         if (res.ok) {
           setSuccess(
             res.recipientCount === 1
-              ? "Message envoyé."
+              ? t("msg.sent")
               : `Message envoyé à ${res.recipientCount} destinataires.`,
           );
           (e.target as HTMLFormElement).reset();
@@ -121,7 +123,7 @@ export function MessageComposer({
                   Nouveau message
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Envoyé à l&apos;élève, ses parents, ou toute une classe.
+                  {t("msg.composeHint")}
                 </p>
               </div>
               <button
@@ -164,7 +166,7 @@ export function MessageComposer({
             <form onSubmit={onSubmit} className="space-y-3">
               {scope === "student" ? (
                 <div>
-                  <label className="label">Élève</label>
+                  <label className="label">{t("role.student")}</label>
                   {selectedStudent ? (
                     <div className="flex items-center justify-between rounded-xl bg-brand-50 px-3 py-2.5 text-sm">
                       <span className="truncate font-medium text-brand-900">
@@ -187,19 +189,18 @@ export function MessageComposer({
                           value={studentQuery}
                           onChange={(e) => setStudentQuery(e.target.value)}
                           className="input pl-9"
-                          placeholder="Rechercher un élève par nom…"
+                          placeholder={t("msg.searchStudent")}
                         />
                       </div>
                       {students.length === 0 ? (
                         <p className="mt-2 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800">
-                          Aucun élève dans votre école. Créez-en un d&apos;abord
-                          dans la section Élèves.
+                          {t("msg.noStudent")}
                         </p>
                       ) : (
                         <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-200">
                           {filteredStudents.length === 0 ? (
                             <li className="px-3 py-4 text-center text-xs text-slate-400">
-                              Aucun résultat.
+                              {t("msg.noResults")}
                             </li>
                           ) : (
                             filteredStudents.map((s) => (
@@ -226,7 +227,7 @@ export function MessageComposer({
                 <div>
                   <label className="label">Classe</label>
                   <select name="class_id" required className="input">
-                    <option value="">— Sélectionner —</option>
+                    <option value="">{t("common.select")}</option>
                     {classes.map((c) => (
                       <option key={c.id} value={c.id}>
                         {c.name}
@@ -242,7 +243,7 @@ export function MessageComposer({
                   name="subject"
                   required
                   className="input"
-                  placeholder="Réunion parents-professeurs"
+                  placeholder={t("msg.subjectPlaceholder")}
                   maxLength={120}
                 />
               </div>

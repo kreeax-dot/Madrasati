@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { initials } from "@/lib/utils";
 import { markMessageRead, sendReply } from "@/app/actions/director";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Msg = {
   id: string;
@@ -50,11 +51,8 @@ export function MessagesInbox({ messages }: { messages: Msg[] }) {
     if (!m.read_at && !optimisticRead.has(m.id)) {
       setOptimisticRead((s) => new Set(s).add(m.id));
       startReadTransition(async () => {
-        try {
-          await markMessageRead(m.id);
-        } catch {
-          /* non-fatal */
-        }
+        // Read receipts are best-effort: never surface a failure here.
+        await markMessageRead(m.id);
       });
     }
   }
@@ -145,6 +143,7 @@ function ReplyBox({
   messageId: string;
   senderName: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [body, setBody] = useState("");
   const [pending, startTransition] = useTransition();
@@ -184,7 +183,7 @@ function ReplyBox({
         className="mt-3 inline-flex items-center gap-2 rounded-xl bg-brand-50 px-3 py-1.5 text-xs font-semibold text-brand-700 active:scale-[0.97]"
       >
         <Reply className="h-3.5 w-3.5" />
-        Répondre
+        {t("msg.reply")}
       </button>
     );
   }
@@ -199,7 +198,7 @@ function ReplyBox({
         onChange={(e) => setBody(e.target.value)}
         rows={3}
         className="input resize-none text-sm"
-        placeholder="Votre réponse…"
+        placeholder={t("msg.replyPlaceholder")}
         maxLength={2000}
         autoFocus
       />
@@ -211,7 +210,7 @@ function ReplyBox({
       )}
       {success && (
         <div className="rounded-xl bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
-          Réponse envoyée.
+          {t("msg.replySent")}
         </div>
       )}
       <div className="flex gap-2">
@@ -225,7 +224,7 @@ function ReplyBox({
           disabled={pending}
           className="flex-1 rounded-xl bg-slate-100 py-2 text-sm font-medium text-slate-700"
         >
-          Annuler
+          {t("common.cancel")}
         </button>
         <button
           type="button"
@@ -238,7 +237,7 @@ function ReplyBox({
           ) : (
             <Send className="h-4 w-4" />
           )}
-          Envoyer
+          {t("common.send")}
         </button>
       </div>
     </div>

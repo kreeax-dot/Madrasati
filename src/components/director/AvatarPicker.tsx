@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { Camera, ImagePlus, X } from "lucide-react";
 import { initials as initialsOf } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 export function AvatarPicker({
   name,
@@ -15,6 +16,7 @@ export function AvatarPicker({
   defaultUrl?: string | null;
   size?: number;
 }) {
+  const { t } = useTranslation();
   const ref = useRef<HTMLInputElement>(null);
   const [preview, setPreview] = useState<string | null>(defaultUrl);
   const [cleared, setCleared] = useState(false);
@@ -40,7 +42,7 @@ export function AvatarPicker({
         onClick={() => ref.current?.click()}
         className="relative shrink-0 overflow-hidden rounded-full ring-2 ring-white shadow-soft"
         style={{ width: size, height: size }}
-        aria-label="Choisir une photo"
+        aria-label={t("avatar.pick")}
       >
         {preview ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -56,7 +58,7 @@ export function AvatarPicker({
         )}
         <span className="absolute bottom-0 inset-x-0 flex items-center justify-center gap-1 bg-black/50 py-1 text-[10px] font-medium text-white">
           <ImagePlus className="h-3 w-3" />
-          Photo
+          {t("photo.photo")}
         </span>
       </button>
       <input
@@ -76,7 +78,7 @@ export function AvatarPicker({
             className="inline-flex items-center gap-1 text-red-600"
           >
             <X className="h-3 w-3" />
-            Retirer
+            {t("common.remove")}
           </button>
         )}
       </div>

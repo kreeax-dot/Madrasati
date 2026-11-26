@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { AlertTriangle, RotateCcw } from "lucide-react";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 /**
  * Next.js error boundary for the authenticated app routes.
@@ -17,6 +18,8 @@ export default function AppError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     // Bubbles into Vercel logs so we can correlate `digest` with a real cause.
     console.error("[app/error.tsx]", error);
@@ -28,12 +31,10 @@ export default function AppError({
         <AlertTriangle className="h-7 w-7" />
       </div>
       <h1 className="mt-5 text-xl font-bold text-slate-900">
-        Quelque chose s&apos;est mal passé
+        {t("error.title")}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600">
-        Une erreur est survenue lors du chargement de cette page.
-        Réessayez — si le problème persiste, déconnectez-vous puis
-        reconnectez-vous.
+        {t("error.body")}
       </p>
       {error.digest && (
         <p className="mt-3 rounded-lg bg-slate-100 px-3 py-1 font-mono text-[10px] text-slate-500">
@@ -46,13 +47,13 @@ export default function AppError({
         className="btn-primary mt-8 w-full"
       >
         <RotateCcw className="h-4 w-4" />
-        Réessayer
+        {t("common.retry")}
       </button>
       <a
         href="/dashboard"
         className="mt-3 text-sm font-medium text-brand-600 underline-offset-2 hover:underline"
       >
-        Retour à l&apos;accueil
+        {t("error.home")}
       </a>
     </div>
   );

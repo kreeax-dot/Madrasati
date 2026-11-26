@@ -288,3 +288,88 @@ export async function redeemCodeAndCreateAccount(
       "Veuillez vérifier votre email — un code de vérification a été envoyé.",
   };
 }
+
+
+/**
+ * Résout un code d'accès sans rien consommer, pour que l'écran de connexion
+ * n'ait qu'UN seul champ « J'ai un code » au lieu d'un onglet par rôle.
+ *
+ * Le parent comme l'élève reçoivent un code du même format ; c'est la table
+ * dans laquelle il est trouvé qui dit de quel parcours il s'agit. Renvoyer le
+ * nom de l'élève permet d'afficher « Compte parent de Yacine B. » avant la
+ * saisie, ce qui attrape tout de suite un code remis à la mauvaise personne.
+ *
+ * Ne consomme rien et n'ouvre aucune session. Le code fait 7 caractères sur
+ * un alphabet de 31 (~2,7e10 combinaisons), donc l'énumération n'est pas
+ * praticable ; on ne renvoie malgré tout que le strict nécessaire.
+ */
+export type AccessCodeLookup =
+  | { ok: true; kind: "student" | "parent"; studentName: string }
+  | { ok: false; error: string };
+
+export async function lookupAccessCode(
+  rawCode: string,
+): Promise<AccessCodeLookup> {
+  try {
+    const code = String(rawCode ?? "").trim().toUpperCase();
+    if (!code) return { ok: false, error: "Code requis" };
+
+    const admin = createAdminClient();
+
+    const [studentRes, parentRes] = await Promise.all([
+      admin
+        .from("student_codes")
+        .select("student_id, used_at, expires_at")
+        .eq("code", code)
+        .maybeSingle(),
+      admin
+        .from("parent_codes")
+        .select("student_id, used_at, expires_at")
+        .eq("code", code)
+        .maybeSingle(),
+    ]);
+
+    // parent_codes n'existe pas tant que la v13 n'est pas appliquée : on ne
+    // casse pas le parcours élève pour autant.
+    const parentTableMissing = parentRes.error?.message
+      ?.toLowerCase()
+      .includes("could not find the table");
+    if (parentRes.error && !parentTableMissing) {
+      return { ok: false, error: parentRes.error.message };
+    }
+    if (studentRes.error) {
+      return { ok: false, error: studentRes.error.message };
+    }
+
+    const student = studentRes.data as any;
+    const parent = parentTableMissing ? null : (parentRes.data as any);
+
+    if (student && parent) {
+      // Impossible en pratique (generateParentCode vérifie la collision),
+      // mais on refuse plutôt que de deviner.
+      return { ok: false, error: "Code ambigu — contactez votre école." };
+    }
+
+    const row = student ?? parent;
+    if (!row) return { ok: false, error: "Code invalide" };
+    if (row.used_at) return { ok: false, error: "Code déjà utilisé" };
+    if (row.expires_at && new Date(row.expires_at) < new Date()) {
+      return { ok: false, error: "Code expiré" };
+    }
+
+    const { data: st } = await admin
+      .from("students")
+      .select("full_name")
+      .eq("id", row.student_id)
+      .maybeSingle();
+
+    return {
+      ok: true,
+      kind: student ? "student" : "parent",
+      studentName: (st as any)?.full_name ?? "",
+    };
+  } catch (err: any) {
+    console.error("[lookupAccessCode]", err);
+    return { ok: false, error: err?.message ?? "Erreur inconnue" };
+  }
+}

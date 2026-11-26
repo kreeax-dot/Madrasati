@@ -1,9 +1,19 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { Check, Loader2, Plus, Search } from "lucide-react";
+import Link from "next/link";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Plus,
+  Receipt,
+  Search,
+} from "lucide-react";
 import { createPayment, markPaymentPaid } from "@/app/actions/director";
 import { formatCurrency, formatDate } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Payment = {
   id: string;
@@ -22,11 +32,29 @@ type Filter = "all" | "pending" | "paid";
 export function PaymentsExplorer({
   payments,
   students,
+  page = 1,
+  totalPages = 1,
+  totalCount,
+  statusFilter = "",
 }: {
   payments: Payment[];
   students: Student[];
+  /** Page courante (1-indexée) — la liste est paginée côté serveur. */
+  page?: number;
+  totalPages?: number;
+  /** Nombre total d'échéances, toutes pages confondues. */
+  totalCount?: number;
+  /** Filtre de statut appliqué côté serveur, via l'URL. */
+  statusFilter?: string;
 }) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const { t } = useTranslation();
+  // Le filtre de statut est passé en URL pour qu'il porte sur TOUTE la base
+  // et pas seulement sur les 100 lignes chargées. La recherche texte, elle,
+  // reste locale à la page affichée — c'est signalé à l'utilisateur.
+  const filter: Filter =
+    statusFilter === "paid" || statusFilter === "pending"
+      ? (statusFilter as Filter)
+      : "all";
   const [query, setQuery] = useState("");
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -36,15 +64,13 @@ export function PaymentsExplorer({
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return payments.filter((p) => {
-      const status = optimisticPaid.has(p.id) ? "paid" : p.status;
-      if (filter !== "all" && status !== filter) return false;
       if (!q) return true;
       return (
         p.description.toLowerCase().includes(q) ||
         (p.students?.full_name ?? "").toLowerCase().includes(q)
       );
     });
-  }, [payments, query, filter, optimisticPaid]);
+  }, [payments, query]);
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -52,7 +78,8 @@ export function PaymentsExplorer({
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        await createPayment(fd);
+        const res = await createPayment(fd);
+        if (!res.ok) return setError(res.error);
         (e.target as HTMLFormElement).reset();
         setOpen(false);
       } catch (err: any) {
@@ -62,9 +89,19 @@ export function PaymentsExplorer({
   }
 
   function onMarkPaid(id: string) {
+    setError(null);
     setOptimisticPaid((prev) => new Set(prev).add(id));
     startTransition(async () => {
-      await markPaymentPaid(id);
+      const res = await markPaymentPaid(id);
+      if (!res.ok) {
+        // Not actually paid — undo the optimistic badge.
+        setOptimisticPaid((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setError(res.error);
+      }
     });
   }
 
@@ -78,9 +115,9 @@ export function PaymentsExplorer({
       {open && (
         <form onSubmit={onSubmit} className="card space-y-3 p-4">
           <div>
-            <label className="label">Élève</label>
+            <label className="label">{t("role.student")}</label>
             <select name="student_id" required className="input">
-              <option value="">— Sélectionner —</option>
+              <option value="">{t("common.select")}</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>{s.full_name}</option>
               ))}
@@ -101,13 +138,13 @@ export function PaymentsExplorer({
               <input name="amount" type="number" min="1" required className="input" placeholder="12000" />
             </div>
             <div>
-              <label className="label">Échéance</label>
+              <label className="label">{t("page.payments.dueOn")}</label>
               <input name="due_date" type="date" required className="input" />
             </div>
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" name="already_paid" className="h-4 w-4" />
-            Déjà payé (enregistrer dans l&apos;historique)
+            {t("page.payments.alreadyPaid")}
           </label>
           {error && (
             <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
@@ -127,19 +164,30 @@ export function PaymentsExplorer({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           className="input pl-10"
-          placeholder="Rechercher…"
+          placeholder={t("common.search")}
         />
       </div>
 
-      <div className="flex gap-2">
-        <Pill active={filter === "all"} onClick={() => setFilter("all")}>Tous</Pill>
-        <Pill active={filter === "pending"} onClick={() => setFilter("pending")}>En attente</Pill>
-        <Pill active={filter === "paid"} onClick={() => setFilter("paid")}>Payés</Pill>
+      <div className="flex items-center gap-2">
+        <FilterLink active={filter === "all"} status="">
+          {t("common.all")}
+        </FilterLink>
+        <FilterLink active={filter === "pending"} status="pending">
+          {t("page.payments.pending")}
+        </FilterLink>
+        <FilterLink active={filter === "paid"} status="paid">
+          {t("page.payments.filterPaid")}
+        </FilterLink>
+        {typeof totalCount === "number" && (
+          <span className="ml-auto shrink-0 text-[11px] text-slate-400">
+            {totalCount} {t("bulk.rows")}
+          </span>
+        )}
       </div>
 
       {filtered.length === 0 ? (
         <div className="card px-4 py-10 text-center text-sm text-slate-400">
-          Aucun paiement.
+          {t("page.payments.empty")}
         </div>
       ) : (
         <ul className="card divide-y divide-slate-100">
@@ -164,7 +212,13 @@ export function PaymentsExplorer({
                     {formatCurrency(Number(p.amount))}
                   </p>
                   {isPaid ? (
-                    <span className="badge-green">Payé</span>
+                    <Link
+                      href={`/payments/${p.id}/receipt`}
+                      className="mt-1 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 active:scale-[0.97]"
+                    >
+                      <Receipt className="h-3 w-3" />
+                      {t("receipt.title")}
+                    </Link>
                   ) : (
                     <button
                       type="button"
@@ -173,7 +227,7 @@ export function PaymentsExplorer({
                       className="mt-1 inline-flex items-center gap-1 rounded-lg bg-emerald-50 px-2 py-1 text-[11px] font-medium text-emerald-700 active:scale-[0.97]"
                     >
                       <Check className="h-3 w-3" />
-                      Marquer payé
+                      {t("page.payments.markPaid")}
                     </button>
                   )}
                 </div>
@@ -182,7 +236,77 @@ export function PaymentsExplorer({
           })}
         </ul>
       )}
+
+      <Pagination page={page} totalPages={totalPages} status={statusFilter} />
     </div>
+  );
+}
+
+/**
+ * Filtre de statut sous forme de lien : il repart au serveur, donc il porte
+ * sur l'ensemble des échéances et pas uniquement sur la page chargée.
+ */
+function FilterLink({
+  active,
+  status,
+  children,
+}: {
+  active: boolean;
+  status: string;
+  children: React.ReactNode;
+}) {
+  const href = status ? `/payments?status=${status}` : "/payments";
+  return (
+    <Link
+      href={href}
+      scroll={false}
+      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+        active
+          ? "bg-brand-600 text-white shadow-soft"
+          : "bg-white border border-slate-200 text-slate-600"
+      }`}
+    >
+      {children}
+    </Link>
+  );
+}
+
+function Pagination({
+  page,
+  totalPages,
+  status,
+}: {
+  page: number;
+  totalPages: number;
+  status: string;
+}) {
+  if (totalPages <= 1) return null;
+  const q = (p: number) =>
+    `/payments?page=${p}${status ? `&status=${status}` : ""}`;
+  return (
+    <nav className="flex items-center justify-between gap-3 pt-1">
+      {page > 1 ? (
+        <Link href={q(page - 1)} scroll={false} className="btn-ghost px-3 py-2">
+          <ChevronLeft className="h-4 w-4" />
+        </Link>
+      ) : (
+        <span className="px-3 py-2 opacity-30">
+          <ChevronLeft className="h-4 w-4" />
+        </span>
+      )}
+      <span className="text-xs font-medium text-slate-500">
+        {page} / {totalPages}
+      </span>
+      {page < totalPages ? (
+        <Link href={q(page + 1)} scroll={false} className="btn-ghost px-3 py-2">
+          <ChevronRight className="h-4 w-4" />
+        </Link>
+      ) : (
+        <span className="px-3 py-2 opacity-30">
+          <ChevronRight className="h-4 w-4" />
+        </span>
+      )}
+    </nav>
   );
 }
 

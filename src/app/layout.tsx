@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PWARegister } from "@/components/PWARegister";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
+import { getServerLocale, serverDir } from "@/lib/i18n/server";
 
 export const metadata: Metadata = {
   title: "Madrasati — School Manager",
@@ -31,10 +32,18 @@ export default function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
+  // lang + dir are resolved ON THE SERVER from the locale cookie. Before,
+  // `lang="fr"` was hardcoded and `dir` was only set by a client effect
+  // after hydration — so an Arabic user got a full LTR first paint and
+  // then a visible flip to RTL. Rendering both here removes the jump and
+  // means the very first visit is already Arabic + RTL.
+  const locale = getServerLocale();
+  const dir = serverDir();
+
   return (
-    <html lang="fr">
+    <html lang={locale} dir={dir}>
       <body className="min-h-dvh bg-slate-50 text-slate-900">
-        <LanguageProvider>{children}</LanguageProvider>
+        <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
         <PWARegister />
       </body>
     </html>

@@ -7,7 +7,12 @@ import {
   useEffect,
   useState,
 } from "react";
-import { t as translate, type DictionaryKey, type Locale } from "./dictionary";
+import {
+  DEFAULT_LOCALE,
+  t as translate,
+  type DictionaryKey,
+  type Locale,
+} from "./dictionary";
 
 const STORAGE_KEY = "madrasati:locale";
 const COOKIE_NAME = "madrasati_locale";
@@ -37,24 +42,37 @@ const I18nContext = createContext<Ctx | null>(null);
  * localStorage and the document's `lang` + `dir` attributes are updated
  * whenever it changes — so Arabic flips the entire UI to RTL.
  */
-export function LanguageProvider({ children }: { children: React.ReactNode }) {
-  const [locale, setLocaleState] = useState<Locale>("fr");
+export function LanguageProvider({
+  children,
+  initialLocale = DEFAULT_LOCALE,
+}: {
+  children: React.ReactNode;
+  /**
+   * Resolved on the server from the locale cookie and passed down by the
+   * root layout, so the first client render already matches the server
+   * markup. Without it the provider started at a hardcoded locale and
+   * every Arabic user saw one French LTR frame before the flip.
+   */
+  initialLocale?: Locale;
+}) {
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
-  // Hydrate from localStorage once on mount, then mirror to cookie so
-  // server components can also read it.
+  // Reconcile with localStorage once on mount, then mirror to the cookie so
+  // server components agree with the client on the next navigation.
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
       if (saved === "fr" || saved === "ar") {
-        setLocaleState(saved);
+        if (saved !== initialLocale) setLocaleState(saved);
         setLocaleCookie(saved);
       } else {
-        setLocaleCookie("fr");
+        // First ever visit: persist whatever the server decided.
+        setLocaleCookie(initialLocale);
       }
     } catch {
       /* ignore */
     }
-  }, []);
+  }, [initialLocale]);
 
   // Sync <html lang> + dir whenever locale changes.
   useEffect(() => {
@@ -98,12 +116,13 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
 export function useTranslation() {
   const ctx = useContext(I18nContext);
   if (!ctx) {
-    // Default to FR if used outside the provider (server components etc.).
+    // Used outside the provider (e.g. a stray server component): fall back
+    // to the app default rather than to French.
     return {
-      locale: "fr" as Locale,
+      locale: DEFAULT_LOCALE,
       setLocale: () => {},
-      t: (k: DictionaryKey) => translate("fr", k),
-      dir: "ltr" as const,
+      t: (k: DictionaryKey) => translate(DEFAULT_LOCALE, k),
+      dir: DEFAULT_LOCALE === "ar" ? ("rtl" as const) : ("ltr" as const),
     };
   }
   return ctx;

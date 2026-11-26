@@ -17,3 +17,6 @@ next-env.d.ts
 *.tsbuildinfo
 
 .vercel
+
+# Config locale du serveur de dev (panneau navigateur Claude Code)
+.claude/launch.json

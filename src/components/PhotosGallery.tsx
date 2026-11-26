@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { Images, Trash2, X } from "lucide-react";
 import { deletePhoto } from "@/app/actions/director";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Photo = {
   id: string;
@@ -24,16 +25,27 @@ export function PhotosGallery({
   individualPhotos: Photo[];
   canDelete: boolean;
 }) {
+  const { t } = useTranslation();
   const [tab, setTab] = useState<"class" | "individual">("class");
   const [lightbox, setLightbox] = useState<Photo | null>(null);
   const [deleted, setDeleted] = useState<Set<string>>(new Set());
+  const [error, setError] = useState<string | null>(null);
   const [, startTransition] = useTransition();
 
   function onDelete(id: string) {
+    setError(null);
     setDeleted((s) => new Set(s).add(id));
     if (lightbox?.id === id) setLightbox(null);
     startTransition(async () => {
-      await deletePhoto(id);
+      const res = await deletePhoto(id);
+      if (!res.ok) {
+        setDeleted((s) => {
+          const next = new Set(s);
+          next.delete(id);
+          return next;
+        });
+        setError(res.error);
+      }
     });
   }
 
@@ -43,6 +55,11 @@ export function PhotosGallery({
 
   return (
     <div className="space-y-4">
+      {error && (
+        <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+          {error}
+        </div>
+      )}
       <div className="grid grid-cols-2 gap-2 rounded-xl bg-slate-100 p-1">
         <button
           type="button"
@@ -53,7 +70,7 @@ export function PhotosGallery({
               : "text-slate-500"
           }`}
         >
-          Photos de classe
+          {t("page.photos.tab.class")}
           <span className="ml-1 text-xs text-slate-400">({cls.length})</span>
         </button>
         <button
@@ -65,7 +82,7 @@ export function PhotosGallery({
               : "text-slate-500"
           }`}
         >
-          Mes photos
+          {t("page.photos.tab.individual")}
           <span className="ml-1 text-xs text-slate-400">({ind.length})</span>
         </button>
       </div>
@@ -73,7 +90,7 @@ export function PhotosGallery({
       {items.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 px-4 py-10 text-slate-400">
           <Images className="h-6 w-6" />
-          <p className="text-sm">Aucune photo.</p>
+          <p className="text-sm">{t("page.photos.empty")}</p>
         </div>
       ) : (
         <ul className="grid grid-cols-2 gap-3">
@@ -103,7 +120,7 @@ export function PhotosGallery({
                   <p className="truncate text-[10px] text-slate-400">
                     {tab === "class"
                       ? p.classes?.name ?? "Classe"
-                      : p.students?.full_name ?? "Élève"}
+                      : p.students?.full_name ?? t("role.student")}
                   </p>
                 </div>
                 {canDelete && (

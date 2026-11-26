@@ -5,6 +5,7 @@ import { getCurrentSchool } from "@/lib/school";
 import { signOut } from "@/app/actions/auth";
 import { BottomNav } from "@/components/nav/BottomNav";
 import { AppHeader } from "@/components/nav/AppHeader";
+import { st } from "@/lib/i18n/server";
 
 export default async function AppLayout({
   children,
@@ -32,9 +33,14 @@ export default async function AppLayout({
 
   return (
     <div className="mx-auto min-h-dvh w-full max-w-md bg-slate-50 pb-24">
-      <AppHeader />
+      {/* `no-print` : à l'impression d'un reçu, la navigation disparaît. */}
+      <div className="no-print">
+        <AppHeader />
+      </div>
       <main className="px-5 pt-2 pb-6">{children}</main>
-      <BottomNav role={profile.role} />
+      <div className="no-print">
+        <BottomNav role={profile.role} />
+      </div>
     </div>
   );
 }
@@ -52,16 +58,16 @@ function NotProvisioned({
         <ShieldAlert className="h-7 w-7" />
       </div>
       <h1 className="mt-5 text-xl font-bold text-slate-900">
-        Compte non activé
+        {st("app.notProvisioned")}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600">
         {reason === "no_school"
-          ? "Votre compte n'est pas associé à une école. Contactez le directeur de votre école pour obtenir un accès."
-          : `${schoolName ?? "Votre école"} est actuellement désactivée. Contactez l'administration.`}
+          ? st("app.notProvisionedBody")
+          : `${schoolName ?? st("app.yourSchool")} — ${st("app.schoolDisabled")}`}
       </p>
       <form action={signOut} className="mt-8 w-full">
         <button type="submit" className="btn-primary w-full">
-          Se déconnecter
+          {st("auth.signout")}
         </button>
       </form>
     </div>

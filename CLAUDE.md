@@ -68,6 +68,8 @@ without a restart.
 | v10 | messages table if missing |
 | v11 | students.is_active for disable-account flow |
 | v12 | announcements table (school-wide broadcast) |
+| v13 | parent_codes (comptes parents) + index students.parent_id |
+| v14 | schools.nif/rc, payments.receipt_no/method, next_receipt_no(), index |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -117,6 +119,19 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Student management** → `/students`, `/students/[id]`, with
   `StudentDangerZone` component for disable/delete
 - **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
+- **Comptes parents** → `parent_codes` (migration v13), `generateParentCode`
+  côté directeur (`ParentAccessCard` sur la fiche élève), inscription par
+  code sur `/login` (onglet « J'ai un code », 3 étapes : code → formulaire →
+  OTP), `AddChildCard` sur `/students` pour rattacher un 2e enfant.
+  Un code par enfant ; même email ⇒ un seul compte, plusieurs enfants.
+- **Facturation en masse** → `createPaymentsBulk` + `BulkPaymentSheet` sur
+  `/payments` (école ou classe × N mensualités, sans doublon)
+- **Reçus** → `payments.receipt_no` attribué par `next_receipt_no()` en base
+  à l'encaissement ; NIF/RC de l'école dans `schools` (migration v14)
+- **Compression images** → `src/lib/image.ts`, côté client avant upload
+  (Canvas, WebP si possible). Photos ~300 Ko, avatars 512 px.
+- **Pagination** → `/payments` et `/absences`, 100 lignes/page côté directeur,
+  état porté par l'URL (`?page=`, `?status=`)
 - **Password reset** → 3-step OTP flow in `/login` → "Mot de passe oublié"
 - **Student signup via code** → 2-step OTP flow (form → OTP verify)
 - **i18n toggle** → `LanguageToggle` in header (FR ↔ AR)

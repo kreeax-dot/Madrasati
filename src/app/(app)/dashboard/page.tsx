@@ -8,6 +8,14 @@ import { features, type FeatureKey } from "@/lib/features";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
 import { MigrationBanner } from "@/components/director/MigrationBanner";
+import {
+  AlertsPanel,
+  type DirectorAlerts,
+} from "@/components/director/AlertsPanel";
+import {
+  ChildTodayCard,
+  type ChildToday,
+} from "@/components/parent/ChildTodayCard";
 import { st } from "@/lib/i18n/server";
 
 export default async function DashboardPage() {
@@ -56,9 +64,13 @@ export default async function DashboardPage() {
   ] = await Promise.all([
     studentsQ,
     paymentsQ,
+    // Unread must be scoped to ME as recipient. Without it a director (whose
+    // RLS lets them read the whole school's messages) counted every unread
+    // row in the school, including the ones they sent themselves.
     supabase
       .from("messages")
       .select("id", { count: "exact", head: true })
+      .eq("recipient_id", profile.id)
       .is("read_at", null),
     supabase
       .from("homework")
@@ -153,6 +165,156 @@ export default async function DashboardPage() {
     (k) => enabled[k] !== false || alwaysOn.has(k),
   );
 
+  // ── ALERTES DIRECTEUR ───────────────────────────────────────────────
+  // Trois signaux calculés sur des données qu'on a déjà. On les calcule
+  // seulement pour le directeur, et chaque requête est tolérante : une
+  // alerte indisponible ne doit jamais casser le dashboard.
+  let alerts: DirectorAlerts | null = null;
+  if (isDirector && profile.school_id) {
+    const today = new Date().toISOString().slice(0, 10);
+    const since = new Date(Date.now() - 30 * 24 * 3600 * 1000)
+      .toISOString()
+      .slice(0, 10);
+
+    const [overdueRes, absRes, noParentRes] = await Promise.allSettled([
+      reader
+        .from("payments")
+        .select("amount")
+        .eq("school_id", profile.school_id)
+        .neq("status", "paid")
+        .lt("due_date", today),
+      reader
+        .from("absences")
+        .select("student_id")
+        .eq("school_id", profile.school_id)
+        .gte("date", since),
+      reader
+        .from("students")
+        .select("id", { count: "exact", head: true })
+        .eq("school_id", profile.school_id)
+        .is("parent_id", null),
+    ]);
+
+    const overdueRows =
+      overdueRes.status === "fulfilled"
+        ? ((overdueRes.value as any).data as any[]) ?? []
+        : [];
+
+    // 3 absences ou plus sur 30 jours : le seuil où un directeur décroche
+    // son téléphone.
+    let repeated = 0;
+    if (absRes.status === "fulfilled") {
+      const byStudent = new Map<string, number>();
+      (((absRes.value as any).data as any[]) ?? []).forEach((a) => {
+        if (!a.student_id) return;
+        byStudent.set(a.student_id, (byStudent.get(a.student_id) ?? 0) + 1);
+      });
+      byStudent.forEach((n) => {
+        if (n >= 3) repeated++;
+      });
+    }
+
+    alerts = {
+      overdueCount: overdueRows.length,
+      overdueTotal: overdueRows.reduce((sum, p) => sum + Number(p.amount), 0),
+      repeatedAbsences: repeated,
+      familiesWithoutAccount:
+        noParentRes.status === "fulfilled"
+          ? ((noParentRes.value as any).count ?? 0)
+          : 0,
+    };
+  }
+
+  // ── « AUJOURD'HUI » POUR LES PARENTS ────────────────────────────────
+  // Une carte par enfant : présence du jour, menu de cantine, prochain
+  // devoir. C'est le carnet de liaison numérique — la raison d'ouvrir
+  // l'app tous les jours, et ce qu'aucun concurrent algérien ne propose.
+  let children: ChildToday[] = [];
+  if (profile.role === "parent") {
+    const today = new Date();
+    const todayStr = today.toISOString().slice(0, 10);
+    const dow = today.getUTCDay(); // 0 = dimanche, cohérent avec day_of_week
+
+    const { data: kids } = await supabase
+      .from("students")
+      .select("id, full_name, class_id, avatar_url")
+      .eq("parent_id", profile.id)
+      .order("full_name");
+
+    const kidList = ((kids as any[]) ?? []).slice(0, 6);
+    if (kidList.length > 0) {
+      const kidIds = kidList.map((k) => k.id);
+      const classIds = Array.from(
+        new Set(kidList.map((k) => k.class_id).filter(Boolean)),
+      );
+
+      const [clsRes, absRes, hwRes, menuRes] = await Promise.allSettled([
+        classIds.length
+          ? supabase.from("classes").select("id, name").in("id", classIds)
+          : Promise.resolve({ data: [] as any[] }),
+        supabase
+          .from("absences")
+          .select("student_id, justified, reason")
+          .in("student_id", kidIds)
+          .eq("date", todayStr),
+        classIds.length
+          ? supabase
+              .from("homework")
+              .select("class_id, subject, title, due_date")
+              .in("class_id", classIds)
+              .gte("due_date", todayStr)
+              .order("due_date")
+          : Promise.resolve({ data: [] as any[] }),
+        supabase
+          .from("canteen_menus")
+          .select("starter, main, dessert, day_of_week")
+          .eq("day_of_week", dow)
+          .order("week_start", { ascending: false })
+          .limit(1),
+      ]);
+
+      const pick = (r: PromiseSettledResult<any>): any[] =>
+        r.status === "fulfilled" ? ((r.value as any).data ?? []) : [];
+
+      const classNameById = new Map<string, string>(
+        pick(clsRes).map((c: any) => [c.id, c.name]),
+      );
+      const absByStudent = new Map<string, any>(
+        pick(absRes).map((a: any) => [a.student_id, a]),
+      );
+      const hwByClass = new Map<string, any>();
+      pick(hwRes).forEach((h: any) => {
+        if (!hwByClass.has(h.class_id)) hwByClass.set(h.class_id, h);
+      });
+      const menuRow = pick(menuRes)[0];
+      const canteenText = menuRow
+        ? [menuRow.starter, menuRow.main, menuRow.dessert]
+            .filter(Boolean)
+            .join(" · ") || null
+        : null;
+
+      children = kidList.map((k: any) => {
+        const abs = absByStudent.get(k.id);
+        const hw = k.class_id ? hwByClass.get(k.class_id) : null;
+        return {
+          id: k.id,
+          fullName: k.full_name,
+          className: k.class_id
+            ? classNameById.get(k.class_id) ?? null
+            : null,
+          avatarUrl: k.avatar_url ?? null,
+          absentToday: abs
+            ? { justified: !!abs.justified, reason: abs.reason ?? null }
+            : null,
+          canteen: canteenText,
+          nextHomework: hw
+            ? { subject: hw.subject, title: hw.title, dueDate: hw.due_date }
+            : null,
+        };
+      });
+    }
+  }
+
   // Fetch student avatar for student dashboard.
   let studentAvatar: { url: string | null; name: string } | null = null;
   if (isStudent && profile.student_id) {
@@ -240,6 +402,19 @@ export default async function DashboardPage() {
         </div>
       </section>
 
+      {alerts && <AlertsPanel alerts={alerts} />}
+
+      {children.length > 0 && (
+        <section className="animate-slide-up">
+          <h2 className="section-title mb-2">{st("today.title")}</h2>
+          <div className="space-y-3">
+            {children.map((c) => (
+              <ChildTodayCard key={c.id} child={c} />
+            ))}
+          </div>
+        </section>
+      )}
+
       <section>
         <div className="mb-3 flex items-baseline justify-between">
           <h2 className="text-base font-bold text-slate-900">
@@ -259,9 +434,9 @@ export default async function DashboardPage() {
       {!isDirector && hwList.length > 0 && (
         <section>
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="section-title">Prochains devoirs</h2>
+            <h2 className="section-title">{st("dashboard.nextHomework")}</h2>
             <Link href="/homework" className="text-xs font-medium text-brand-600">
-              Voir tout
+              {st("dashboard.seeAll")}
             </Link>
           </div>
           <ul className="space-y-2">
@@ -371,7 +546,15 @@ function FeatureTile({ feature }: { feature: FeatureKey }) {
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "paid") return <span className="badge-green">Payé</span>;
-  if (status === "overdue") return <span className="badge-red">En retard</span>;
-  return <span className="badge-amber">En attente</span>;
+  if (status === "paid")
+    return (
+      <span className="badge-green">{st("page.payments.status.paid")}</span>
+    );
+  if (status === "overdue")
+    return (
+      <span className="badge-red">{st("page.payments.status.overdue")}</span>
+    );
+  return (
+    <span className="badge-amber">{st("page.payments.status.pending")}</span>
+  );
 }

@@ -5,6 +5,8 @@ import { useState, useTransition } from "react";
 import { AlertTriangle, Check, Copy, Loader2, UserPlus } from "lucide-react";
 import { createStudent } from "@/app/actions/director";
 import { AvatarPicker } from "./AvatarPicker";
+import { compressFormImage } from "@/lib/image";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type DebugError = {
   message: string;
@@ -17,6 +19,7 @@ export function NewStudentForm({
 }: {
   classes: { id: string; name: string }[];
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<DebugError | null>(null);
@@ -29,6 +32,7 @@ export function NewStudentForm({
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
+        await compressFormImage(fd, "avatar", { maxDimension: 512 });
         const res = await createStudent(fd);
         if (res.ok) {
           setResult({ code: res.code });
@@ -64,10 +68,10 @@ export function NewStudentForm({
       <div className="space-y-5">
         <div className="card p-5 text-center">
           <p className="text-xs font-medium uppercase tracking-wide text-emerald-600">
-            Élève créé
+            {t("student.created")}
           </p>
           <p className="mt-2 text-sm text-slate-600">
-            Donnez ce code à l&apos;élève pour qu&apos;il crée son compte :
+            {t("student.giveCode")}
           </p>
           <div className="mt-4 rounded-2xl bg-slate-900 px-6 py-5 text-3xl font-bold tracking-[0.4em] text-white font-mono">
             {result.code}
@@ -78,10 +82,10 @@ export function NewStudentForm({
             className="mt-4 inline-flex items-center gap-2 rounded-xl bg-slate-100 px-4 py-2 text-sm font-medium text-slate-700"
           >
             {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-            {copied ? "Copié" : "Copier le code"}
+            {copied ? t("student.copied") : t("student.copyCode")}
           </button>
           <p className="mt-3 text-xs text-slate-400">
-            Code à usage unique. À utiliser sur la page de connexion → onglet « Code élève ».
+            {t("student.codeHint")}
           </p>
         </div>
 
@@ -91,14 +95,14 @@ export function NewStudentForm({
             onClick={() => setResult(null)}
             className="btn-ghost"
           >
-            Ajouter un autre
+            {t("student.addAnother")}
           </button>
           <button
             type="button"
             onClick={() => router.push("/students")}
             className="btn-primary"
           >
-            Voir la liste
+            {t("student.seeList")}
           </button>
         </div>
       </div>
@@ -139,7 +143,7 @@ export function NewStudentForm({
 
       <button type="submit" disabled={pending} className="btn-primary w-full disabled:opacity-60">
         {pending ? <Loader2 className="h-4 w-4 animate-spin" /> : <UserPlus className="h-4 w-4" />}
-        Créer l&apos;élève + générer le code
+        {t("student.create")}
       </button>
     </form>
   );

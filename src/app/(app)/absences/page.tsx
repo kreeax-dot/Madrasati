@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
@@ -7,19 +8,40 @@ import { formatDate } from "@/lib/utils";
 import { AbsenceCreator } from "@/components/director/AbsenceCreator";
 import { Realtime } from "@/components/Realtime";
 
-export default async function AbsencesPage() {
+/** Lignes par page côté directeur. */
+const PAGE_SIZE = 100;
+
+export default async function AbsencesPage({
+  searchParams,
+}: {
+  searchParams?: { page?: string };
+}) {
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
-
-  const { data: absencesRaw } = await supabase
-    .from("absences")
-    .select("id, date, reason, justified, student_id")
-    .order("date", { ascending: false });
-
   const isDirector = profile.role === "director";
+
+  // Une école de 200 élèves accumule ~3000 absences par an. Les charger
+  // toutes et les rendre d'un bloc rendait la page inutilisable sur mobile
+  // dès la deuxième année.
+  const page = Math.max(1, Number(searchParams?.page ?? 1) || 1);
+  const from = (page - 1) * PAGE_SIZE;
+
+  let absencesQuery = supabase
+    .from("absences")
+    .select(
+      "id, date, reason, justified, student_id",
+      isDirector ? { count: "exact" } : {},
+    )
+    .order("date", { ascending: false });
+  // Un parent ne voit que ses enfants : la liste est courte, on ne la coupe pas.
+  if (isDirector) absencesQuery = absencesQuery.range(from, from + PAGE_SIZE - 1);
+
+  const { data: absencesRaw, count: totalCount } = await absencesQuery;
+  const totalPages = Math.max(1, Math.ceil((totalCount ?? 0) / PAGE_SIZE));
   const { data: students } = isDirector
     ? await supabase.from("students").select("id, full_name").order("full_name")
     : { data: [] as any[] };
+
 
   // Resolve student names without the embedded FK join.
   const rawList = (absencesRaw as any[]) ?? [];
@@ -56,7 +78,7 @@ export default async function AbsencesPage() {
       <ul className="card divide-y divide-slate-100">
         {absences.length === 0 ? (
           <li className="px-4 py-10 text-center text-sm text-slate-400">
-            Aucune absence enregistrée.
+            {st("page.absences.empty")}
           </li>
         ) : (
           absences.map((a: any) => (
@@ -66,18 +88,52 @@ export default async function AbsencesPage() {
                   {a.students?.full_name ?? "—"}
                 </p>
                 <p className="truncate text-xs text-slate-500">
-                  {formatDate(a.date)} · {a.reason ?? "Sans motif"}
+                  {formatDate(a.date)} · {a.reason ?? st("page.absences.noReason")}
                 </p>
               </div>
               {a.justified ? (
-                <span className="badge-green">Justifiée</span>
+                <span className="badge-green">
+                  {st("page.absences.justified")}
+                </span>
               ) : (
-                <span className="badge-amber">Non justifiée</span>
+                <span className="badge-amber">
+                  {st("page.absences.unjustified")}
+                </span>
               )}
             </li>
           ))
         )}
       </ul>
+
+      {isDirector && totalPages > 1 && (
+        <nav className="flex items-center justify-between gap-3">
+          {page > 1 ? (
+            <Link
+              href={`/absences?page=${page - 1}`}
+              scroll={false}
+              className="btn-ghost px-4 py-2 text-sm"
+            >
+              ‹
+            </Link>
+          ) : (
+            <span className="px-4 py-2 text-sm opacity-30">‹</span>
+          )}
+          <span className="text-xs font-medium text-slate-500">
+            {page} / {totalPages}
+          </span>
+          {page < totalPages ? (
+            <Link
+              href={`/absences?page=${page + 1}`}
+              scroll={false}
+              className="btn-ghost px-4 py-2 text-sm"
+            >
+              ›
+            </Link>
+          ) : (
+            <span className="px-4 py-2 text-sm opacity-30">›</span>
+          )}
+        </nav>
+      )}
     </div>
   );
 }

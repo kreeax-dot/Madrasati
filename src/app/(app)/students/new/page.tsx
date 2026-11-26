@@ -3,6 +3,7 @@ import { ArrowLeft } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { NewStudentForm } from "@/components/director/NewStudentForm";
+import { st } from "@/lib/i18n/server";
 
 export default async function NewStudentPage() {
   await requireRole(["director"]);
@@ -22,9 +23,11 @@ export default async function NewStudentPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Nouvel élève</h1>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {st("student.new.title")}
+        </h1>
         <p className="mt-1 text-sm text-slate-600">
-          Un code de connexion sera généré automatiquement.
+          {st("student.new.hint")}
         </p>
       </div>
 

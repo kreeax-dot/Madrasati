@@ -1,11 +1,15 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/codes";
+import {
+  actionCatch,
+  actionError,
+  type ActionResult,
+} from "@/lib/action-result";
 
 /**
  * Returns the best available writer client for a director-side action.
@@ -34,50 +38,67 @@ function adminWriter() {
 }
 
 // ─── CLASSES ──────────────────────────────────────────────────────────────────
-export async function createClass(formData: FormData) {
-  const schoolId = await getSchoolId();
+export async function createClass(formData: FormData): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
 
-  const name = String(formData.get("name") ?? "").trim();
-  const level = String(formData.get("level") ?? "").trim() || null;
-  if (!name) throw new Error("Nom requis");
+    const name = String(formData.get("name") ?? "").trim();
+    const level = String(formData.get("level") ?? "").trim() || null;
+    if (!name) return actionError("Nom requis", "validate");
 
-  const { error } = await adminWriter()
-    .from("classes")
-    .insert({ school_id: schoolId, name, level });
-  if (error) throw new Error(error.message);
+    const { error } = await adminWriter()
+      .from("classes")
+      .insert({ school_id: schoolId, name, level });
+    if (error) return actionError(error.message, "insert");
 
-  revalidatePath("/classes");
-  redirect("/classes");
+    revalidatePath("/classes");
+    revalidatePath("/students");
+    // Navigation is the caller's job — redirect() throws by design and
+    // would be swallowed by the catch below.
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createClass");
+  }
 }
 
-export async function deleteClass(classId: string) {
-  const schoolId = await getSchoolId();
-  const admin = adminWriter();
+export async function deleteClass(classId: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
 
-  // Unassign students from the class so they are not lost (class_id is ON DELETE
-  // SET NULL via FK, but we do it explicitly to keep things obvious + revalidate).
-  const { error: unassignErr } = await admin
-    .from("students")
-    .update({ class_id: null })
-    .eq("class_id", classId)
-    .eq("school_id", schoolId);
-  if (unassignErr) {
-    throw new Error(`Impossible de détacher les élèves : ${unassignErr.message}`);
+    // Unassign students from the class so they are not lost (class_id is ON DELETE
+    // SET NULL via FK, but we do it explicitly to keep things obvious + revalidate).
+    const { error: unassignErr } = await admin
+      .from("students")
+      .update({ class_id: null })
+      .eq("class_id", classId)
+      .eq("school_id", schoolId);
+    if (unassignErr) {
+      return actionError(
+        `Impossible de détacher les élèves : ${unassignErr.message}`,
+        "unassign_students",
+      );
+    }
+
+    // schedules / homework / exams cascade via FK on delete.
+    const { error } = await admin
+      .from("classes")
+      .delete()
+      .eq("id", classId)
+      .eq("school_id", schoolId);
+    if (error) {
+      return actionError(`Suppression refusée : ${error.message}`, "delete");
+    }
+
+    revalidatePath("/classes");
+    revalidatePath("/students");
+    revalidatePath("/schedule");
+    revalidatePath("/homework");
+    revalidatePath("/exams");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteClass");
   }
-
-  // schedules / homework / exams cascade via FK on delete.
-  const { error } = await admin
-    .from("classes")
-    .delete()
-    .eq("id", classId)
-    .eq("school_id", schoolId);
-  if (error) throw new Error(`Suppression refusée : ${error.message}`);
-
-  revalidatePath("/classes");
-  revalidatePath("/students");
-  revalidatePath("/schedule");
-  revalidatePath("/homework");
-  revalidatePath("/exams");
 }
 
 async function getSchoolId() {
@@ -503,338 +524,781 @@ async function maybeAttachAvatar(
   }
 }
 
-export async function regenerateStudentCode(studentId: string): Promise<string> {
-  const schoolId = await getSchoolId();
-  const admin = adminWriter();
+export async function regenerateStudentCode(
+  studentId: string,
+): Promise<ActionResult<{ code: string }>> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
 
-  // Invalidate any active codes for this student.
-  await admin
-    .from("student_codes")
-    .update({ used_at: new Date().toISOString() })
-    .eq("student_id", studentId)
-    .is("used_at", null);
+    // Invalidate any active codes for this student. Scoped to the school so
+    // a director can never touch another tenant's codes.
+    await admin
+      .from("student_codes")
+      .update({ used_at: new Date().toISOString() })
+      .eq("student_id", studentId)
+      .eq("school_id", schoolId)
+      .is("used_at", null);
 
-  let code = "";
-  for (let attempt = 0; attempt < 5; attempt++) {
-    code = generateCode(7);
-    const { error } = await admin.from("student_codes").insert({
-      code,
-      student_id: studentId,
-      school_id: schoolId,
-    });
-    if (!error) break;
-    if (attempt === 4) throw new Error("Impossible de générer un code unique");
+    let code = "";
+    let lastErr = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      code = generateCode(7);
+      const { error } = await admin.from("student_codes").insert({
+        code,
+        student_id: studentId,
+        school_id: schoolId,
+      });
+      if (!error) {
+        revalidatePath(`/students/${studentId}`);
+        return { ok: true, code };
+      }
+      lastErr = error.message;
+    }
+    return actionError(
+      `Impossible de générer un code unique : ${lastErr}`,
+      "insert_code",
+    );
+  } catch (err) {
+    return actionCatch(err, "regenerateStudentCode");
   }
-  revalidatePath(`/students/${studentId}`);
-  return code;
 }
 
-export async function assignStudentToClass(studentId: string, classId: string | null) {
-  await getSchoolId();
-  const { error } = await adminWriter()
-    .from("students")
-    .update({ class_id: classId })
-    .eq("id", studentId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/students");
+/**
+ * Génère un code PARENT à usage unique pour un élève.
+ *
+ * Le directeur le remet au parent de cet élève ; le parent s'en sert sur
+ * l'écran de connexion pour créer son compte et se voir rattacher l'enfant.
+ * Un code par enfant : un parent de deux élèves en consomme deux, avec le
+ * même email, et se retrouve avec un seul compte et deux enfants.
+ */
+export async function generateParentCode(
+  studentId: string,
+): Promise<ActionResult<{ code: string }>> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
+
+    // L'élève doit appartenir à l'école du directeur.
+    const { data: student } = await admin
+      .from("students")
+      .select("id")
+      .eq("id", studentId)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+    if (!student) return actionError("Élève introuvable", "verify_student");
+
+    // On invalide les codes parents encore ouverts pour cet élève : un seul
+    // code valide à la fois, sinon un ancien papier qui traîne reste utilisable.
+    const { error: invalidateErr } = await admin
+      .from("parent_codes")
+      .update({ used_at: new Date().toISOString() })
+      .eq("student_id", studentId)
+      .eq("school_id", schoolId)
+      .is("used_at", null);
+    if (invalidateErr) {
+      if (invalidateErr.message?.toLowerCase().includes("could not find the table")) {
+        return actionError(
+          "Migration manquante : appliquez supabase/migration_v13.sql dans Supabase.",
+          "missing_migration",
+        );
+      }
+      return actionError(invalidateErr.message, "invalidate_previous");
+    }
+
+    let lastErr = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = generateCode(7);
+
+      // Les codes élève et parent partagent le même alphabet et sont résolus
+      // par le même écran : une collision rendrait le code ambigu.
+      const { data: clash } = await admin
+        .from("student_codes")
+        .select("id")
+        .eq("code", code)
+        .maybeSingle();
+      if (clash) continue;
+
+      const { error } = await admin.from("parent_codes").insert({
+        code,
+        student_id: studentId,
+        school_id: schoolId,
+      });
+      if (!error) {
+        revalidatePath(`/students/${studentId}`);
+        return { ok: true, code };
+      }
+      lastErr = error.message;
+    }
+    return actionError(
+      `Impossible de générer un code unique : ${lastErr}`,
+      "insert_code",
+    );
+  } catch (err) {
+    return actionCatch(err, "generateParentCode");
+  }
+}
+
+export async function assignStudentToClass(
+  studentId: string,
+  classId: string | null,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+
+    // If a class is given it must belong to the caller's school — otherwise a
+    // crafted id could move a student into another tenant's class.
+    if (classId) {
+      const { data: cls } = await adminWriter()
+        .from("classes")
+        .select("id")
+        .eq("id", classId)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!cls) return actionError("Classe introuvable", "verify_class");
+    }
+
+    const { error } = await adminWriter()
+      .from("students")
+      .update({ class_id: classId })
+      .eq("id", studentId)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "update");
+
+    revalidatePath("/students");
+    revalidatePath(`/students/${studentId}`);
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "assignStudentToClass");
+  }
 }
 
 // ─── SCHEDULES ────────────────────────────────────────────────────────────────
-export async function createSchedule(formData: FormData) {
-  const schoolId = await getSchoolId();
+export async function createSchedule(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
 
-  const classId = String(formData.get("class_id") ?? "");
-  const day = Number(formData.get("day_of_week") ?? -1);
-  const start = String(formData.get("start_time") ?? "");
-  const end = String(formData.get("end_time") ?? "");
-  const subject = String(formData.get("subject") ?? "").trim();
-  const teacher = String(formData.get("teacher") ?? "").trim() || null;
-  const room = String(formData.get("room") ?? "").trim() || null;
+    const classId = String(formData.get("class_id") ?? "");
+    const day = Number(formData.get("day_of_week") ?? -1);
+    const start = String(formData.get("start_time") ?? "");
+    const end = String(formData.get("end_time") ?? "");
+    const subject = String(formData.get("subject") ?? "").trim();
+    const teacher = String(formData.get("teacher") ?? "").trim() || null;
+    const room = String(formData.get("room") ?? "").trim() || null;
 
-  if (!classId) throw new Error("Classe requise");
-  if (day < 0 || day > 6) throw new Error("Jour invalide");
-  if (!start || !end) throw new Error("Horaires requis");
-  if (!subject) throw new Error("Matière requise");
+    if (!classId) return actionError("Classe requise", "validate");
+    if (day < 0 || day > 6) return actionError("Jour invalide", "validate");
+    if (!start || !end) return actionError("Horaires requis", "validate");
+    if (!subject) return actionError("Matière requise", "validate");
+    if (end <= start) {
+      return actionError("L'heure de fin doit suivre l'heure de début", "validate");
+    }
 
-  const { error } = await adminWriter().from("schedules").insert({
-    school_id: schoolId,
-    class_id: classId,
-    day_of_week: day,
-    start_time: start,
-    end_time: end,
-    subject,
-    teacher,
-    room,
-  });
-  if (error) throw new Error(error.message);
+    const { error } = await adminWriter().from("schedules").insert({
+      school_id: schoolId,
+      class_id: classId,
+      day_of_week: day,
+      start_time: start,
+      end_time: end,
+      subject,
+      teacher,
+      room,
+    });
+    if (error) return actionError(error.message, "insert");
 
-  revalidatePath("/schedule");
+    revalidatePath("/schedule");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createSchedule");
+  }
 }
 
-export async function deleteSchedule(scheduleId: string) {
-  await getSchoolId();
-  const { error } = await adminWriter()
-    .from("schedules")
-    .delete()
-    .eq("id", scheduleId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/schedule");
+export async function deleteSchedule(
+  scheduleId: string,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("schedules")
+      .delete()
+      .eq("id", scheduleId)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/schedule");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteSchedule");
+  }
 }
 
 // ─── HOMEWORK (class-based) ───────────────────────────────────────────────────
-export async function createHomework(formData: FormData) {
-  const schoolId = await getSchoolId();
-  const { profile } = await requireRole(["director"]);
+export async function createHomework(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { profile } = await requireRole(["director"]);
 
-  const classId = String(formData.get("class_id") ?? "");
-  const subject = String(formData.get("subject") ?? "").trim();
-  const title = String(formData.get("title") ?? "").trim();
-  const description = String(formData.get("description") ?? "").trim() || null;
-  const dueDate = String(formData.get("due_date") ?? "");
+    const classId = String(formData.get("class_id") ?? "");
+    const subject = String(formData.get("subject") ?? "").trim();
+    const title = String(formData.get("title") ?? "").trim();
+    const description = String(formData.get("description") ?? "").trim() || null;
+    const dueDate = String(formData.get("due_date") ?? "");
 
-  if (!classId || !subject || !title || !dueDate) {
-    throw new Error("Champs requis");
+    if (!classId || !subject || !title || !dueDate) {
+      return actionError("Champs requis", "validate");
+    }
+
+    const { error } = await adminWriter().from("homework").insert({
+      school_id: schoolId,
+      class_id: classId,
+      subject,
+      title,
+      description,
+      due_date: dueDate,
+      created_by: profile.id,
+    });
+    if (error) return actionError(error.message, "insert");
+
+    revalidatePath("/homework");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createHomework");
   }
-
-  const { error } = await adminWriter().from("homework").insert({
-    school_id: schoolId,
-    class_id: classId,
-    subject,
-    title,
-    description,
-    due_date: dueDate,
-    created_by: profile.id,
-  });
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/homework");
 }
 
-export async function deleteHomework(id: string) {
-  await getSchoolId();
-  const { error } = await adminWriter().from("homework").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-  revalidatePath("/homework");
+export async function deleteHomework(id: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("homework")
+      .delete()
+      .eq("id", id)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/homework");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteHomework");
+  }
 }
 
 // ─── ABSENCES ─────────────────────────────────────────────────────────────────
-export async function createAbsence(formData: FormData) {
-  const schoolId = await getSchoolId();
+export async function createAbsence(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
 
-  const studentId = String(formData.get("student_id") ?? "");
-  const date = String(formData.get("date") ?? "");
-  const reason = String(formData.get("reason") ?? "").trim() || null;
-  const justified = formData.get("justified") === "on";
+    const studentId = String(formData.get("student_id") ?? "");
+    const date = String(formData.get("date") ?? "");
+    const reason = String(formData.get("reason") ?? "").trim() || null;
+    const justified =
+      formData.get("justified") === "on" || formData.get("justified") === "true";
 
-  if (!studentId || !date) throw new Error("Champs requis");
+    if (!studentId || !date) return actionError("Champs requis", "validate");
 
-  const { error } = await adminWriter().from("absences").insert({
-    school_id: schoolId,
-    student_id: studentId,
-    date,
-    reason,
-    justified,
-  });
-  if (error) throw new Error(error.message);
+    const { error } = await adminWriter().from("absences").insert({
+      school_id: schoolId,
+      student_id: studentId,
+      date,
+      reason,
+      justified,
+    });
+    if (error) return actionError(error.message, "insert");
 
-  revalidatePath("/absences");
+    revalidatePath("/absences");
+    revalidatePath(`/students/${studentId}`);
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createAbsence");
+  }
 }
 
 // ─── PAYMENTS ─────────────────────────────────────────────────────────────────
-export async function createPayment(formData: FormData) {
-  const schoolId = await getSchoolId();
+export async function createPayment(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
 
-  const studentId = String(formData.get("student_id") ?? "");
-  const amount = Number(formData.get("amount") ?? 0);
-  const dueDate = String(formData.get("due_date") ?? "");
-  const description = String(formData.get("description") ?? "").trim();
-  const alreadyPaid =
-    formData.get("already_paid") === "on" || formData.get("already_paid") === "true";
+    const studentId = String(formData.get("student_id") ?? "");
+    const amount = Number(formData.get("amount") ?? 0);
+    const dueDate = String(formData.get("due_date") ?? "");
+    const description = String(formData.get("description") ?? "").trim();
+    const alreadyPaid =
+      formData.get("already_paid") === "on" ||
+      formData.get("already_paid") === "true";
 
-  if (!studentId || !amount || !dueDate || !description) {
-    throw new Error("Champs requis");
+    if (!studentId || !amount || !dueDate || !description) {
+      return actionError("Champs requis", "validate");
+    }
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return actionError("Montant invalide", "validate");
+    }
+
+    const row: Record<string, any> = {
+      school_id: schoolId,
+      student_id: studentId,
+      amount,
+      due_date: dueDate,
+      description,
+      status: alreadyPaid ? "paid" : "pending",
+    };
+    if (alreadyPaid) row.paid_at = new Date().toISOString();
+
+    const { error } = await adminWriter().from("payments").insert(row);
+    if (error) return actionError(error.message, "insert");
+
+    revalidatePath("/payments");
+    revalidatePath(`/students/${studentId}`);
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createPayment");
   }
-  if (amount <= 0) throw new Error("Montant invalide");
-
-  const row: Record<string, any> = {
-    school_id: schoolId,
-    student_id: studentId,
-    amount,
-    due_date: dueDate,
-    description,
-    status: alreadyPaid ? "paid" : "pending",
-  };
-  if (alreadyPaid) row.paid_at = new Date().toISOString();
-
-  const { error } = await adminWriter().from("payments").insert(row);
-  if (error) throw new Error(error.message);
-
-  revalidatePath("/payments");
-  revalidatePath(`/students/${studentId}`);
 }
 
-export async function markPaymentPaid(paymentId: string) {
-  await getSchoolId();
-  const { error } = await adminWriter()
-    .from("payments")
-    .update({ status: "paid", paid_at: new Date().toISOString() })
-    .eq("id", paymentId);
-  if (error) throw new Error(error.message);
-  revalidatePath("/payments");
+/**
+ * Génère un échéancier complet d'un coup : une classe (ou toute l'école) ×
+ * N mensualités.
+ *
+ * C'est la différence entre un outil utilisable et un formulaire : à la main,
+ * 200 élèves × 9 mois font 1800 saisies. Ici, trois champs.
+ *
+ * Idempotence : on ne recrée pas une échéance qui existe déjà pour le même
+ * élève, le même mois et le même libellé. Un directeur qui relance la
+ * génération après avoir ajouté deux élèves ne duplique donc rien.
+ */
+export async function createPaymentsBulk(
+  formData: FormData,
+): Promise<
+  ActionResult<{ created: number; skipped: number; students: number }>
+> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
+
+    const scope = String(formData.get("scope") ?? "school"); // "school" | "class"
+    const classId = String(formData.get("class_id") ?? "") || null;
+    const amount = Number(formData.get("amount") ?? 0);
+    const label = String(formData.get("description") ?? "").trim();
+    const startMonth = String(formData.get("start_month") ?? ""); // "YYYY-MM"
+    const months = Number(formData.get("months") ?? 0);
+    const dueDay = Math.min(
+      28,
+      Math.max(1, Number(formData.get("due_day") ?? 5)),
+    );
+
+    if (!label) return actionError("Libellé requis", "validate");
+    if (!Number.isFinite(amount) || amount <= 0) {
+      return actionError("Montant invalide", "validate");
+    }
+    if (!/^\d{4}-\d{2}$/.test(startMonth)) {
+      return actionError("Mois de départ invalide", "validate");
+    }
+    if (!Number.isInteger(months) || months < 1 || months > 24) {
+      return actionError("Nombre de mensualités invalide (1 à 24)", "validate");
+    }
+    if (scope === "class" && !classId) {
+      return actionError("Classe requise", "validate");
+    }
+
+    // ── élèves concernés ────────────────────────────────────────────────
+    let q = admin
+      .from("students")
+      .select("id")
+      .eq("school_id", schoolId)
+      .order("full_name");
+    if (scope === "class" && classId) q = q.eq("class_id", classId);
+
+    const { data: studentsRaw, error: studentsErr } = await q;
+    if (studentsErr) return actionError(studentsErr.message, "load_students");
+
+    const studentIds = ((studentsRaw as any[]) ?? []).map((x) => x.id);
+    if (studentIds.length === 0) {
+      return actionError("Aucun élève dans cette sélection", "no_students");
+    }
+
+    // ── échéances à produire ────────────────────────────────────────────
+    const [startYear, startMon] = startMonth.split("-").map(Number);
+    const rows: Record<string, any>[] = [];
+    for (let i = 0; i < months; i++) {
+      const d = new Date(Date.UTC(startYear, startMon - 1 + i, dueDay));
+      const dueDate = d.toISOString().slice(0, 10);
+      const monthLabel = d.toISOString().slice(0, 7);
+      const description = months > 1 ? `${label} — ${monthLabel}` : label;
+      for (const sid of studentIds) {
+        rows.push({
+          school_id: schoolId,
+          student_id: sid,
+          amount,
+          due_date: dueDate,
+          description,
+          status: "pending",
+        });
+      }
+    }
+
+    // ── on écarte ce qui existe déjà ────────────────────────────────────
+    const dueDates = Array.from(new Set(rows.map((r) => r.due_date)));
+    const { data: existing, error: existingErr } = await admin
+      .from("payments")
+      .select("student_id, due_date, description")
+      .eq("school_id", schoolId)
+      .in("due_date", dueDates);
+    if (existingErr) return actionError(existingErr.message, "load_existing");
+
+    const seen = new Set(
+      ((existing as any[]) ?? []).map(
+        (p) => `${p.student_id}|${p.due_date}|${p.description}`,
+      ),
+    );
+    const toInsert = rows.filter(
+      (r) => !seen.has(`${r.student_id}|${r.due_date}|${r.description}`),
+    );
+    const skipped = rows.length - toInsert.length;
+
+    if (toInsert.length === 0) {
+      return {
+        ok: true,
+        created: 0,
+        skipped,
+        students: studentIds.length,
+      };
+    }
+
+    // Insertion par paquets : 1800 lignes d'un bloc passent mal, et un échec
+    // partiel doit rester lisible.
+    const CHUNK = 500;
+    let created = 0;
+    for (let i = 0; i < toInsert.length; i += CHUNK) {
+      const slice = toInsert.slice(i, i + CHUNK);
+      const { error } = await admin.from("payments").insert(slice);
+      if (error) {
+        return actionError(
+          `${created} échéance(s) créée(s) puis échec : ${error.message}`,
+          "insert",
+          { created, failedAt: i },
+        );
+      }
+      created += slice.length;
+    }
+
+    revalidatePath("/payments");
+    revalidatePath("/dashboard");
+    return { ok: true, created, skipped, students: studentIds.length };
+  } catch (err) {
+    return actionCatch(err, "createPaymentsBulk");
+  }
+}
+
+/**
+ * Encaisse une échéance et lui attribue un NUMÉRO DE REÇU.
+ *
+ * Le numéro est calculé par la base (`next_receipt_no`) pour qu'un double
+ * clic ne produise pas deux fois le même, et il est unique par école grâce à
+ * l'index partiel posé en v14. Sans numéro, le reçu remis au parent n'est
+ * pas opposable — et l'inspection financière prévue par le décret 26-310
+ * demande des états traçables.
+ *
+ * Si la v14 n'est pas encore appliquée, on encaisse quand même : le
+ * numéro et le mode de règlement sont best-effort, ils ne doivent jamais
+ * empêcher le directeur d'enregistrer un paiement.
+ */
+export async function markPaymentPaid(
+  paymentId: string,
+  method?: "especes" | "cheque" | "virement",
+): Promise<ActionResult<{ receiptNo: string | null }>> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
+
+    let receiptNo: string | null = null;
+    try {
+      const { data } = await admin.rpc("next_receipt_no", {
+        p_school_id: schoolId,
+      });
+      if (typeof data === "string") receiptNo = data;
+    } catch {
+      /* v14 pas encore appliquée : on continue sans numéro */
+    }
+
+    const patch: Record<string, any> = {
+      status: "paid",
+      paid_at: new Date().toISOString(),
+    };
+    if (receiptNo) patch.receipt_no = receiptNo;
+    if (method) patch.method = method;
+
+    let { error } = await admin
+      .from("payments")
+      .update(patch)
+      .eq("id", paymentId)
+      .eq("school_id", schoolId);
+
+    // PGRST204 = colonne absente (receipt_no / method) → on retente sans.
+    if (error && (error as any).code === "PGRST204") {
+      receiptNo = null;
+      const retry = await admin
+        .from("payments")
+        .update({ status: "paid", paid_at: patch.paid_at })
+        .eq("id", paymentId)
+        .eq("school_id", schoolId);
+      error = retry.error;
+    }
+    if (error) return actionError(error.message, "update");
+
+    revalidatePath("/payments");
+    revalidatePath("/dashboard");
+    return { ok: true, receiptNo };
+  } catch (err) {
+    return actionCatch(err, "markPaymentPaid");
+  }
 }
 
 // ─── STUDENT AVATAR ───────────────────────────────────────────────────────────
-export async function updateStudentAvatar(formData: FormData) {
-  const schoolId = await getSchoolId();
-  const admin = adminWriter();
+export async function updateStudentAvatar(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const admin = adminWriter();
 
-  const studentId = String(formData.get("student_id") ?? "");
-  const file = formData.get("avatar") as File | null;
-  if (!studentId) throw new Error("Élève requis");
-  if (!file || !("size" in file) || file.size === 0) throw new Error("Image requise");
+    const studentId = String(formData.get("student_id") ?? "");
+    const file = formData.get("avatar") as File | null;
+    if (!studentId) return actionError("Élève requis", "validate");
+    if (!file || !("size" in file) || file.size === 0) {
+      return actionError("Image requise", "validate");
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return actionError(
+        `Image trop lourde (max ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} Mo)`,
+        "validate",
+      );
+    }
 
-  const url = await uploadToBucket(admin, "avatars", schoolId, file);
+    const url = await uploadToBucket(admin, "avatars", schoolId, file);
 
-  const { error } = await admin
-    .from("students")
-    .update({ avatar_url: url })
-    .eq("id", studentId);
-  if (error) throw new Error(error.message);
+    const { error } = await admin
+      .from("students")
+      .update({ avatar_url: url })
+      .eq("id", studentId)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "update");
 
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/students");
-  revalidatePath("/dashboard");
+    revalidatePath(`/students/${studentId}`);
+    revalidatePath("/students");
+    revalidatePath("/dashboard");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "updateStudentAvatar");
+  }
 }
 
-export async function removeStudentAvatar(studentId: string) {
-  await getSchoolId();
-  const { error } = await adminWriter()
-    .from("students")
-    .update({ avatar_url: null })
-    .eq("id", studentId);
-  if (error) throw new Error(error.message);
-  revalidatePath(`/students/${studentId}`);
-  revalidatePath("/students");
-  revalidatePath("/dashboard");
+export async function removeStudentAvatar(
+  studentId: string,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("students")
+      .update({ avatar_url: null })
+      .eq("id", studentId)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "update");
+    revalidatePath(`/students/${studentId}`);
+    revalidatePath("/students");
+    revalidatePath("/dashboard");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "removeStudentAvatar");
+  }
 }
 
 // ─── REMEDIALS (RATTRAPAGES) ──────────────────────────────────────────────────
-export async function createRemedial(formData: FormData) {
-  const schoolId = await getSchoolId();
-  const { profile } = await requireRole(["director"]);
+export async function createRemedial(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { profile } = await requireRole(["director"]);
 
-  const studentId = String(formData.get("student_id") ?? "");
-  const date = String(formData.get("session_date") ?? "");
-  const duration = Number(formData.get("duration_minutes") ?? 0);
-  const reason = String(formData.get("reason") ?? "").trim() || null;
+    const studentId = String(formData.get("student_id") ?? "");
+    const date = String(formData.get("session_date") ?? "");
+    const duration = Number(formData.get("duration_minutes") ?? 0);
+    const reason = String(formData.get("reason") ?? "").trim() || null;
 
-  if (!studentId || !date) throw new Error("Champs requis");
-  if (!duration || duration <= 0) throw new Error("Durée invalide");
-
-  const { error } = await adminWriter().from("remedials").insert({
-    school_id: schoolId,
-    student_id: studentId,
-    session_date: date,
-    duration_minutes: duration,
-    reason,
-    created_by: profile.id,
-  });
-  if (error) {
-    if (error.message?.toLowerCase().includes("does not exist")) {
-      throw new Error(
-        "Migration manquante : appliquez supabase/migration_v7.sql dans Supabase.",
-      );
+    if (!studentId || !date) return actionError("Champs requis", "validate");
+    if (!duration || duration <= 0) {
+      return actionError("Durée invalide", "validate");
     }
-    throw new Error(error.message);
-  }
 
-  revalidatePath("/remedials");
-  revalidatePath(`/students/${studentId}`);
+    const { error } = await adminWriter().from("remedials").insert({
+      school_id: schoolId,
+      student_id: studentId,
+      session_date: date,
+      duration_minutes: duration,
+      reason,
+      created_by: profile.id,
+    });
+    if (error) {
+      if (error.message?.toLowerCase().includes("does not exist")) {
+        return actionError(
+          "Migration manquante : appliquez supabase/migration_v7.sql dans Supabase.",
+          "missing_migration",
+        );
+      }
+      return actionError(error.message, "insert");
+    }
+
+    revalidatePath("/remedials");
+    revalidatePath(`/students/${studentId}`);
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createRemedial");
+  }
 }
 
-export async function deleteRemedial(id: string) {
-  await getSchoolId();
-  const { error } = await adminWriter().from("remedials").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-  revalidatePath("/remedials");
+export async function deleteRemedial(id: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("remedials")
+      .delete()
+      .eq("id", id)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/remedials");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteRemedial");
+  }
 }
 
 // ─── EXAMS ────────────────────────────────────────────────────────────────────
-export async function createExam(formData: FormData) {
-  const schoolId = await getSchoolId();
-  const { profile } = await requireRole(["director"]);
+export async function createExam(formData: FormData): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { profile } = await requireRole(["director"]);
 
-  const classId = String(formData.get("class_id") ?? "");
-  const subject = String(formData.get("subject") ?? "").trim();
-  const examDate = String(formData.get("exam_date") ?? "");
-  const description = String(formData.get("description") ?? "").trim() || null;
+    const classId = String(formData.get("class_id") ?? "");
+    const subject = String(formData.get("subject") ?? "").trim();
+    const examDate = String(formData.get("exam_date") ?? "");
+    const description = String(formData.get("description") ?? "").trim() || null;
 
-  if (!classId || !subject || !examDate) throw new Error("Champs requis");
-
-  const { error } = await adminWriter().from("exams").insert({
-    school_id: schoolId,
-    class_id: classId,
-    subject,
-    exam_date: examDate,
-    description,
-    created_by: profile.id,
-  });
-  if (error) {
-    if (error.message?.toLowerCase().includes("does not exist")) {
-      throw new Error(
-        "Migration manquante : appliquez supabase/migration_v7.sql dans Supabase.",
-      );
+    if (!classId || !subject || !examDate) {
+      return actionError("Champs requis", "validate");
     }
-    throw new Error(error.message);
-  }
 
-  revalidatePath("/exams");
+    const { error } = await adminWriter().from("exams").insert({
+      school_id: schoolId,
+      class_id: classId,
+      subject,
+      exam_date: examDate,
+      description,
+      created_by: profile.id,
+    });
+    if (error) {
+      if (error.message?.toLowerCase().includes("does not exist")) {
+        return actionError(
+          "Migration manquante : appliquez supabase/migration_v7.sql dans Supabase.",
+          "missing_migration",
+        );
+      }
+      return actionError(error.message, "insert");
+    }
+
+    revalidatePath("/exams");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "createExam");
+  }
 }
 
-export async function deleteExam(id: string) {
-  await getSchoolId();
-  const { error } = await adminWriter().from("exams").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-  revalidatePath("/exams");
+export async function deleteExam(id: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("exams")
+      .delete()
+      .eq("id", id)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/exams");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteExam");
+  }
 }
 
 // ─── PHOTOS (class or individual) ─────────────────────────────────────────────
-export async function uploadPhoto(formData: FormData) {
-  const schoolId = await getSchoolId();
-  const { profile } = await requireRole(["director"]);
-  const admin = adminWriter();
+export async function uploadPhoto(formData: FormData): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { profile } = await requireRole(["director"]);
+    const admin = adminWriter();
 
-  const scope = String(formData.get("scope") ?? "");
-  const classId = String(formData.get("class_id") ?? "") || null;
-  const studentId = String(formData.get("student_id") ?? "") || null;
-  const caption = String(formData.get("caption") ?? "").trim() || null;
-  const file = formData.get("photo") as File | null;
+    const scope = String(formData.get("scope") ?? "");
+    const classId = String(formData.get("class_id") ?? "") || null;
+    const studentId = String(formData.get("student_id") ?? "") || null;
+    const caption = String(formData.get("caption") ?? "").trim() || null;
+    const file = formData.get("photo") as File | null;
 
-  if (!file || !("size" in file) || file.size === 0) throw new Error("Image requise");
-  if (scope === "class" && !classId) throw new Error("Classe requise");
-  if (scope === "individual" && !studentId) throw new Error("Élève requis");
+    if (!file || !("size" in file) || file.size === 0) {
+      return actionError("Image requise", "validate");
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      return actionError(
+        `Image trop lourde (max ${Math.round(MAX_UPLOAD_BYTES / 1024 / 1024)} Mo)`,
+        "validate",
+      );
+    }
+    if (scope === "class" && !classId) {
+      return actionError("Classe requise", "validate");
+    }
+    if (scope === "individual" && !studentId) {
+      return actionError("Élève requis", "validate");
+    }
 
-  const url = await uploadToBucket(admin, "photos", schoolId, file);
+    const url = await uploadToBucket(admin, "photos", schoolId, file);
 
-  const { error } = await admin.from("photos").insert({
-    school_id: schoolId,
-    class_id: scope === "class" ? classId : null,
-    student_id: scope === "individual" ? studentId : null,
-    url,
-    caption,
-    uploaded_by: profile.id,
-  });
-  if (error) throw new Error(error.message);
+    const { error } = await admin.from("photos").insert({
+      school_id: schoolId,
+      class_id: scope === "class" ? classId : null,
+      student_id: scope === "individual" ? studentId : null,
+      url,
+      caption,
+      uploaded_by: profile.id,
+    });
+    if (error) return actionError(error.message, "insert");
 
-  revalidatePath("/photos");
+    revalidatePath("/photos");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "uploadPhoto");
+  }
 }
 
-export async function deletePhoto(id: string) {
-  await getSchoolId();
-  const { error } = await adminWriter().from("photos").delete().eq("id", id);
-  if (error) throw new Error(error.message);
-  revalidatePath("/photos");
+export async function deletePhoto(id: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    const { error } = await adminWriter()
+      .from("photos")
+      .delete()
+      .eq("id", id)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/photos");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deletePhoto");
+  }
 }
+
+/** Hard ceiling for any single upload (avatars + photos). */
+const MAX_UPLOAD_BYTES = 8 * 1024 * 1024;
 
 // ─── STORAGE HELPER ───────────────────────────────────────────────────────────
 // Takes either the user-scoped or admin client. createStudent passes the
@@ -1346,7 +1810,9 @@ export async function sendReply(formData: FormData): Promise<ReplyResult> {
   }
 }
 
-export async function markMessageRead(messageId: string) {
+export async function markMessageRead(
+  messageId: string,
+): Promise<ActionResult> {
   const { profile } = await requireRole(["director", "parent", "student"]);
   const { error } = await adminWriter()
     .from("messages")
@@ -1354,8 +1820,14 @@ export async function markMessageRead(messageId: string) {
     .eq("id", messageId)
     .eq("recipient_id", profile.id)
     .is("read_at", null);
-  if (error) throw new Error(error.message);
+  if (error) {
+    // Non-fatal: a failed read-receipt must never break the thread view.
+    console.warn("[markMessageRead]", error);
+    return actionError(error.message, "update");
+  }
   revalidatePath("/messages");
+  revalidatePath("/dashboard");
+  return { ok: true };
 }
 
 /**

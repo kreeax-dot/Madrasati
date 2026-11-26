@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { CanteenEditor } from "@/components/director/CanteenEditor";
 import { Realtime } from "@/components/Realtime";
+import { SCHOOL_WEEK } from "@/lib/week";
 
 // Day names are looked up via the dictionary so the canteen page renders
 // in the active locale (FR or AR).
@@ -52,7 +53,7 @@ export default async function CanteenPage() {
 
   // Parent / student
   const todayIdx = new Date().getDay();
-  const days = [1, 2, 3, 4, 5]; // Lundi → Vendredi by default
+  const days = SCHOOL_WEEK;
 
   return (
     <div className="space-y-5">

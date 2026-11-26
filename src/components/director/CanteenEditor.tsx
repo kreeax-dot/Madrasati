@@ -3,8 +3,8 @@
 import { useState, useTransition } from "react";
 import { Loader2, UtensilsCrossed } from "lucide-react";
 import { upsertCanteenMenu } from "@/app/actions/canteen";
-
-const DAYS_LONG = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi", "Vendredi", "Samedi"];
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
+import { SCHOOL_WEEK, dayKey } from "@/lib/week";
 
 type Menu = {
   id: string;
@@ -22,7 +22,8 @@ export function CanteenEditor({
   weekStart: string;
   initial: Menu[];
 }) {
-  const days = [1, 2, 3, 4, 5];
+  const { t, locale } = useTranslation();
+  const days = SCHOOL_WEEK;
   const map = new Map<number, Menu>();
   initial.forEach((m) => map.set(m.day_of_week, m));
 
@@ -33,9 +34,11 @@ export function CanteenEditor({
           <UtensilsCrossed className="h-4 w-4" />
         </div>
         <div className="min-w-0">
-          <p className="text-xs font-medium text-slate-500">Semaine du</p>
+          <p className="text-xs font-medium text-slate-500">
+            {t("canteen.weekOf")}
+          </p>
           <p className="text-sm font-semibold text-slate-900">
-            {new Date(weekStart).toLocaleDateString("fr-FR", {
+            {new Date(weekStart).toLocaleDateString(locale === "ar" ? "ar-DZ" : "fr-DZ", {
               day: "2-digit",
               month: "long",
               year: "numeric",
@@ -65,6 +68,7 @@ function DayCard({
   weekStart: string;
   existing: Menu | null;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [err, setErr] = useState<string | null>(null);
@@ -98,14 +102,14 @@ function DayCard({
       >
         <div className="min-w-0">
           <p className="text-xs font-semibold uppercase tracking-wide text-amber-600">
-            {DAYS_LONG[day]}
+            {t(dayKey(day))}
           </p>
           <p className="mt-0.5 truncate text-sm text-slate-700">
-            {summary || "Aucun menu"}
+            {summary || t("canteen.noMenu")}
           </p>
         </div>
         <span className="text-xs font-medium text-brand-600">
-          {open ? "Fermer" : existing ? "Modifier" : "Ajouter"}
+          {open ? t("common.close") : existing ? t("common.edit") : t("common.add")}
         </span>
       </button>
 
@@ -115,7 +119,7 @@ function DayCard({
           className="space-y-3 border-t border-slate-100 p-4"
         >
           <div>
-            <label className="label">Entrée</label>
+            <label className="label">{t("canteen.starter")}</label>
             <input
               name="starter"
               defaultValue={existing?.starter ?? ""}
@@ -124,7 +128,7 @@ function DayCard({
             />
           </div>
           <div>
-            <label className="label">Plat</label>
+            <label className="label">{t("canteen.main")}</label>
             <input
               name="main"
               defaultValue={existing?.main ?? ""}
@@ -133,7 +137,7 @@ function DayCard({
             />
           </div>
           <div>
-            <label className="label">Dessert</label>
+            <label className="label">{t("canteen.dessert")}</label>
             <input
               name="dessert"
               defaultValue={existing?.dessert ?? ""}

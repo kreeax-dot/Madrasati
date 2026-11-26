@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { createExam, deleteExam } from "@/app/actions/director";
 import { formatDate } from "@/lib/utils";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Cls = { id: string; name: string };
 type Exam = {
@@ -22,6 +23,7 @@ export function ExamEditor({
   classes: Cls[];
   exams: Exam[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -33,7 +35,8 @@ export function ExamEditor({
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        await createExam(fd);
+        const res = await createExam(fd);
+        if (!res.ok) return setError(res.error);
         (e.target as HTMLFormElement).reset();
         setOpen(false);
       } catch (err: any) {
@@ -43,9 +46,18 @@ export function ExamEditor({
   }
 
   function onDelete(id: string) {
+    setError(null);
     setOptimisticDeleted((prev) => new Set(prev).add(id));
     startTransition(async () => {
-      await deleteExam(id);
+      const res = await deleteExam(id);
+      if (!res.ok) {
+        setOptimisticDeleted((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setError(res.error);
+      }
     });
   }
 
@@ -54,7 +66,7 @@ export function ExamEditor({
   if (classes.length === 0) {
     return (
       <div className="card px-4 py-10 text-center text-sm text-slate-500">
-        Créez d&apos;abord une classe.
+        {t("exam.classFirst")}
       </div>
     );
   }
@@ -63,7 +75,7 @@ export function ExamEditor({
     <div className="space-y-4">
       <button onClick={() => setOpen((v) => !v)} className="btn-primary w-full">
         <Plus className="h-4 w-4" />
-        {open ? "Annuler" : "Programmer un examen"}
+        {open ? t("common.cancel") : t("exam.scheduleCta")}
       </button>
 
       {open && (
@@ -92,7 +104,7 @@ export function ExamEditor({
               name="description"
               rows={3}
               className="input resize-none"
-              placeholder="Chapitres 1 à 4, formules trigonométriques…"
+              placeholder={t("exam.toRevisePlaceholder")}
             />
           </div>
           {error && (
@@ -102,14 +114,14 @@ export function ExamEditor({
           )}
           <button type="submit" disabled={pending} className="btn-primary w-full">
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Publier
+            {t("common.publish")}
           </button>
         </form>
       )}
 
       {visible.length === 0 ? (
         <div className="card px-4 py-10 text-center text-sm text-slate-400">
-          Aucun examen programmé.
+          {t("page.exams.empty")}
         </div>
       ) : (
         <ul className="space-y-3">
@@ -131,7 +143,7 @@ export function ExamEditor({
                   type="button"
                   onClick={() => onDelete(h.id)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"
-                  aria-label="Supprimer"
+                  aria-label={t("common.delete")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import { Clock, MapPin, User } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
+import { SCHOOL_WEEK } from "@/lib/week";
 
 /**
  * Week-view schedule layout — 4 columns (Sun-Wed) without Friday or Saturday.
@@ -14,7 +15,7 @@ import type { DictionaryKey } from "@/lib/i18n/dictionary";
 
 // 4-day week: Sunday(0), Monday(1), Tuesday(2), Wednesday(3), Thursday(4)
 // (Sat=6 and Fri=5 are dropped per spec.)
-const WEEK_DAYS = [0, 1, 2, 3, 4] as const;
+const WEEK_DAYS = SCHOOL_WEEK;
 const DAY_KEYS: Record<number, DictionaryKey> = {
   0: "day.0",
   1: "day.1",

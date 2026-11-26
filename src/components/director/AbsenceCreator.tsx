@@ -3,12 +3,14 @@
 import { useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { createAbsence } from "@/app/actions/director";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 export function AbsenceCreator({
   students,
 }: {
   students: { id: string; full_name: string }[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -19,7 +21,8 @@ export function AbsenceCreator({
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        await createAbsence(fd);
+        const res = await createAbsence(fd);
+        if (!res.ok) return setError(res.error);
         (e.target as HTMLFormElement).reset();
         setOpen(false);
       } catch (err: any) {
@@ -32,30 +35,30 @@ export function AbsenceCreator({
     <div className="space-y-3">
       <button onClick={() => setOpen((v) => !v)} className="btn-primary w-full">
         <Plus className="h-4 w-4" />
-        {open ? "Annuler" : "Enregistrer une absence"}
+        {open ? t("common.cancel") : t("absence.recordCta")}
       </button>
       {open && (
         <form onSubmit={onSubmit} className="card space-y-3 p-4">
           <div>
-            <label className="label">Élève</label>
+            <label className="label">{t("role.student")}</label>
             <select name="student_id" required className="input">
-              <option value="">— Sélectionner —</option>
+              <option value="">{t("common.select")}</option>
               {students.map((s) => (
                 <option key={s.id} value={s.id}>{s.full_name}</option>
               ))}
             </select>
           </div>
           <div>
-            <label className="label">Date</label>
+            <label className="label">{t("common.date")}</label>
             <input name="date" type="date" required className="input" />
           </div>
           <div>
-            <label className="label">Motif</label>
+            <label className="label">{t("common.reason")}</label>
             <input name="reason" className="input" placeholder="Maladie" />
           </div>
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" name="justified" className="h-4 w-4" />
-            Absence justifiée
+            {t("absence.justifiedCheckbox")}
           </label>
           {error && (
             <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">

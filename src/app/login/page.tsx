@@ -13,11 +13,17 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import {
   requestStudentSignup,
   verifyStudentSignupOtp,
   resendStudentSignupOtp,
+  lookupAccessCode,
 } from "@/app/actions/signup";
+import {
+  requestParentSignup,
+  verifyParentSignupOtp,
+} from "@/app/actions/parent-signup";
 import {
   requestPasswordResetOtp,
   verifyPasswordResetOtp,
@@ -25,7 +31,18 @@ import {
 } from "@/app/actions/password-reset";
 
 type Mode = "login" | "code" | "forgot";
-type SignupStep = "form" | "otp";
+/**
+ * L'onglet « J'ai un code » couvre maintenant DEUX parcours, élève et parent,
+ * parce qu'un parent et un élève reçoivent un code de la même forme : c'est la
+ * table où il est trouvé qui tranche. On résout donc le code d'abord ("code"),
+ * puis on affiche le bon formulaire ("form"), puis l'OTP ("otp").
+ *
+ * Ça évite un troisième onglet sur un écran déjà étroit, et ça confirme au
+ * parent le nom de son enfant AVANT qu'il ne crée un compte — ce qui attrape
+ * immédiatement un code remis à la mauvaise famille.
+ */
+type SignupStep = "code" | "form" | "otp";
+type CodeKind = "student" | "parent";
 type ForgotStep = "email" | "otp" | "password" | "done";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -44,6 +61,7 @@ export default function LoginPage() {
 }
 
 function LoginInner() {
+  const { t } = useTranslation();
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = createClient();
@@ -55,8 +73,11 @@ function LoginInner() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Student-code signup is now a 2-step flow: form → OTP.
-  const [signupStep, setSignupStep] = useState<SignupStep>("form");
+  // Code signup: code → form → OTP.
+  const [signupStep, setSignupStep] = useState<SignupStep>("code");
+  const [codeKind, setCodeKind] = useState<CodeKind>("student");
+  const [codeStudentName, setCodeStudentName] = useState("");
+  const [parentName, setParentName] = useState("");
   const [otpToken, setOtpToken] = useState("");
   const [otpEmail, setOtpEmail] = useState("");
   const [resending, setResending] = useState(false);
@@ -122,6 +143,23 @@ function LoginInner() {
     setLoading(false);
   }
 
+  /** Étape 1 : à qui appartient ce code ? Ne consomme rien. */
+  async function handleResolveCode(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    const result = await lookupAccessCode(code);
+    setLoading(false);
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    setCodeKind(result.kind);
+    setCodeStudentName(result.studentName);
+    setSignupStep("form");
+  }
+
+  /** Étape 2 : création du compte + envoi de l'OTP. */
   async function handleCodeSignup(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
@@ -130,13 +168,20 @@ function LoginInner() {
     fd.set("code", code);
     fd.set("email", email);
     fd.set("password", password);
-    const result = await requestStudentSignup(fd);
+
+    const result =
+      codeKind === "parent"
+        ? await (async () => {
+            fd.set("full_name", parentName);
+            return requestParentSignup(fd);
+          })()
+        : await requestStudentSignup(fd);
+
     if (!result.ok) {
       setLoading(false);
       setError(result.error);
       return;
     }
-    // OTP sent — move to the verification step.
     setOtpEmail(result.email);
     setSignupStep("otp");
     setOtpToken("");
@@ -151,7 +196,10 @@ function LoginInner() {
     const fd = new FormData();
     fd.set("email", otpEmail);
     fd.set("token", otpToken);
-    const result = await verifyStudentSignupOtp(fd);
+    const result =
+      codeKind === "parent"
+        ? await verifyParentSignupOtp(fd)
+        : await verifyStudentSignupOtp(fd);
     if (!result.ok) {
       setLoading(false);
       setError(result.error);
@@ -279,16 +327,17 @@ function LoginInner() {
             <p className="text-[10px] font-semibold uppercase tracking-wider text-white/70">
               Madrasati
             </p>
-            <h1 className="text-2xl font-bold tracking-tight">Bienvenue</h1>
+            <h1 className="text-2xl font-bold tracking-tight">
+              {t("auth.welcome")}
+            </h1>
           </div>
         </div>
         <p className="relative mt-3 text-sm leading-relaxed text-white/85">
-          Suivez la scolarité de vos enfants, communiquez avec l&apos;école,
-          gérez paiements, devoirs et bien plus.
+          {t("auth.heroTagline")}
         </p>
         <div className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold text-white/90 backdrop-blur-sm">
           <Sparkles className="h-3 w-3" />
-          Tout en un seul endroit
+          {t("auth.heroChip")}
         </div>
       </section>
 
@@ -306,12 +355,16 @@ function LoginInner() {
                 : "text-slate-500"
             }`}
           >
-            <LogIn className="h-4 w-4" /> Connexion
+            <LogIn className="h-4 w-4" /> {t("auth.tabLogin")}
           </button>
           <button
             type="button"
             onClick={() => {
               setMode("code");
+              // Toujours repartir de la saisie du code : sinon, revenir sur
+              // l'onglet après un essai raté réaffiche un formulaire déjà
+              // typé élève ou parent.
+              setSignupStep("code");
               setError(null);
             }}
             className={`flex items-center justify-center gap-2 rounded-xl py-2.5 transition ${
@@ -320,7 +373,7 @@ function LoginInner() {
                 : "text-slate-500"
             }`}
           >
-            <KeyRound className="h-4 w-4" /> Code élève
+            <KeyRound className="h-4 w-4" /> {t("auth.tabCode")}
           </button>
         </div>
       )}
@@ -328,7 +381,7 @@ function LoginInner() {
       {mode === "login" ? (
         <form onSubmit={handleLogin} className="mt-6 space-y-4">
           <div>
-            <label className="label">Email</label>
+            <label className="label">{t("common.email")}</label>
             <input
               type="email"
               autoComplete="email"
@@ -340,7 +393,7 @@ function LoginInner() {
             />
           </div>
           <div>
-            <label className="label">Mot de passe</label>
+            <label className="label">{t("common.password")}</label>
             <input
               type="password"
               autoComplete="current-password"
@@ -358,7 +411,7 @@ function LoginInner() {
             className="btn-primary w-full disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Se connecter
+            {t("auth.signin")}
           </button>
           <button
             type="button"
@@ -370,7 +423,7 @@ function LoginInner() {
             }}
             className="block w-full text-center text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
           >
-            Mot de passe oublié ?
+            {t("auth.forgotPassword")}
           </button>
         </form>
       ) : mode === "forgot" ? (
@@ -389,10 +442,10 @@ function LoginInner() {
           onSet={handleForgotSet}
           onBackToLogin={resetForgot}
         />
-      ) : signupStep === "form" ? (
-        <form onSubmit={handleCodeSignup} className="mt-6 space-y-4">
+      ) : signupStep === "code" ? (
+        <form onSubmit={handleResolveCode} className="mt-6 space-y-4">
           <div>
-            <label className="label">Code élève</label>
+            <label className="label">{t("parent.haveCode")}</label>
             <input
               type="text"
               required
@@ -401,13 +454,59 @@ function LoginInner() {
               className="input tracking-[0.3em] font-mono uppercase"
               placeholder="ABC1234"
               maxLength={10}
+              autoFocus
             />
             <p className="mt-1 text-xs text-slate-500">
-              Code fourni par votre directeur d&apos;école.
+              {t("auth.studentCodeHint")}
             </p>
           </div>
+          {error && <ErrorBox>{error}</ErrorBox>}
+          <button
+            type="submit"
+            disabled={loading}
+            className="btn-primary w-full disabled:opacity-60"
+          >
+            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
+            {t("parent.continueCode")}
+          </button>
+        </form>
+      ) : signupStep === "form" ? (
+        <form onSubmit={handleCodeSignup} className="mt-6 space-y-4">
+          <div className="rounded-2xl bg-brand-50 p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
+              {codeKind === "parent"
+                ? t("parent.childConfirm")
+                : t("parent.studentConfirm")}
+            </p>
+            <p className="mt-0.5 text-sm font-semibold text-brand-900">
+              {codeStudentName}
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSignupStep("code");
+                setError(null);
+              }}
+              className="mt-1 text-[11px] font-medium text-brand-700 underline-offset-2 hover:underline"
+            >
+              {t("common.back")}
+            </button>
+          </div>
+          {codeKind === "parent" && (
+            <div>
+              <label className="label">{t("parent.yourName")}</label>
+              <input
+                type="text"
+                required
+                value={parentName}
+                onChange={(e) => setParentName(e.target.value)}
+                className="input"
+                maxLength={80}
+              />
+            </div>
+          )}
           <div>
-            <label className="label">Email</label>
+            <label className="label">{t("common.email")}</label>
             <input
               type="email"
               required
@@ -418,7 +517,7 @@ function LoginInner() {
             />
           </div>
           <div>
-            <label className="label">Mot de passe</label>
+            <label className="label">{t("common.password")}</label>
             <input
               type="password"
               required
@@ -426,7 +525,7 @@ function LoginInner() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="input"
-              placeholder="min. 6 caractères"
+              placeholder={t("auth.passwordMin")}
             />
           </div>
           {error && <ErrorBox>{error}</ErrorBox>}
@@ -436,10 +535,10 @@ function LoginInner() {
             className="btn-primary w-full disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Recevoir le code par email
+            {t("auth.requestOtp")}
           </button>
           <p className="text-center text-[11px] text-slate-500">
-            Un code à 6 chiffres vous sera envoyé pour vérifier votre email.
+            {t("auth.requestOtpHint")}
           </p>
         </form>
       ) : (
@@ -476,7 +575,7 @@ function LoginInner() {
           {error && <ErrorBox>{error}</ErrorBox>}
           {resendOk && !error && (
             <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-              Code renvoyé. Vérifiez votre boîte de réception.
+              {t("auth.otpResent")}
             </div>
           )}
           <button
@@ -485,7 +584,7 @@ function LoginInner() {
             className="btn-primary w-full disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            Vérifier et créer le compte
+            {t("auth.otpVerify")}
           </button>
           <div className="flex items-center justify-between gap-3 pt-1 text-xs">
             <button
@@ -493,7 +592,7 @@ function LoginInner() {
               onClick={resetSignup}
               className="font-medium text-slate-600 underline-offset-2 hover:underline"
             >
-              Modifier l&apos;email
+              {t("auth.otpEditEmail")}
             </button>
             <button
               type="button"
@@ -548,6 +647,7 @@ function ForgotPasswordSection({
   onSet: (e: React.FormEvent) => void;
   onBackToLogin: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <div className="mt-6 space-y-4">
       <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
@@ -573,7 +673,7 @@ function ForgotPasswordSection({
       {step === "email" && (
         <form onSubmit={onRequest} className="space-y-3">
           <div>
-            <label className="label">Email</label>
+            <label className="label">{t("common.email")}</label>
             <input
               type="email"
               required
@@ -636,7 +736,7 @@ function ForgotPasswordSection({
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               className="input"
-              placeholder="min. 6 caractères"
+              placeholder={t("auth.passwordMin")}
             />
           </div>
           {error && <ErrorBox>{error}</ErrorBox>}
@@ -662,7 +762,7 @@ function ForgotPasswordSection({
         onClick={onBackToLogin}
         className="block w-full text-center text-xs font-medium text-slate-600 underline-offset-2 hover:underline"
       >
-        Retour à la connexion
+        {t("auth.backToLogin")}
       </button>
     </div>
   );

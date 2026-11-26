@@ -6,6 +6,7 @@ import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { st } from "@/lib/i18n/server";
 import { StudentsExplorer } from "@/components/director/StudentsExplorer";
+import { AddChildCard } from "@/components/parent/AddChildCard";
 
 export default async function StudentsPage() {
   const { profile } = await requireRole(["director", "parent"]);
@@ -82,6 +83,8 @@ export default async function StudentsPage() {
           {st("page.students.addCta")}
         </Link>
       )}
+
+      {profile.role === "parent" && <AddChildCard />}
 
       <StudentsExplorer
         students={students}

@@ -77,7 +77,7 @@ export default async function ExamsPage() {
       {visible.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 px-4 py-10 text-slate-400">
           <GraduationCap className="h-6 w-6" />
-          <p className="text-sm">Aucun examen programmé.</p>
+          <p className="text-sm">{st("page.exams.empty")}</p>
         </div>
       ) : (
         <ul className="space-y-3">

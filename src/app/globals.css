@@ -77,3 +77,29 @@ body {
 .safe-top {
   padding-top: calc(env(safe-area-inset-top) + 0.5rem);
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   IMPRESSION
+   Un reçu remis à un parent doit sortir propre : pas de navigation, pas de
+   fond coloré qui vide une cartouche d'encre, pas de marge de téléphone.
+   ─────────────────────────────────────────────────────────────────────────── */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .print-sheet {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+    border: 0 !important;
+    background: #fff !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  @page {
+    size: A5;
+    margin: 12mm;
+  }
+}

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { createClass } from "@/app/actions/director";
+import { NewClassForm } from "@/components/director/NewClassForm";
 import { requireRole } from "@/lib/auth";
+import { st } from "@/lib/i18n/server";
 
 export default async function NewClassPage() {
   await requireRole(["director"]);
@@ -15,25 +16,13 @@ export default async function NewClassPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Nouvelle classe</h1>
-        <p className="mt-1 text-sm text-slate-600">
-          Les horaires seront partagés par tous les élèves de la classe.
-        </p>
+        <h1 className="text-2xl font-bold tracking-tight">
+          {st("class.new.title")}
+        </h1>
+        <p className="mt-1 text-sm text-slate-600">{st("class.new.hint")}</p>
       </div>
 
-      <form action={createClass} className="space-y-4">
-        <div>
-          <label className="label">Nom</label>
-          <input name="name" required className="input" placeholder="CE1 — A" />
-        </div>
-        <div>
-          <label className="label">Niveau</label>
-          <input name="level" className="input" placeholder="Primaire" />
-        </div>
-        <button type="submit" className="btn-primary w-full">
-          Créer la classe
-        </button>
-      </form>
+      <NewClassForm />
     </div>
   );
 }

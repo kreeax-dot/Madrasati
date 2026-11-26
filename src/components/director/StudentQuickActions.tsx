@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import {
   Check,
   ClipboardList,
@@ -27,6 +28,7 @@ export function StudentQuickActions({
   studentId: string;
   currentCode: string | null;
 }) {
+  const { t } = useTranslation();
   const [sheet, setSheet] = useState<Sheet>(null);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -45,7 +47,8 @@ export function StudentQuickActions({
     fd.set("student_id", studentId);
     startTransition(async () => {
       try {
-        await createPayment(fd);
+        const res = await createPayment(fd);
+        if (!res.ok) return setError(res.error);
         close();
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
@@ -60,7 +63,8 @@ export function StudentQuickActions({
     fd.set("student_id", studentId);
     startTransition(async () => {
       try {
-        await createAbsence(fd);
+        const res = await createAbsence(fd);
+        if (!res.ok) return setError(res.error);
         close();
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
@@ -75,7 +79,8 @@ export function StudentQuickActions({
     fd.set("student_id", studentId);
     startTransition(async () => {
       try {
-        await createRemedial(fd);
+        const res = await createRemedial(fd);
+        if (!res.ok) return setError(res.error);
         close();
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
@@ -86,8 +91,9 @@ export function StudentQuickActions({
   function regenerate() {
     startTransition(async () => {
       try {
-        const newCode = await regenerateStudentCode(studentId);
-        setCode(newCode);
+        const res = await regenerateStudentCode(studentId);
+        if (!res.ok) return setError(res.error);
+        setCode(res.code);
         setSheet("code");
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
@@ -158,7 +164,7 @@ export function StudentQuickActions({
               </div>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="justified" className="h-4 w-4" />
-                Absence justifiée
+                {t("absence.justifiedCheckbox")}
               </label>
               {error && <Err>{error}</Err>}
               <button type="submit" disabled={pending} className="btn-primary w-full">
@@ -193,7 +199,7 @@ export function StudentQuickActions({
                   name="reason"
                   rows={3}
                   className="input resize-none"
-                  placeholder="Chapitre 3 — fractions"
+                  placeholder={t("remedial.titlePlaceholder")}
                 />
               </div>
               {error && <Err>{error}</Err>}
@@ -217,12 +223,12 @@ export function StudentQuickActions({
                     className="btn-ghost w-full"
                   >
                     {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
-                    {copied ? "Copié !" : "Copier"}
+                    {copied ? t("code.copied") : t("common.copy")}
                   </button>
                 </>
               ) : (
                 <p className="text-sm text-slate-500">
-                  Aucun code actif. Régénérez-en un.
+                  {t("code.noneActive")}
                 </p>
               )}
               <button
@@ -236,10 +242,10 @@ export function StudentQuickActions({
                 ) : (
                   <RefreshCw className="h-4 w-4" />
                 )}
-                {code ? "Régénérer le code" : "Générer un code"}
+                {code ? t("code.regenerate") : t("code.generate")}
               </button>
               <p className="text-xs text-slate-400">
-                Régénérer invalide le code précédent.
+                {t("code.regenerateHint")}
               </p>
             </div>
           )}

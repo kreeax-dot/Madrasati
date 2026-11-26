@@ -3,10 +3,12 @@
 import { useState, useTransition } from "react";
 import { Loader2, Plus, Search, X } from "lucide-react";
 import { createRemedial } from "@/app/actions/director";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Student = { id: string; full_name: string };
 
 export function RemedialCreator({ students }: { students: Student[] }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [studentId, setStudentId] = useState("");
@@ -26,15 +28,16 @@ export function RemedialCreator({ students }: { students: Student[] }) {
     e.preventDefault();
     setError(null);
     if (!studentId) {
-      setError("Sélectionnez un élève.");
+      setError(t("remedial.pickStudent"));
       return;
     }
     const fd = new FormData(e.currentTarget);
     fd.set("student_id", studentId);
     startTransition(async () => {
       try {
-        await createRemedial(fd);
-        setSuccess("Rattrapage enregistré.");
+        const res = await createRemedial(fd);
+        if (!res.ok) return setError(res.error);
+        setSuccess(t("remedial.saved"));
         (e.target as HTMLFormElement).reset();
         setTimeout(close, 800);
       } catch (err: any) {
@@ -46,7 +49,7 @@ export function RemedialCreator({ students }: { students: Student[] }) {
   if (students.length === 0) {
     return (
       <div className="card px-4 py-6 text-center text-sm text-slate-500">
-        Créez d&apos;abord un élève pour pouvoir programmer un rattrapage.
+        {t("remedial.studentFirst")}
       </div>
     );
   }
@@ -83,14 +86,14 @@ export function RemedialCreator({ students }: { students: Student[] }) {
                   Nouveau rattrapage
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Notifie automatiquement l&apos;élève + ses parents.
+                  {t("remedial.notifies")}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={close}
                 className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"
-                aria-label="Fermer"
+                aria-label={t("common.close")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -109,7 +112,7 @@ export function RemedialCreator({ students }: { students: Student[] }) {
                       onClick={() => setStudentId("")}
                       className="text-xs font-medium text-indigo-700"
                     >
-                      Changer
+                      {t("common.change")}
                     </button>
                   </div>
                 ) : (
@@ -120,13 +123,13 @@ export function RemedialCreator({ students }: { students: Student[] }) {
                         value={query}
                         onChange={(e) => setQuery(e.target.value)}
                         className="input pl-9"
-                        placeholder="Rechercher un élève…"
+                        placeholder={t("search.student")}
                       />
                     </div>
                     <ul className="mt-2 max-h-48 overflow-y-auto rounded-xl border border-slate-200">
                       {filtered.length === 0 ? (
                         <li className="px-3 py-4 text-center text-xs text-slate-400">
-                          Aucun résultat.
+                          {t("msg.noResults")}
                         </li>
                       ) : (
                         filtered.map((s) => (
@@ -183,7 +186,7 @@ export function RemedialCreator({ students }: { students: Student[] }) {
                   name="reason"
                   rows={3}
                   className="input resize-none"
-                  placeholder="Chapitre 3 — fractions…"
+                  placeholder={t("remedial.titlePlaceholder")}
                   maxLength={400}
                 />
               </div>
@@ -205,7 +208,7 @@ export function RemedialCreator({ students }: { students: Student[] }) {
                 className="btn-primary w-full"
               >
                 {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-                Enregistrer
+                {t("common.save")}
               </button>
             </form>
           </div>

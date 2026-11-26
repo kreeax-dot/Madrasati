@@ -7,6 +7,8 @@ import { formatCurrency, formatDate } from "@/lib/utils";
 import { StudentQuickActions } from "@/components/director/StudentQuickActions";
 import { StudentAvatarEditor } from "@/components/director/StudentAvatarEditor";
 import { StudentDangerZone } from "@/components/director/StudentDangerZone";
+import { ParentAccessCard } from "@/components/director/ParentAccessCard";
+import { st } from "@/lib/i18n/server";
 
 export default async function StudentDetailPage({
   params,
@@ -22,13 +24,15 @@ export default async function StudentDetailPage({
   {
     const withFlag = await supabase
       .from("students")
-      .select("id, full_name, class_id, date_of_birth, avatar_url, is_active")
+      .select(
+        "id, full_name, class_id, date_of_birth, avatar_url, parent_id, is_active",
+      )
       .eq("id", params.id)
       .maybeSingle();
     if (withFlag.error && (withFlag.error as any).code === "PGRST204") {
       const fallback = await supabase
         .from("students")
-        .select("id, full_name, class_id, date_of_birth, avatar_url")
+        .select("id, full_name, class_id, date_of_birth, avatar_url, parent_id")
         .eq("id", params.id)
         .maybeSingle();
       studentRow = fallback.data;
@@ -66,6 +70,37 @@ export default async function StudentDetailPage({
         full_name: (prof as any).full_name,
       };
     }
+  }
+
+  // Parent rattaché (students.parent_id) + code parent encore ouvert.
+  // parent_codes n'existe pas tant que la v13 n'est pas appliquée : la
+  // requête est tolérante pour ne pas casser la fiche élève.
+  let parentProfile: { full_name: string; email: string } | null = null;
+  if ((student as any).parent_id) {
+    const { data: pp } = await supabase
+      .from("profiles")
+      .select("full_name, email")
+      .eq("id", (student as any).parent_id)
+      .maybeSingle();
+    if (pp) {
+      parentProfile = {
+        full_name: (pp as any).full_name,
+        email: (pp as any).email,
+      };
+    }
+  }
+
+  let pendingParentCode: string | null = null;
+  {
+    const { data: pc } = await supabase
+      .from("parent_codes")
+      .select("code")
+      .eq("student_id", params.id)
+      .is("used_at", null)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    pendingParentCode = (pc as any)?.code ?? null;
   }
 
   const [
@@ -116,13 +151,13 @@ export default async function StudentDetailPage({
         />
         <div className="min-w-0">
           <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
-            Élève
+            {st("role.student")}
           </p>
           <h1 className="text-xl font-bold tracking-tight truncate">
             {student.full_name}
           </h1>
           <p className="text-xs text-slate-500">
-            {(student as any).classes?.name ?? "Sans classe"}
+            {(student as any).classes?.name ?? st("student.noClassShort")}
             {student.date_of_birth ? ` · ${formatDate(student.date_of_birth)}` : ""}
           </p>
         </div>
@@ -147,7 +182,7 @@ export default async function StudentDetailPage({
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-              Compte connecté
+              {st("student.linkedAccount")}
             </p>
             <p className="truncate text-sm font-medium text-emerald-900">
               {linkedProfile.email}
@@ -161,14 +196,22 @@ export default async function StudentDetailPage({
         currentCode={code?.code ?? null}
       />
 
+      <ParentAccessCard
+        studentId={student.id}
+        parent={parentProfile}
+        existingCode={pendingParentCode}
+      />
+
       <section>
         <div className="mb-2 flex items-center gap-2">
           <Wallet className="h-4 w-4 text-slate-400" />
-          <h2 className="text-sm font-semibold text-slate-700">Paiements</h2>
+          <h2 className="text-sm font-semibold text-slate-700">
+            {st("page.payments.title")}
+          </h2>
         </div>
         {(payments ?? []).length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-slate-400">
-            Aucun paiement.
+            {st("page.payments.empty")}
           </div>
         ) : (
           <ul className="card divide-y divide-slate-100">
@@ -195,11 +238,13 @@ export default async function StudentDetailPage({
       <section>
         <div className="mb-2 flex items-center gap-2">
           <ClipboardList className="h-4 w-4 text-slate-400" />
-          <h2 className="text-sm font-semibold text-slate-700">Absences</h2>
+          <h2 className="text-sm font-semibold text-slate-700">
+            {st("page.absences.title")}
+          </h2>
         </div>
         {(absences ?? []).length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-slate-400">
-            Aucune absence.
+            {st("student.absencesEmpty")}
           </div>
         ) : (
           <ul className="card divide-y divide-slate-100">
@@ -209,12 +254,18 @@ export default async function StudentDetailPage({
                   <p className="text-sm font-medium text-slate-900">
                     {formatDate(a.date)}
                   </p>
-                  <p className="text-xs text-slate-500">{a.reason ?? "Sans motif"}</p>
+                  <p className="text-xs text-slate-500">
+                    {a.reason ?? st("page.absences.noReason")}
+                  </p>
                 </div>
                 {a.justified ? (
-                  <span className="badge-green">Justifiée</span>
+                  <span className="badge-green">
+                    {st("page.absences.justified")}
+                  </span>
                 ) : (
-                  <span className="badge-amber">Non justifiée</span>
+                  <span className="badge-amber">
+                    {st("page.absences.unjustified")}
+                  </span>
                 )}
               </li>
             ))}
@@ -225,11 +276,13 @@ export default async function StudentDetailPage({
       <section>
         <div className="mb-2 flex items-center gap-2">
           <Repeat className="h-4 w-4 text-slate-400" />
-          <h2 className="text-sm font-semibold text-slate-700">Rattrapages</h2>
+          <h2 className="text-sm font-semibold text-slate-700">
+            {st("page.remedials.title")}
+          </h2>
         </div>
         {(remedials ?? []).length === 0 ? (
           <div className="card px-4 py-6 text-center text-sm text-slate-400">
-            Aucun rattrapage.
+            {st("student.remedialsEmpty")}
           </div>
         ) : (
           <ul className="card divide-y divide-slate-100">
@@ -262,9 +315,17 @@ export default async function StudentDetailPage({
 }
 
 function StatusBadge({ status }: { status: string }) {
-  if (status === "paid") return <span className="badge-green">Payé</span>;
-  if (status === "overdue") return <span className="badge-red">En retard</span>;
-  return <span className="badge-amber">En attente</span>;
+  if (status === "paid")
+    return (
+      <span className="badge-green">{st("page.payments.status.paid")}</span>
+    );
+  if (status === "overdue")
+    return (
+      <span className="badge-red">{st("page.payments.status.overdue")}</span>
+    );
+  return (
+    <span className="badge-amber">{st("page.payments.status.pending")}</span>
+  );
 }
 
 function formatDuration(minutes: number) {

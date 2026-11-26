@@ -4,6 +4,7 @@ import { useMemo, useState, useTransition } from "react";
 import { Loader2, Plus, Trash2 } from "lucide-react";
 import { createSchedule, deleteSchedule } from "@/app/actions/director";
 import { useRouter } from "next/navigation";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 // School week is Sun-Thu — Friday/Saturday were dropped per spec.
 const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi"] as const;
@@ -27,6 +28,7 @@ export function ScheduleEditor({
   classes: Cls[];
   schedules: Slot[];
 }) {
+  const { t } = useTranslation();
   const router = useRouter();
   const [selected, setSelected] = useState<string>(classes[0]?.id ?? "");
   const [showForm, setShowForm] = useState(false);
@@ -49,7 +51,8 @@ export function ScheduleEditor({
     fd.set("class_id", selected);
     startTransition(async () => {
       try {
-        await createSchedule(fd);
+        const res = await createSchedule(fd);
+        if (!res.ok) return setError(res.error);
         (e.target as HTMLFormElement).reset();
         setShowForm(false);
       } catch (err: any) {
@@ -59,9 +62,20 @@ export function ScheduleEditor({
   }
 
   function onDelete(id: string) {
+    setError(null);
     setOptimisticDeleted((prev) => new Set(prev).add(id));
     startTransition(async () => {
-      await deleteSchedule(id);
+      const res = await deleteSchedule(id);
+      if (!res.ok) {
+        // The row is still there — put it back in view and say why.
+        setOptimisticDeleted((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setError(res.error);
+        return;
+      }
       router.refresh();
     });
   }
@@ -95,7 +109,7 @@ export function ScheduleEditor({
         className="btn-primary w-full"
       >
         <Plus className="h-4 w-4" />
-        {showForm ? "Annuler" : "Ajouter un cours"}
+        {showForm ? t("common.cancel") : t("schedule.addCta")}
       </button>
 
       {showForm && (
@@ -139,14 +153,14 @@ export function ScheduleEditor({
           )}
           <button type="submit" disabled={pending} className="btn-primary w-full">
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Enregistrer
+            {t("common.save")}
           </button>
         </form>
       )}
 
       {filtered.length === 0 ? (
         <div className="card px-4 py-10 text-center text-sm text-slate-400">
-          Aucun cours pour cette classe.
+          {t("schedule.emptyClass")}
         </div>
       ) : (
         <ul className="card divide-y divide-slate-100">
@@ -176,7 +190,7 @@ export function ScheduleEditor({
                   type="button"
                   onClick={() => onDelete(s.id)}
                   className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"
-                  aria-label="Supprimer"
+                  aria-label={t("common.delete")}
                 >
                   <Trash2 className="h-4 w-4" />
                 </button>

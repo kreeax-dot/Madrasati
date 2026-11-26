@@ -4,6 +4,8 @@ import { useRef, useState, useTransition } from "react";
 import { Camera, Loader2, Trash2 } from "lucide-react";
 import { initials as initialsOf } from "@/lib/utils";
 import { removeStudentAvatar, updateStudentAvatar } from "@/app/actions/director";
+import { compressFormImage } from "@/lib/image";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 export function StudentAvatarEditor({
   studentId,
@@ -14,6 +16,7 @@ export function StudentAvatarEditor({
   fullName: string;
   avatarUrl: string | null;
 }) {
+  const { t } = useTranslation();
   const fileRef = useRef<HTMLInputElement>(null);
   const [pending, startTransition] = useTransition();
   const [optimistic, setOptimistic] = useState<string | null>(avatarUrl);
@@ -35,7 +38,14 @@ export function StudentAvatarEditor({
     fd.set("avatar", file);
     startTransition(async () => {
       try {
-        await updateStudentAvatar(fd);
+        // Un avatar s'affiche au maximum en 96 px : 512 px suffit très
+        // largement, et évite de stocker une photo de 4 Mo par élève.
+        await compressFormImage(fd, "avatar", { maxDimension: 512 });
+        const res = await updateStudentAvatar(fd);
+        if (!res.ok) {
+          setError(res.error);
+          setOptimistic(avatarUrl);
+        }
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
         setOptimistic(avatarUrl);
@@ -50,7 +60,11 @@ export function StudentAvatarEditor({
     setOptimistic(null);
     startTransition(async () => {
       try {
-        await removeStudentAvatar(studentId);
+        const res = await removeStudentAvatar(studentId);
+        if (!res.ok) {
+          setError(res.error);
+          setOptimistic(avatarUrl);
+        }
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
         setOptimistic(avatarUrl);
@@ -65,7 +79,7 @@ export function StudentAvatarEditor({
         onClick={pick}
         disabled={pending}
         className="relative h-16 w-16 shrink-0 overflow-hidden rounded-2xl ring-2 ring-white shadow-soft"
-        aria-label="Changer la photo"
+        aria-label={t("avatar.change")}
       >
         {optimistic ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -94,7 +108,7 @@ export function StudentAvatarEditor({
             disabled={pending}
             className="rounded-lg bg-slate-100 px-3 py-1.5 text-xs font-medium text-slate-700"
           >
-            {optimistic ? "Changer" : "Ajouter"} la photo
+            {optimistic ? t("common.change") : t("common.add")} {t("photo.photo")}
           </button>
           {optimistic && (
             <button
@@ -104,7 +118,7 @@ export function StudentAvatarEditor({
               className="inline-flex items-center gap-1 rounded-lg bg-red-50 px-3 py-1.5 text-xs font-medium text-red-600"
             >
               <Trash2 className="h-3 w-3" />
-              Retirer
+              {t("common.remove")}
             </button>
           )}
         </div>

@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { Search, ChevronRight } from "lucide-react";
 import { initials } from "@/lib/utils";
 import { ClassAssigner } from "./ClassAssigner";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Student = {
   id: string;
@@ -25,6 +26,7 @@ export function StudentsExplorer({
   classes: Cls[];
   isDirector: boolean;
 }) {
+  const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [classFilter, setClassFilter] = useState<string>("all");
 
@@ -44,7 +46,7 @@ export function StudentsExplorer({
     const map = new Map<string, { name: string; items: Student[] }>();
     for (const s of filtered) {
       const key = s.class_id ?? "__none__";
-      const name = s.classes?.name ?? "Sans classe";
+      const name = s.classes?.name ?? t("student.noClassShort");
       if (!map.has(key)) map.set(key, { name, items: [] });
       map.get(key)!.items.push(s);
     }
@@ -60,17 +62,17 @@ export function StudentsExplorer({
         <input
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Rechercher un élève…"
+          placeholder={t("search.student")}
           className="input pl-10"
         />
       </div>
 
       <div className="flex gap-2 overflow-x-auto -mx-1 px-1 pb-1">
         <Pill active={classFilter === "all"} onClick={() => setClassFilter("all")}>
-          Toutes
+          {t("common.all")}
         </Pill>
         <Pill active={classFilter === "none"} onClick={() => setClassFilter("none")}>
-          Sans classe
+          {t("student.noClassShort")}
         </Pill>
         {classes.map((c) => (
           <Pill
@@ -85,7 +87,7 @@ export function StudentsExplorer({
 
       {groups.length === 0 ? (
         <div className="card px-4 py-10 text-center text-sm text-slate-400">
-          Aucun élève trouvé.
+          {t("search.noStudentFound")}
         </div>
       ) : (
         groups.map(([key, group]) => (
@@ -117,7 +119,7 @@ export function StudentsExplorer({
                         {s.full_name}
                       </p>
                       <p className="truncate text-xs text-slate-500">
-                        {s.classes?.name ?? "Sans classe"}
+                        {s.classes?.name ?? t("student.noClassShort")}
                       </p>
                     </div>
                   </Link>

@@ -36,7 +36,8 @@ export function HomeworkEditor({
     const fd = new FormData(e.currentTarget);
     startTransition(async () => {
       try {
-        await createHomework(fd);
+        const res = await createHomework(fd);
+        if (!res.ok) return setError(res.error);
         (e.target as HTMLFormElement).reset();
         setOpen(false);
       } catch (err: any) {
@@ -46,9 +47,18 @@ export function HomeworkEditor({
   }
 
   function onDelete(id: string) {
+    setError(null);
     setOptimisticDeleted((prev) => new Set(prev).add(id));
     startTransition(async () => {
-      await deleteHomework(id);
+      const res = await deleteHomework(id);
+      if (!res.ok) {
+        setOptimisticDeleted((prev) => {
+          const next = new Set(prev);
+          next.delete(id);
+          return next;
+        });
+        setError(res.error);
+      }
     });
   }
 

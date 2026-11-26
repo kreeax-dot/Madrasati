@@ -3,6 +3,8 @@
 import { useRef, useState, useTransition } from "react";
 import { ImagePlus, Loader2, Plus } from "lucide-react";
 import { uploadPhoto } from "@/app/actions/director";
+import { compressFormImage } from "@/lib/image";
+import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
 type Cls = { id: string; name: string };
 type Student = { id: string; full_name: string };
@@ -14,6 +16,7 @@ export function PhotoUploader({
   classes: Cls[];
   students: Student[];
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [scope, setScope] = useState<"class" | "individual">("class");
   const [pending, startTransition] = useTransition();
@@ -41,7 +44,12 @@ export function PhotoUploader({
     fd.set("scope", scope);
     startTransition(async () => {
       try {
-        await uploadPhoto(fd);
+        // Compression avant envoi : une photo de classe part à ~300 Ko au
+        // lieu de 3 Mo, ce qui divise d'autant l'upload, le stockage et
+        // surtout l'egress à chaque consultation par un parent.
+        await compressFormImage(fd, "photo");
+        const res = await uploadPhoto(fd);
+        if (!res.ok) return setError(res.error);
         reset();
         setOpen(false);
       } catch (err: any) {
@@ -54,7 +62,7 @@ export function PhotoUploader({
     return (
       <button onClick={() => setOpen(true)} className="btn-primary w-full">
         <Plus className="h-4 w-4" />
-        Ajouter une photo
+        {t("photo.addCta")}
       </button>
     );
   }
@@ -71,7 +79,7 @@ export function PhotoUploader({
               : "bg-slate-100 text-slate-700"
           }`}
         >
-          Photo de classe
+          {t("photo.classPhoto")}
         </button>
         <button
           type="button"
@@ -82,7 +90,7 @@ export function PhotoUploader({
               : "bg-slate-100 text-slate-700"
           }`}
         >
-          Photo individuelle
+          {t("photo.individual")}
         </button>
       </div>
 
@@ -157,11 +165,11 @@ export function PhotoUploader({
           disabled={pending}
           className="btn-ghost"
         >
-          Annuler
+          {t("common.cancel")}
         </button>
         <button type="submit" disabled={pending} className="btn-primary">
           {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-          Publier
+          {t("common.publish")}
         </button>
       </div>
     </form>

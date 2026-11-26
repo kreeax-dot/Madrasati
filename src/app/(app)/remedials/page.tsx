@@ -103,7 +103,7 @@ function Shell({
       {items.length === 0 ? (
         <div className="card flex flex-col items-center gap-2 px-4 py-10 text-slate-400">
           <Repeat className="h-6 w-6" />
-          <p className="text-sm">Aucun rattrapage programmé.</p>
+          <p className="text-sm">{st("page.remedials.empty")}</p>
         </div>
       ) : (
         <ul className="space-y-3">

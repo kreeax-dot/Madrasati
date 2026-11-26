@@ -2,6 +2,77 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v23 — FRONTEND : reçu de paiement imprimable (/payments/[id]/receipt)
+//         avec NIF/RC de l'école, numéro de reçu, montant en toutes lettres
+//         (lib/amount-words.ts) et emplacement de signature ; CSS @media
+//         print qui masque la navigation et sort en A5. Dashboard directeur :
+//         panneau « À traiter » (échéances en retard + montant, élèves à 3+
+//         absences sur 30 jours, familles sans compte), masqué quand il n'y
+//         a rien — une interface qui alerte en permanence n'est plus lue.
+//         Dashboard parent : une carte « Aujourd'hui » par enfant (présence
+//         du jour, menu de cantine, prochain devoir) — le carnet de liaison
+//         numérique, ce qu'aucun concurrent algérien ne propose. Page
+//         d'accueil réécrite : part des trois douleurs du directeur avant de
+//         lister les modules, rangés par audience, et le mot « gratuit » est
+//         retiré (il détruisait l'ancrage de prix avant la première
+//         conversation).
+//   v23 — FACTURATION EN MASSE + REÇUS : migration v14 (schools.nif / rc,
+//         payments.receipt_no / method, fonction next_receipt_no, index
+//         manquants sur payments et absences). `createPaymentsBulk` génère
+//         un échéancier complet (école ou classe × N mensualités) sans
+//         jamais dupliquer une échéance existante — 1800 saisies manuelles
+//         remplacées par trois champs. `markPaymentPaid` attribue un numéro
+//         de reçu calculé en base (anti double-clic), avec repli si la v14
+//         n'est pas appliquée.
+//   v23 — PAGINATION : /payments et /absences chargeaient TOUTE la table et
+//         la poussaient au client. Maintenant 100 lignes par page côté
+//         directeur, filtre de statut porté par l'URL (donc appliqué sur
+//         toute la base, pas sur la page affichée). Les parents gardent
+//         leur liste complète : elle tient sur un écran.
+//   v23 — COMPRESSION DES IMAGES avant upload (lib/image.ts, Canvas, zéro
+//         dépendance native). uploadToBucket stockait l'octet brut : une
+//         photo de 3 Mo était téléversée, stockée ET retéléchargée à
+//         3 Mo par chaque parent à chaque consultation. ~300 Ko désormais,
+//         WebP si le navigateur sait l'encoder, avatars à 512 px. Divise
+//         par ~10 le stockage et l'egress Supabase, et rend l'upload
+//         supportable en 3G.
+//   v23 — COMPTES PARENTS : le rôle `parent` était lu partout (pages, RLS
+//         sur students/payments/absences/classes/schedules/homework/exams/
+//         remedials/photos/announcements, résolution des destinataires de
+//         messages) mais AUCUN parcours ne pouvait l'attribuer — seul
+//         l'auto-enregistrement élève existait. Migration v13 : table
+//         `parent_codes` (codes à usage unique par élève) + index sur
+//         students.parent_id. Le directeur génère un code depuis la fiche
+//         élève (ParentAccessCard) ; le parent le saisit sur l'écran de
+//         connexion. L'onglet « Code élève » devient « J'ai un code » et
+//         résout le code en 3 temps (code → formulaire → OTP) : élève ou
+//         parent selon la table où il est trouvé, avec confirmation du nom
+//         de l'enfant avant création du compte. L'enfant n'est rattaché
+//         qu'APRÈS vérification de l'email, et la consommation du code est
+//         atomique. Plusieurs enfants : un code par enfant, même email, un
+//         seul compte — et une fois connecté le parent ajoute un enfant
+//         directement depuis /students (AddChildCard), sans nouvel OTP.
+//   v23 — i18n rendue réellement bilingue : `lang` + `dir` résolus côté
+//         SERVEUR dans le root layout (avant, lang="fr" était en dur et le
+//         RTL n'arrivait qu'après hydratation — un écran LTR puis un saut).
+//         DEFAULT_LOCALE centralisé dans i18n/dictionary.ts : une seule
+//         ligne pour basculer toute l'app en arabe le jour où l'école
+//         pilote le demande (cf. décret 26-310 du 22/09/2026). Défaut
+//         laissé sur "fr". 83 clés ajoutées FR+AR ; page de connexion
+//         (qui n'avait AUCUN i18n), paiements, absences, examens,
+//         rattrapages, fiche élève, cantine, photos, messages et les
+//         éditeurs directeur passés par le dictionnaire — 224 chaînes en
+//         dur ramenées à 112, dont 41 sur /admin (super-admin seul).
+//         Semaine scolaire centralisée dans lib/week.ts : la cantine
+//         tournait lundi→vendredi alors que l'emploi du temps est
+//         dimanche→jeudi, donc le menu du dimanche était inatteignable et
+//         un menu du vendredi publiable.
+//         Contrat d'erreur structuré (lib/action-result.ts) sur les 20
+//         server actions qui combinaient throw + revalidatePath, ce qui
+//         produisait un digest Next.js illisible côté utilisateur.
+//         Filtre school_id posé sur les 8 écritures admin qui ne
+//         filtraient que par id (écriture inter-écoles possible).
+//         Compteur de messages non lus scopé au destinataire.
 //   v22 — password reset reverts to signInWithOtp (same flow as student
 //         signup — uses Magic Link template the operator already
 //         configured); announcements feature (migration v12 + page +
@@ -68,7 +139,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v22";
+export const APP_VERSION = "v23";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
