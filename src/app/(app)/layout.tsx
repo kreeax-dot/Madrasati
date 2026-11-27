@@ -15,7 +15,7 @@ export default async function AppLayout({
   const { profile } = await getSessionProfile();
 
   // super_admin never sees the end-user app — full route isolation.
-  if (profile.role === "super_admin") redirect("/admin");
+  if (profile.role === "super_admin") redirect("/adash");
 
   // Every non-admin role MUST be tied to an active school. Otherwise we
   // render a clean "account not ready" screen rather than broken empty pages.

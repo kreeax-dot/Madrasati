@@ -31,7 +31,7 @@ export function DeleteSchoolButton({
     startTransition(async () => {
       try {
         await deleteSchoolAction(schoolId);
-        router.replace("/admin");
+        router.replace("/adash");
         router.refresh();
       } catch (err: any) {
         setError(err?.message ?? "Erreur");

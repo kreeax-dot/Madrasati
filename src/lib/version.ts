@@ -2,6 +2,25 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v24 — CONSOLE SUPER-ADMIN : /admin devient /adash, avec son propre
+//         portail de connexion (/adash/login) qu'aucun lien n'expose et que
+//         le layout marque noindex ; garde requireSuperAdmin() et middleware
+//         qui y renvoie les visiteurs de la console. Layout desktop (barre
+//         latérale lg:) et quatre pages : Vue d'ensemble, Écoles (compteurs
+//         agrégés en 3 requêtes), Élèves toutes écoles (recherche, filtre,
+//         CRUD) et Comptes (dernière connexion, comptes « sans profil »,
+//         suppression groupée avec garde-fous). Actions multi-écoles isolées
+//         dans actions/console.ts.
+//         MIGRATION v15 : GRANT sur public pour anon / authenticated /
+//         service_role — les projets Supabase récents ne les posent plus, et
+//         sans eux chaque table répond 42501 comme si rien n'était migré.
+//         OUTILS : scripts/check-supabase.mjs (vérifie les 26 objets des 14
+//         migrations), scripts/seed-demo.mjs (école de démonstration
+//         complète), scripts/create-super-admin.mjs.
+//         BANDEAU : langue et déconnexion retirées de la barre du haut —
+//         elles faisaient doublon avec le menu profil et tronquaient le nom
+//         de l'école sur mobile.
+//
 //   v23 — FRONTEND : reçu de paiement imprimable (/payments/[id]/receipt)
 //         avec NIF/RC de l'école, numéro de reçu, montant en toutes lettres
 //         (lib/amount-words.ts) et emplacement de signature ; CSS @media
@@ -139,7 +158,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v23";
+export const APP_VERSION = "v24";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

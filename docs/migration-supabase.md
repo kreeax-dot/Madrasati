@@ -79,32 +79,75 @@ S'il en manque une, c'est que la migration correspondante n'est pas passée.
 Ces réglages ne sont PAS dans les fichiers SQL, ils sont propres au projet.
 Si tu les oublies, les inscriptions par code tomberont en panne.
 
-**a. Template email « Magic Link »**
+**a. SMTP personnalisé — OBLIGATOIRE depuis juin 2026**
+
+Sur un projet free créé après le 3 juin 2026, Supabase a changé deux choses
+qui, ensemble, rendent le service email intégré inutilisable pour une école :
+
+1. Les templates d'email ne sont plus modifiables tant qu'un SMTP
+   personnalisé n'est pas configuré. Le bandeau « Set up custom SMTP to edit
+   templates » sur Authentication → Emails est là pour ça. Or notre flux OTP
+   a besoin de `{{ .Token }}` dans le corps du mail.
+2. Le service intégré est plafonné à **2 emails par heure** et n'envoie
+   **qu'aux adresses que tu possèdes**. Un parent d'élève ne recevrait
+   jamais son code.
+
+Donc : Authentication → Emails → SMTP Settings → Enable Custom SMTP, avec
+n'importe quel fournisseur (Brevo 300 mails/jour gratuits, Mailjet, Resend).
+Hôte, port 587, login, et une **clé SMTP** — pas le mot de passe du compte.
+
+Une fois le SMTP actif, les templates se déverrouillent et l'étape b devient
+possible. Tant que tu n'as pas de nom de domaine, valide une adresse
+expéditrice unique chez le fournisseur ; les mails partiront, mais vérifie
+le dossier spam. Avec un domaine, ajoute SPF + DKIM : la délivrabilité
+devient fiable, et c'est ce qu'il faut avant de livrer une vraie école.
+
+**b. Template email « Magic Link »**
 Authentication → Emails → Magic Link. Le corps doit contenir
 `{{ .Token }}` (le code à 6 chiffres), **pas** `{{ .ConfirmationURL }}`.
 Les deux parcours OTP (inscription élève, inscription parent, mot de passe
 oublié) passent tous par ce template.
 
-**b. Expiration de l'OTP**
+**c. Expiration de l'OTP**
 Authentication → URL Configuration → OTP Expiry : **≥ 600 secondes**
 (3600 = 1 h par défaut, c'est très bien).
 
-**c. URLs autorisées**
+**d. URLs autorisées**
 Authentication → URL Configuration → Site URL et Redirect URLs : mets
 l'URL Vercel de production, et `http://localhost:3000` pour le dev.
 
 ## Étape 4 — Récupérer les clés
 
-Project Settings → API. Tu as besoin de trois valeurs :
+⚠️ **Vérifie d'abord le projet sélectionné.** Le fil d'Ariane en haut du
+dashboard affiche l'organisation puis le projet. Il doit indiquer le projet
+Madrasati. Coller les clés d'un autre projet donne une application qui
+démarre, se connecte, et lit une base qui n'est pas la sienne — le genre de
+panne qu'on met une heure à comprendre.
 
-| Clé Supabase | Variable d'environnement |
-|---|---|
-| Project URL | `NEXT_PUBLIC_SUPABASE_URL` |
-| `anon` `public` | `NEXT_PUBLIC_SUPABASE_ANON_KEY` |
-| `service_role` `secret` | `SUPABASE_SERVICE_ROLE_KEY` |
+**L'URL** : Settings → Integrations → Data API → *API URL*. Elle se termine
+par `/rest/v1/` ; pour `.env.local` on ne garde que l'origine, donc
+`https://<ref>.supabase.co` **sans** `/rest/v1/`.
 
-⚠️ La clé `service_role` contourne toute la RLS. Elle ne va **jamais** dans
-une variable `NEXT_PUBLIC_*`, jamais dans le dépôt Git.
+**Les clés** : Settings → API Keys. Supabase a changé de format — il y a
+désormais une *Publishable key* (`sb_publishable_…`) et une *Secret key*
+(`sb_secret_…`). Les anciennes `anon` / `service_role` restent valides et
+accessibles par le bouton **View legacy API keys** ; elles seront retirées
+début 2027.
+
+| Valeur Supabase | Variable d'environnement | Où |
+|---|---|---|
+| API URL (sans `/rest/v1/`) | `NEXT_PUBLIC_SUPABASE_URL` | Integrations → Data API |
+| Publishable key (ou `anon` legacy) | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Settings → API Keys |
+| Secret key (ou `service_role` legacy) | `SUPABASE_SERVICE_ROLE_KEY` | Settings → API Keys, icône œil |
+
+Supabase annonce les deux formats compatibles avec n'importe quelle version
+du client JS. En cas de doute au premier démarrage, bascule sur les clés
+legacy : elles fonctionnent à coup sûr avec la version installée ici
+(`@supabase/supabase-js@2.45`).
+
+⚠️ La clé secrète contourne toute la RLS. Elle ne va **jamais** dans une
+variable `NEXT_PUBLIC_*`, jamais dans le dépôt Git. La publishable, elle,
+est faite pour être exposée au navigateur.
 
 ## Étape 5 — Mettre à jour les deux environnements
 
@@ -135,7 +178,18 @@ values ('<UUID-copié>', '<ton-email>', '<Ton Nom>', 'super_admin')
 on conflict (id) do update set role = 'super_admin';
 ```
 
-4. Connecte-toi sur l'app → `/admin` → crée l'école et son directeur.
+4. Connecte-toi sur **`/adash/login`** (portail console, séparé de `/login`)
+   → crée l'école et son directeur.
+
+Pour une démonstration, plutôt que de saisir des élèves à la main :
+
+```bash
+node scripts/seed-demo.mjs --reset
+```
+
+Il crée une école complète — élèves, classes, emploi du temps, impayés,
+absences, devoirs, menus, annonces — et affiche les identifiants du directeur
+de démo. Il n'agit que sur l'école « École El Amel — Démo ».
 
 ## Étape 7 — Vérifier que tout marche
 

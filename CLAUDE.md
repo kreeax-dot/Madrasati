@@ -70,9 +70,15 @@ without a restart.
 | v12 | announcements table (school-wide broadcast) |
 | v13 | parent_codes (comptes parents) + index students.parent_id |
 | v14 | schools.nif/rc, payments.receipt_no/method, next_receipt_no(), index |
+| v15 | GRANT anon/authenticated/service_role sur public (+ RLS forcée) |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
+
+If EVERY table answers `42501 permission denied` with a hint like
+`GRANT SELECT ON public.schools TO service_role`, the migrations ARE applied —
+the new project simply never granted the API roles anything on `public`.
+That's migration v15. Recent Supabase projects no longer do it by default.
 
 ### Email templates (operator config, one-time)
 
@@ -137,6 +143,18 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **i18n toggle** → `LanguageToggle` in header (FR ↔ AR)
 - **PWA update** → `public/sw.js` nuclear-reset on version change,
   `PWARegister` auto-reload, `/force-update` escape hatch for stuck users
+- **Console super-admin** → `/adash` (anciennement `/admin`), avec son PROPRE
+  portail de connexion sur `/adash/login` : aucun lien depuis le site, layout
+  `noindex`, middleware qui y renvoie les visiteurs non authentifiés. Layout
+  desktop (barre latérale `lg:`), pages Vue d'ensemble / Écoles / Élèves /
+  Comptes. Les actions multi-écoles vivent dans `src/app/actions/console.ts`
+  (séparé de `admin.ts`), garde `requireSuperAdmin()` dans `src/lib/auth.ts`.
+  L'URL discrète ne protège rien seule : la sécurité reste la garde de rôle
+  serveur + RLS.
+- **Données de démo** → `node scripts/seed-demo.mjs [--reset]` crée une école
+  complète (24 élèves, 3 classes, emploi du temps, impayés, absences, devoirs,
+  menus, annonces) pour ne jamais présenter le produit sur des écrans vides.
+  N'agit que sur l'école nommée « École El Amel — Démo ».
 
 ## Known operator tasks (things the user must do manually)
 

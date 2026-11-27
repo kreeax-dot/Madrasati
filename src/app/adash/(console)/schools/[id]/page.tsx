@@ -62,7 +62,7 @@ export default async function SchoolDetailPage({
   return (
     <div className="space-y-6">
       <Link
-        href="/admin"
+        href="/adash"
         className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-soft border border-slate-100 text-slate-600"
       >
         <ArrowLeft className="h-5 w-5" />

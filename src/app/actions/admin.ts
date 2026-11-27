@@ -42,8 +42,8 @@ export async function createSchool(formData: FormData) {
     throw new Error(error.message);
   }
 
-  revalidatePath("/admin");
-  redirect(`/admin/schools/${data.id}`);
+  revalidatePath("/adash");
+  redirect(`/adash/schools/${data.id}`);
 }
 
 export async function updateSchoolFeatures(
@@ -65,7 +65,7 @@ export async function updateSchoolFeatures(
     }
     throw new Error(error.message);
   }
-  revalidatePath(`/admin/schools/${schoolId}`);
+  revalidatePath(`/adash/schools/${schoolId}`);
 }
 
 export async function setSchoolActive(schoolId: string, active: boolean) {
@@ -84,8 +84,8 @@ export async function setSchoolActive(schoolId: string, active: boolean) {
     }
     throw new Error(error.message);
   }
-  revalidatePath(`/admin/schools/${schoolId}`);
-  revalidatePath("/admin");
+  revalidatePath(`/adash/schools/${schoolId}`);
+  revalidatePath("/adash");
 }
 
 // ─── ORPHAN DIRECTORS ────────────────────────────────────────────────────────
@@ -99,8 +99,8 @@ export async function reassignDirector(profileId: string, schoolId: string) {
     .eq("id", profileId)
     .eq("role", "director");
   if (error) throw new Error(error.message);
-  revalidatePath("/admin");
-  revalidatePath(`/admin/schools/${schoolId}`);
+  revalidatePath("/adash");
+  revalidatePath(`/adash/schools/${schoolId}`);
 }
 
 export async function deleteOrphanDirector(profileId: string) {
@@ -121,7 +121,7 @@ export async function deleteOrphanDirector(profileId: string) {
   const { error: authErr } = await admin.auth.admin.deleteUser(profileId);
   if (authErr) throw new Error(authErr.message);
   // Profile row cascades via auth.users ON DELETE CASCADE.
-  revalidatePath("/admin");
+  revalidatePath("/adash");
 }
 
 export async function createDirector(formData: FormData) {
@@ -162,7 +162,7 @@ export async function createDirector(formData: FormData) {
     );
   if (profileErr) throw new Error(profileErr.message);
 
-  revalidatePath(`/admin/schools/${schoolId}`);
+  revalidatePath(`/adash/schools/${schoolId}`);
 }
 
 export async function deleteSchool(schoolId: string) {
@@ -194,5 +194,5 @@ export async function deleteSchool(schoolId: string) {
   // directors survive as orphans (visible on /admin to reassign or delete).
   const { error } = await admin.from("schools").delete().eq("id", schoolId);
   if (error) throw new Error(error.message);
-  revalidatePath("/admin");
+  revalidatePath("/adash");
 }

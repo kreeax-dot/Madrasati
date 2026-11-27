@@ -45,7 +45,7 @@ const parentItems: NavItem[] = [
 ];
 
 const adminItems: NavItem[] = [
-  { href: "/admin", key: "nav.home", icon: SchoolIcon },
+  { href: "/adash", key: "nav.home", icon: SchoolIcon },
 ];
 
 export function BottomNav({ role }: { role: UserRole }) {

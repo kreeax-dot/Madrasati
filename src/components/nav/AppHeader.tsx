@@ -6,8 +6,6 @@ import { getCurrentSchool } from "@/lib/school";
 import { fetchNotifications } from "@/lib/notifications";
 import { APP_BUILD_LABEL } from "@/lib/version";
 import { st } from "@/lib/i18n/server";
-import { LanguageToggle } from "./LanguageToggle";
-import { LogoutButton } from "./LogoutButton";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";
 
@@ -16,8 +14,15 @@ import { UserMenu } from "./UserMenu";
  *
  * On the home page (/dashboard) it shows the full identity strip
  * (school logo + school name + version badge). On every other page it
- * collapses to just the back-affording chrome (bell + user + logout) so
- * the school name doesn't repeat on every screen.
+ * collapses to just the back-affording chrome so the school name doesn't
+ * repeat on every screen.
+ *
+ * La barre d'actions ne porte que deux boutons : les notifications et le
+ * menu profil. La langue et la déconnexion vivaient AUSSI dans le bandeau
+ * alors qu'elles sont déjà dans ce menu — sur un écran de 375 px, ces deux
+ * doublons mangeaient 72 px et tronquaient le nom de l'école en « École… ».
+ * Or le nom de l'établissement est la première chose qui rassure un
+ * directeur quand il ouvre l'application.
  */
 export async function AppHeader() {
   const [{ profile, userId, email }, school, notifications] = await Promise.all([
@@ -85,11 +90,9 @@ export async function AppHeader() {
           </Link>
         )}
 
-        <div className="flex items-center gap-1.5">
-          <LanguageToggle />
+        <div className="flex shrink-0 items-center gap-1.5">
           <NotificationBell items={notifications} userId={userId} />
           <UserMenu fullName={profile.full_name} email={email} role={profile.role} />
-          <LogoutButton />
         </div>
       </div>
     </div>

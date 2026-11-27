@@ -97,7 +97,7 @@ function LoginInner() {
 
   /**
    * After a successful sign-in, we need to know the user's role to send them
-   * to the right home — super_admin → /admin, everyone else → /dashboard.
+   * to the right home — super_admin → /adash, everyone else → /dashboard.
    * Querying the profile here avoids the brief "/dashboard then redirect"
    * flicker for super_admin.
    */
@@ -116,7 +116,7 @@ function LoginInner() {
     }
 
     if (data.role === "super_admin") {
-      router.replace("/admin");
+      router.replace("/adash");
     } else if (!data.school_id) {
       // Will hit the "Compte non activé" screen in the (app) layout.
       router.replace("/dashboard");

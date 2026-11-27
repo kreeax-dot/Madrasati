@@ -39,9 +39,20 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const { pathname } = request.nextUrl;
-  const isAuthPage = pathname.startsWith("/login");
+
+  // La console super-admin a son propre portail. Un visiteur non authentifié
+  // qui atteint une URL de la console doit atterrir sur /adash/login, surtout
+  // pas sur le portail des écoles : il s'y connecterait pour être refusé
+  // ensuite par la garde de rôle.
+  const isConsole = pathname === "/adash" || pathname.startsWith("/adash/");
+  const isConsoleLogin = pathname === "/adash/login";
+
+  const isAuthPage = pathname.startsWith("/login") || isConsoleLogin;
   const isPublic =
     pathname === "/" ||
+    // Échappatoire PWA : un client coincé sur un vieux service worker doit
+    // pouvoir l'atteindre même sans session valide.
+    pathname.startsWith("/force-update") ||
     pathname.startsWith("/_next") ||
     pathname.startsWith("/icons") ||
     pathname.startsWith("/manifest") ||
@@ -49,13 +60,15 @@ export async function updateSession(request: NextRequest) {
 
   if (!user && !isAuthPage && !isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = isConsole ? "/adash/login" : "/login";
     return NextResponse.redirect(url);
   }
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
+    // Depuis le portail console, on renvoie vers la console ; son layout
+    // refoulera un compte non habilité vers /dashboard.
+    url.pathname = isConsoleLogin ? "/adash" : "/dashboard";
     return NextResponse.redirect(url);
   }
 
