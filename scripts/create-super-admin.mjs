@@ -10,7 +10,8 @@
  *
  * Si l'email existe déjà, le compte est simplement promu super-admin.
  */
-import { readFileSync } from "node:fs";
+import { appendFileSync, readFileSync } from "node:fs";
+import { randomBytes } from "node:crypto";
 import { createClient } from "@supabase/supabase-js";
 
 function loadEnv(path = ".env.local") {
@@ -46,9 +47,31 @@ const email = args.email;
 const password = args.password;
 const fullName = args.name ?? "Super Admin";
 
-if (!email || !password) {
+/**
+ * Mot de passe tiré au sort plutôt que tapé.
+ *
+ * Un mot de passe passé en argument finit dans l'historique du shell, dans
+ * la liste des processus, et — l'expérience le montre — recopié depuis la
+ * documentation sans être remplacé. Avec `--generate`, il n'est jamais
+ * saisi : le script le tire au sort et l'écrit dans un fichier local que
+ * Git ignore.
+ */
+const GENERATE = Boolean(args.generate);
+const SECRETS_FILE = "secrets.local.txt";
+
+function strongPassword() {
+  // 24 caractères d'un alphabet sans ambiguïté visuelle (ni O/0 ni l/1),
+  // et sans caractère que le shell interpréterait si on le recopie.
+  const ALPHABET =
+    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789-_";
+  const bytes = randomBytes(24);
+  return Array.from(bytes, (b) => ALPHABET[b % ALPHABET.length]).join("");
+}
+
+if (!email || (!password && !GENERATE)) {
   console.error(
-    "Usage : node scripts/create-super-admin.mjs --email=… --password=… [--name=…]",
+    "Usage : node scripts/create-super-admin.mjs --email=… --generate [--name=…]\n" +
+      "        node scripts/create-super-admin.mjs --email=… --password=… [--name=…]",
   );
   process.exit(1);
 }
@@ -68,10 +91,11 @@ const PLACEHOLDERS = [
 ];
 const looksLikePlaceholder =
   PLACEHOLDERS.includes(String(email).toLowerCase()) ||
+  (!GENERATE && /^(nouveau|ton|votre|mon)motdepasse$/i.test(String(password))) ||
   PLACEHOLDERS.includes(String(password).toLowerCase()) ||
   /@(exemple|example)\.(com|fr)$/i.test(String(email));
 
-if (looksLikePlaceholder) {
+if (!GENERATE && looksLikePlaceholder) {
   console.error(
     "✗ Ce sont les valeurs d'exemple de la documentation, pas les tiennes.\n" +
       "  Remplace --email et --password par ton vrai email et un mot de passe\n" +
@@ -80,18 +104,20 @@ if (looksLikePlaceholder) {
   process.exit(1);
 }
 
-if (String(password).length < 12) {
+if (!GENERATE && String(password).length < 12) {
   console.error(
     "Mot de passe : 12 caractères minimum pour un compte qui ouvre la console.",
   );
   process.exit(1);
 }
 
+const finalPassword = GENERATE ? strongPassword() : String(password);
+
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
 const { data: created, error } = await db.auth.admin.createUser({
   email,
-  password,
+  password: finalPassword,
   email_confirm: true, // pas d'OTP à valider pour le compte opérateur
 });
 
@@ -103,7 +129,14 @@ if (error) {
     console.error(`✗ ${error.message}`);
     process.exit(1);
   }
-  console.log("· compte existant — promotion en super-admin");
+  const { error: pwErr } = await db.auth.admin.updateUserById(userId, {
+    password: finalPassword,
+  });
+  if (pwErr) {
+    console.error(`✗ mise à jour du mot de passe : ${pwErr.message}`);
+    process.exit(1);
+  }
+  console.log("· compte existant — mot de passe remplacé, promotion en super-admin");
 } else {
   console.log("✓ compte créé");
 }
@@ -121,4 +154,21 @@ if (profileErr) {
   process.exit(1);
 }
 
-console.log(`✓ profil super-admin\n\n  Connexion : ${URL_.replace(/^https:\/\/([^.]+).*/, "$1")} → /adash/login\n  Email     : ${email}\n`);
+console.log("✓ profil super-admin");
+
+if (GENERATE) {
+  // Écrit, jamais affiché : la sortie d'un terminal se copie, se partage et
+  // se retrouve dans une capture d'écran.
+  appendFileSync(
+    SECRETS_FILE,
+    `${new Date().toISOString()}  ${email}  ${finalPassword}\n`,
+    { mode: 0o600 },
+  );
+  console.log(
+    `\n  Email           : ${email}` +
+      `\n  Mot de passe    : écrit dans ./${SECRETS_FILE} (ignoré par Git)` +
+      `\n  Connexion       : /adash/login\n`,
+  );
+} else {
+  console.log(`\n  Email      : ${email}\n  Connexion  : /adash/login\n`);
+}

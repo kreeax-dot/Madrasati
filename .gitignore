@@ -20,3 +20,6 @@ next-env.d.ts
 
 # Config locale du serveur de dev (panneau navigateur Claude Code)
 .claude/launch.json
+
+# Mots de passe générés localement par scripts/create-super-admin.mjs
+secrets.local.txt
