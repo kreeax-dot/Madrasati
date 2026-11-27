@@ -4,6 +4,12 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
+import { generateCode } from "@/lib/codes";
+import {
+  actionCatch,
+  actionError,
+  type ActionResult,
+} from "@/lib/action-result";
 import type { SchoolFeatures } from "@/types/database";
 
 export async function createSchool(formData: FormData) {
@@ -124,45 +130,72 @@ export async function deleteOrphanDirector(profileId: string) {
   revalidatePath("/adash");
 }
 
-export async function createDirector(formData: FormData) {
-  await requireRole(["super_admin"]);
+/**
+ * Émet un code d'activation pour un futur directeur. Ne crée aucun compte.
+ *
+ * Le compte naît à la première connexion, quand le directeur choisit son
+ * propre mot de passe (voir `actions/redeem.ts`). Auparavant le super-admin
+ * choisissait ce mot de passe et le transmettait : il connaissait donc
+ * l'accès de son client, le secret circulait par message ou par oral, et
+ * rien n'obligeait le directeur à le changer.
+ *
+ * L'email est saisi ici et porté par le code : c'est lui qui servira pour
+ * « mot de passe oublié ». Une faute de frappe se corrige depuis la page
+ * Comptes de la console, tant que le code n'a pas été utilisé.
+ */
+export async function createDirector(
+  formData: FormData,
+): Promise<ActionResult<{ code: string; email: string }>> {
+  try {
+    await requireRole(["super_admin"]);
 
-  const schoolId = String(formData.get("school_id") ?? "").trim();
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  const password = String(formData.get("password") ?? "");
-  const fullName = String(formData.get("full_name") ?? "").trim() || email.split("@")[0];
+    const schoolId = String(formData.get("school_id") ?? "").trim();
+    const email = String(formData.get("email") ?? "").trim().toLowerCase();
+    const fullName =
+      String(formData.get("full_name") ?? "").trim() || email.split("@")[0];
 
-  if (!schoolId) throw new Error("École requise");
-  if (!email) throw new Error("Email requis");
-  if (password.length < 6) throw new Error("Mot de passe trop court (min. 6)");
+    if (!schoolId) return actionError("École requise.", "validate");
+    if (!email.includes("@")) return actionError("Email invalide.", "validate");
 
-  const admin = createAdminClient();
+    const admin = createAdminClient();
 
-  const { data: created, error: createErr } = await admin.auth.admin.createUser({
-    email,
-    password,
-    email_confirm: true,
-    user_metadata: { full_name: fullName, role: "director" },
-  });
-  if (createErr || !created.user) {
-    throw new Error(createErr?.message ?? "Création échouée");
-  }
+    // Un seul code ouvert par école et par adresse : réémettre invalide le
+    // précédent, sinon deux bouts de papier restent valables.
+    await admin
+      .from("director_codes")
+      .update({ used_at: new Date().toISOString() })
+      .eq("school_id", schoolId)
+      .eq("email", email)
+      .is("used_at", null);
 
-  const { error: profileErr } = await admin
-    .from("profiles")
-    .upsert(
-      {
-        id: created.user.id,
+    let lastErr = "";
+    for (let attempt = 0; attempt < 5; attempt++) {
+      const code = generateCode(7);
+      const { error } = await admin.from("director_codes").insert({
+        code,
+        school_id: schoolId,
         email,
         full_name: fullName,
-        role: "director",
-        school_id: schoolId,
-      },
-      { onConflict: "id" },
+      });
+      if (!error) {
+        revalidatePath(`/adash/schools/${schoolId}`);
+        return { ok: true, code, email };
+      }
+      if (error.message?.toLowerCase().includes("could not find the table")) {
+        return actionError(
+          "Table director_codes absente : appliquez supabase/migration_v16.sql.",
+          "schema",
+        );
+      }
+      lastErr = error.message;
+    }
+    return actionError(
+      `Impossible de générer un code unique : ${lastErr}`,
+      "insert_code",
     );
-  if (profileErr) throw new Error(profileErr.message);
-
-  revalidatePath(`/adash/schools/${schoolId}`);
+  } catch (err) {
+    return actionCatch(err, "createDirector");
+  }
 }
 
 export async function deleteSchool(schoolId: string) {

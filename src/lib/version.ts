@@ -2,6 +2,13 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v25 — ACTIVATION PAR CODE, SANS OTP : créer un accès (directeur, élève
+//         ou parent) émet un code à usage unique ; le compte naît à la
+//         première connexion, quand la personne choisit son mot de passe.
+//         Plus personne ne choisit le mot de passe d'un autre. L'OTP est
+//         réservé au « mot de passe oublié ». Migration v16 (director_codes),
+//         actions/redeem.ts, /login en deux étapes au lieu de trois.
+//
 //   v25 — GESTION DES ACCÈS DEPUIS LA CONSOLE : page Comptes, panneau par
 //         ligne pour changer l'identifiant de connexion, régénérer un mot de
 //         passe (tiré au sort côté serveur, affiché une seule fois) ou envoyer

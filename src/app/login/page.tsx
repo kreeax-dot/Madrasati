@@ -14,16 +14,8 @@ import {
 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
-import {
-  requestStudentSignup,
-  verifyStudentSignupOtp,
-  resendStudentSignupOtp,
-  lookupAccessCode,
-} from "@/app/actions/signup";
-import {
-  requestParentSignup,
-  verifyParentSignupOtp,
-} from "@/app/actions/parent-signup";
+import { lookupCode, redeemCode } from "@/app/actions/redeem";
+
 import {
   requestPasswordResetOtp,
   verifyPasswordResetOtp,
@@ -41,8 +33,8 @@ type Mode = "login" | "code" | "forgot";
  * parent le nom de son enfant AVANT qu'il ne crée un compte — ce qui attrape
  * immédiatement un code remis à la mauvaise famille.
  */
-type SignupStep = "code" | "form" | "otp";
-type CodeKind = "student" | "parent";
+type SignupStep = "code" | "form";
+type CodeKind = "student" | "parent" | "director";
 type ForgotStep = "email" | "otp" | "password" | "done";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -76,6 +68,11 @@ function LoginInner() {
   // Code signup: code → form → OTP.
   const [signupStep, setSignupStep] = useState<SignupStep>("code");
   const [codeKind, setCodeKind] = useState<CodeKind>("student");
+  const [codeSchoolName, setCodeSchoolName] = useState("");
+  // Pour un code directeur l'adresse est déjà connue : elle a été saisie par
+  // l'opérateur et c'est elle qui servira pour « mot de passe oublié ».
+  const [codeEmailLocked, setCodeEmailLocked] = useState(false);
+  const [passwordConfirm, setPasswordConfirm] = useState("");
   const [codeStudentName, setCodeStudentName] = useState("");
   const [parentName, setParentName] = useState("");
   const [otpToken, setOtpToken] = useState("");
@@ -148,67 +145,56 @@ function LoginInner() {
     e.preventDefault();
     setError(null);
     setLoading(true);
-    const result = await lookupAccessCode(code);
+    const result = await lookupCode(code);
     setLoading(false);
     if (!result.ok) {
       setError(result.error);
       return;
     }
     setCodeKind(result.kind);
-    setCodeStudentName(result.studentName);
+    setCodeStudentName(result.label);
+    setCodeSchoolName(result.schoolName);
+    if (result.email) {
+      setEmail(result.email);
+      setCodeEmailLocked(true);
+    } else {
+      setCodeEmailLocked(false);
+    }
     setSignupStep("form");
   }
 
-  /** Étape 2 : création du compte + envoi de l'OTP. */
+  /**
+   * Étape 2 : le compte naît ici, avec le mot de passe que la personne vient
+   * de choisir. Pas d'OTP : le code remis par l'école est déjà la preuve
+   * d'autorisation, et un aller-retour par email ne ferait qu'ajouter un
+   * écran et un point de panne.
+   */
   async function handleCodeSignup(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (password !== passwordConfirm) {
+      setError("Les deux mots de passe diffèrent.");
+      return;
+    }
+
     setLoading(true);
     const fd = new FormData();
     fd.set("code", code);
     fd.set("email", email);
     fd.set("password", password);
+    fd.set("password_confirm", passwordConfirm);
+    if (codeKind === "parent") fd.set("full_name", parentName);
 
-    const result =
-      codeKind === "parent"
-        ? await (async () => {
-            fd.set("full_name", parentName);
-            return requestParentSignup(fd);
-          })()
-        : await requestStudentSignup(fd);
-
+    const result = await redeemCode(fd);
     if (!result.ok) {
       setLoading(false);
       setError(result.error);
       return;
     }
-    setOtpEmail(result.email);
-    setSignupStep("otp");
-    setOtpToken("");
-    setError(null);
-    setLoading(false);
-  }
 
-  async function handleVerifyOtp(e: React.FormEvent) {
-    e.preventDefault();
-    setError(null);
-    setLoading(true);
-    const fd = new FormData();
-    fd.set("email", otpEmail);
-    fd.set("token", otpToken);
-    const result =
-      codeKind === "parent"
-        ? await verifyParentSignupOtp(fd)
-        : await verifyStudentSignupOtp(fd);
-    if (!result.ok) {
-      setLoading(false);
-      setError(result.error);
-      return;
-    }
-    // Email verified — we have a session now via the OTP. Sign in with
-    // password too, so future logins use the password the user typed.
     const signin = await supabase.auth.signInWithPassword({
-      email: otpEmail,
+      email: result.email,
       password,
     });
     if (signin.error || !signin.data.user) {
@@ -218,25 +204,6 @@ function LoginInner() {
     }
     await postLoginRedirect(signin.data.user.id);
     setLoading(false);
-  }
-
-  async function handleResendOtp() {
-    if (!otpEmail) return;
-    setResending(true);
-    setResendOk(false);
-    setError(null);
-    const res = await resendStudentSignupOtp(otpEmail);
-    setResending(false);
-    if (res.ok) setResendOk(true);
-    else setError(res.error ?? "Erreur");
-  }
-
-  function resetSignup() {
-    setSignupStep("form");
-    setOtpToken("");
-    setOtpEmail("");
-    setResendOk(false);
-    setError(null);
   }
 
   // ─── FORGOT PASSWORD ──────────────────────────────────────────────────
@@ -470,21 +437,29 @@ function LoginInner() {
             {t("parent.continueCode")}
           </button>
         </form>
-      ) : signupStep === "form" ? (
+      ) : (
         <form onSubmit={handleCodeSignup} className="mt-6 space-y-4">
           <div className="rounded-2xl bg-brand-50 p-4">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-brand-700">
               {codeKind === "parent"
                 ? t("parent.childConfirm")
-                : t("parent.studentConfirm")}
+                : codeKind === "director"
+                  ? t("auth.directorConfirm")
+                  : t("parent.studentConfirm")}
             </p>
             <p className="mt-0.5 text-sm font-semibold text-brand-900">
               {codeStudentName}
             </p>
+            {codeSchoolName && (
+              <p className="text-xs text-brand-800/80">
+                {t("auth.codeSchool")} : {codeSchoolName}
+              </p>
+            )}
             <button
               type="button"
               onClick={() => {
                 setSignupStep("code");
+                setCodeEmailLocked(false);
                 setError(null);
               }}
               className="mt-1 text-[11px] font-medium text-brand-700 underline-offset-2 hover:underline"
@@ -492,6 +467,7 @@ function LoginInner() {
               {t("common.back")}
             </button>
           </div>
+
           {codeKind === "parent" && (
             <div>
               <label className="label">{t("parent.yourName")}</label>
@@ -505,6 +481,7 @@ function LoginInner() {
               />
             </div>
           )}
+
           <div>
             <label className="label">{t("common.email")}</label>
             <input
@@ -512,97 +489,54 @@ function LoginInner() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="input"
-              placeholder="eleve@exemple.com"
+              className="input disabled:bg-slate-100 disabled:text-slate-500"
+              placeholder="vous@exemple.com"
+              /* Code directeur : l'adresse vient de l'école, la changer ici
+                 ferait diverger le compte du code émis. */
+              disabled={codeEmailLocked}
             />
           </div>
+
           <div>
-            <label className="label">{t("common.password")}</label>
+            <label className="label">{t("auth.choosePassword")}</label>
             <input
               type="password"
               required
-              minLength={6}
+              minLength={8}
+              autoComplete="new-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               className="input"
-              placeholder={t("auth.passwordMin")}
+              placeholder={t("auth.passwordMin8")}
             />
           </div>
+
+          <div>
+            <label className="label">{t("auth.passwordConfirm")}</label>
+            <input
+              type="password"
+              required
+              minLength={8}
+              autoComplete="new-password"
+              value={passwordConfirm}
+              onChange={(e) => setPasswordConfirm(e.target.value)}
+              className="input"
+            />
+          </div>
+
           {error && <ErrorBox>{error}</ErrorBox>}
+
           <button
             type="submit"
             disabled={loading}
             className="btn-primary w-full disabled:opacity-60"
           >
             {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t("auth.requestOtp")}
+            {t("auth.createAccount")}
           </button>
-          <p className="text-center text-[11px] text-slate-500">
-            {t("auth.requestOtpHint")}
+          <p className="text-center text-[11px] leading-relaxed text-slate-500">
+            {t("auth.firstLoginHint")}
           </p>
-        </form>
-      ) : (
-        <form onSubmit={handleVerifyOtp} className="mt-6 space-y-4">
-          <div className="rounded-2xl bg-brand-50 p-4 text-sm text-brand-900">
-            <p className="font-semibold">Vérifiez votre email</p>
-            <p className="mt-1 text-xs">
-              Nous avons envoyé un code à 6 chiffres à{" "}
-              <span className="font-mono">{otpEmail}</span>. Saisissez-le pour
-              activer votre compte.
-            </p>
-            <p className="mt-2 text-[10px] text-brand-800/70">
-              Pas de code reçu ? Vérifiez vos spams. Vous recevez un lien au lieu
-              d&apos;un code ? Le template email Supabase doit utiliser
-              <span className="font-mono"> {"{{ .Token }}"} </span>.
-            </p>
-          </div>
-          <div>
-            <label className="label">Code reçu par email</label>
-            <input
-              type="text"
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              required
-              value={otpToken}
-              onChange={(e) =>
-                setOtpToken(e.target.value.replace(/\D/g, "").slice(0, 6))
-              }
-              className="input text-center tracking-[0.5em] font-mono text-lg"
-              placeholder="123456"
-              maxLength={6}
-            />
-          </div>
-          {error && <ErrorBox>{error}</ErrorBox>}
-          {resendOk && !error && (
-            <div className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-700">
-              {t("auth.otpResent")}
-            </div>
-          )}
-          <button
-            type="submit"
-            disabled={loading || otpToken.length < 6}
-            className="btn-primary w-full disabled:opacity-60"
-          >
-            {loading && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t("auth.otpVerify")}
-          </button>
-          <div className="flex items-center justify-between gap-3 pt-1 text-xs">
-            <button
-              type="button"
-              onClick={resetSignup}
-              className="font-medium text-slate-600 underline-offset-2 hover:underline"
-            >
-              {t("auth.otpEditEmail")}
-            </button>
-            <button
-              type="button"
-              onClick={handleResendOtp}
-              disabled={resending}
-              className="font-medium text-brand-700 underline-offset-2 hover:underline disabled:opacity-60"
-            >
-              {resending ? "Envoi…" : "Renvoyer le code"}
-            </button>
-          </div>
         </form>
       )}
     </main>

@@ -71,6 +71,7 @@ without a restart.
 | v13 | parent_codes (comptes parents) + index students.parent_id |
 | v14 | schools.nif/rc, payments.receipt_no/method, next_receipt_no(), index |
 | v15 | GRANT anon/authenticated/service_role sur public (+ RLS forcée) |
+| v16 | director_codes — activation du compte directeur par code |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -80,9 +81,26 @@ If EVERY table answers `42501 permission denied` with a hint like
 the new project simply never granted the API roles anything on `public`.
 That's migration v15. Recent Supabase projects no longer do it by default.
 
+### Activation des comptes (depuis v25)
+
+Personne ne choisit le mot de passe de quelqu'un d'autre. La création d'un
+accès — directeur, élève ou parent — émet un **code à usage unique**, remis
+de la main à la main. Le compte naît à la première connexion, quand la
+personne choisit son propre mot de passe (`src/app/actions/redeem.ts`,
+onglet « J'ai un code » sur `/login`).
+
+Il n'y a plus d'OTP dans ce parcours : le code EST la preuve d'autorisation,
+puisqu'il vient de l'école. L'OTP reste pour « mot de passe oublié », où il
+n'y a plus de code et où la seule preuve disponible est l'adresse email.
+
+Conséquence : la justesse de l'email n'est vérifiée par personne d'autre que
+celui qui la saisit. Une faute de frappe ne bloque pas l'inscription, elle
+bloque la récupération plus tard — d'où la correction d'adresse dans la
+console (page Comptes → ⚙️).
+
 ### Email templates (operator config, one-time)
 
-The OTP flows (student signup + password reset) both use
+The OTP flow (password reset) uses
 `signInWithOtp` + `verifyOtp({type:'email'})` which triggers the
 **Magic Link** email template. That template MUST contain
 `{{ .Token }}` (6-digit code), NOT `{{ .ConfirmationURL }}`.
