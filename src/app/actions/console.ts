@@ -1,7 +1,10 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient as createUserClient } from "@/lib/supabase/server";
+import { generateCode } from "@/lib/codes";
 import { requireSuperAdmin } from "@/lib/auth";
 import {
   actionCatch,
@@ -213,5 +216,213 @@ export async function adminDeleteAccounts(
     return { ok: true, deleted, skipped };
   } catch (err) {
     return actionCatch(err, "adminDeleteAccounts");
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GESTION DES ACCÈS
+//
+// Ces actions existent pour une raison précise : l'opérateur doit pouvoir
+// entrer dans une école pour vérifier que tout marche, et dépanner un
+// directeur ou un parent qui ne peut plus se connecter. C'est un pouvoir
+// réel — reprendre la main sur n'importe quel compte — et il est volontairement
+// cantonné à ce fichier, derrière requireSuperAdmin().
+// ─────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Remplace le mot de passe d'un compte par une suite tirée au sort, renvoyée
+ * UNE fois pour que l'opérateur puisse se connecter.
+ *
+ * Le mot de passe n'est pas saisi dans un formulaire : il est généré. Un champ
+ * de saisie invite à taper quelque chose de court et réutilisé, et la valeur
+ * traverserait alors le réseau depuis le navigateur. Ici elle naît sur le
+ * serveur et ne fait qu'un aller.
+ */
+export async function adminResetPassword(
+  profileId: string,
+): Promise<ActionResult<{ password: string; email: string }>> {
+  try {
+    await requireSuperAdmin();
+    if (!profileId) return actionError("Compte requis.", "validate");
+
+    const admin = createAdminClient();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email")
+      .eq("id", profileId)
+      .maybeSingle();
+
+    const email = (profile as any)?.email as string | undefined;
+    if (!email) return actionError("Compte introuvable.", "lookup");
+
+    // Alphabet sans O/0 ni l/1 : ce mot de passe sera lu à voix haute ou
+    // recopié à la main au moins une fois.
+    const ALPHABET =
+      "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+    const bytes = randomBytes(18);
+    const password = Array.from(
+      bytes,
+      (b) => ALPHABET[b % ALPHABET.length],
+    ).join("");
+
+    const { error } = await admin.auth.admin.updateUserById(profileId, {
+      password,
+    });
+    if (error) return actionError(error.message, "updateUser");
+
+    revalidateConsole();
+    return { ok: true, password, email };
+  } catch (err) {
+    return actionCatch(err, "adminResetPassword");
+  }
+}
+
+/**
+ * Change l'identifiant de connexion d'un compte.
+ *
+ * Les deux endroits sont mis à jour : `auth.users.email`, qui sert à se
+ * connecter, et `profiles.email`, qui sert à l'affichage. Les laisser diverger
+ * donne une console qui affiche une adresse avec laquelle personne ne peut
+ * entrer — exactement le genre de piste fausse qui coûte une soirée.
+ */
+export async function adminUpdateAccountEmail(
+  profileId: string,
+  newEmail: string,
+): Promise<ActionResult> {
+  try {
+    await requireSuperAdmin();
+    const email = String(newEmail ?? "").trim().toLowerCase();
+    if (!profileId) return actionError("Compte requis.", "validate");
+    if (!email.includes("@")) return actionError("Email invalide.", "validate");
+
+    const admin = createAdminClient();
+
+    const { error: authErr } = await admin.auth.admin.updateUserById(profileId, {
+      email,
+      email_confirm: true, // l'opérateur atteste de l'adresse, pas de second OTP
+    });
+    if (authErr) return actionError(authErr.message, "updateUser");
+
+    const { error: profErr } = await admin
+      .from("profiles")
+      .update({ email })
+      .eq("id", profileId);
+    if (profErr) return actionError(profErr.message, "updateProfile");
+
+    revalidateConsole();
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "adminUpdateAccountEmail");
+  }
+}
+
+/**
+ * Envoie un code à 6 chiffres à l'adresse du compte, pour que la personne
+ * reprenne la main elle-même plutôt que de recevoir un mot de passe par
+ * message. `shouldCreateUser: false` garantit qu'on ne fabrique pas un compte
+ * à partir d'une faute de frappe.
+ */
+export async function adminSendOtp(
+  profileId: string,
+): Promise<ActionResult<{ email: string }>> {
+  try {
+    await requireSuperAdmin();
+    if (!profileId) return actionError("Compte requis.", "validate");
+
+    const admin = createAdminClient();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select("email")
+      .eq("id", profileId)
+      .maybeSingle();
+
+    const email = (profile as any)?.email as string | undefined;
+    if (!email) return actionError("Compte introuvable.", "lookup");
+
+    // Client utilisateur : c'est lui qui déclenche le template Magic Link,
+    // celui qui contient {{ .Token }}.
+    const supabase = createUserClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { shouldCreateUser: false },
+    });
+    if (error) return actionError(error.message, "signInWithOtp");
+
+    return { ok: true, email };
+  } catch (err) {
+    return actionCatch(err, "adminSendOtp");
+  }
+}
+
+/**
+ * Codes d'accès depuis la console, pour n'importe quelle école.
+ *
+ * Les équivalents de `director.ts` tirent l'école de la session du directeur.
+ * Ici il n'y en a pas : l'école est lue sur l'élève lui-même, ce qui garantit
+ * qu'un code est toujours rattaché au bon établissement même quand
+ * l'opérateur travaille sur plusieurs écoles dans la même minute.
+ */
+async function issueCode(
+  table: "student_codes" | "parent_codes",
+  studentId: string,
+): Promise<ActionResult<{ code: string }>> {
+  const admin = createAdminClient();
+
+  const { data: student } = await admin
+    .from("students")
+    .select("school_id")
+    .eq("id", studentId)
+    .maybeSingle();
+
+  const schoolId = (student as any)?.school_id as string | undefined;
+  if (!schoolId) return actionError("Élève introuvable.", "lookup");
+
+  // Un seul code actif à la fois : les précédents sont consommés, sinon un
+  // ancien bout de papier reste valable indéfiniment.
+  await admin
+    .from(table)
+    .update({ used_at: new Date().toISOString() })
+    .eq("student_id", studentId)
+    .is("used_at", null);
+
+  let lastErr = "";
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = generateCode(7);
+    const { error } = await admin
+      .from(table)
+      .insert({ code, student_id: studentId, school_id: schoolId });
+    if (!error) {
+      revalidateConsole();
+      return { ok: true, code };
+    }
+    lastErr = error.message;
+  }
+  return actionError(
+    `Impossible de générer un code unique : ${lastErr}`,
+    "insert_code",
+  );
+}
+
+export async function adminGenerateStudentCode(
+  studentId: string,
+): Promise<ActionResult<{ code: string }>> {
+  try {
+    await requireSuperAdmin();
+    if (!studentId) return actionError("Élève requis.", "validate");
+    return await issueCode("student_codes", studentId);
+  } catch (err) {
+    return actionCatch(err, "adminGenerateStudentCode");
+  }
+}
+
+export async function adminGenerateParentCode(
+  studentId: string,
+): Promise<ActionResult<{ code: string }>> {
+  try {
+    await requireSuperAdmin();
+    if (!studentId) return actionError("Élève requis.", "validate");
+    return await issueCode("parent_codes", studentId);
+  } catch (err) {
+    return actionCatch(err, "adminGenerateParentCode");
   }
 }

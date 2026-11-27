@@ -2,6 +2,15 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v25 — GESTION DES ACCÈS DEPUIS LA CONSOLE : page Comptes, panneau par
+//         ligne pour changer l'identifiant de connexion, régénérer un mot de
+//         passe (tiré au sort côté serveur, affiché une seule fois) ou envoyer
+//         un code à 6 chiffres. Page Élèves : colonne « Compte », et panneau
+//         réunissant codes d'inscription (élève et parent) et reprise en main
+//         des comptes existants — la même question côté opérateur, « pourquoi
+//         cette famille n'arrive pas à entrer ». Les codes émis depuis la
+//         console lisent l'école sur l'élève, jamais sur la session.
+//
 //   v24 — CONSOLE SUPER-ADMIN : /admin devient /adash, avec son propre
 //         portail de connexion (/adash/login) qu'aucun lien n'expose et que
 //         le layout marque noindex ; garde requireSuperAdmin() et middleware
@@ -158,7 +167,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v24";
+export const APP_VERSION = "v25";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

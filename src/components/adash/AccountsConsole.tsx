@@ -1,8 +1,24 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
-import { AlertCircle, Loader2, Search, Trash2 } from "lucide-react";
-import { adminDeleteAccounts } from "@/app/actions/console";
+import {
+  AlertCircle,
+  Check,
+  Copy,
+  KeyRound,
+  Loader2,
+  Mail,
+  Search,
+  Settings2,
+  Trash2,
+  X,
+} from "lucide-react";
+import {
+  adminDeleteAccounts,
+  adminResetPassword,
+  adminSendOtp,
+  adminUpdateAccountEmail,
+} from "@/app/actions/console";
 
 type School = { id: string; name: string };
 type Account = {
@@ -47,6 +63,7 @@ export function AccountsConsole({
   const [roleFilter, setRoleFilter] = useState(initialRole);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [confirming, setConfirming] = useState(false);
+  const [panelId, setPanelId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -187,7 +204,7 @@ export function AccountsConsole({
       )}
 
       <div className="card overflow-hidden">
-        <div className="grid grid-cols-[1.5rem_1fr] items-center gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 lg:grid-cols-[1.5rem_1.6fr_8rem_1.2fr_6rem_6rem]">
+        <div className="grid grid-cols-[1.5rem_1fr_2rem] items-center gap-4 border-b border-slate-100 bg-slate-50 px-5 py-2.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 lg:grid-cols-[1.5rem_1.6fr_8rem_1.2fr_6rem_6rem_2rem]">
           <input
             type="checkbox"
             onChange={toggleAll}
@@ -205,6 +222,7 @@ export function AccountsConsole({
           <span className="hidden lg:block">École</span>
           <span className="hidden lg:block">Créé</span>
           <span className="hidden lg:block">Connexion</span>
+          <span className="sr-only">Accès</span>
         </div>
 
         {filtered.length === 0 ? (
@@ -218,10 +236,9 @@ export function AccountsConsole({
               return (
                 <li
                   key={a.id}
-                  className={`grid grid-cols-[1.5rem_1fr] items-center gap-4 px-5 py-3 lg:grid-cols-[1.5rem_1.6fr_8rem_1.2fr_6rem_6rem] ${
-                    selected.has(a.id) ? "bg-brand-50/40" : ""
-                  }`}
+                  className={selected.has(a.id) ? "bg-brand-50/40" : ""}
                 >
+                  <div className="grid grid-cols-[1.5rem_1fr_2rem] items-center gap-4 px-5 py-3 lg:grid-cols-[1.5rem_1.6fr_8rem_1.2fr_6rem_6rem_2rem]">
                   <input
                     type="checkbox"
                     checked={selected.has(a.id)}
@@ -261,6 +278,32 @@ export function AccountsConsole({
                   <span className="hidden text-sm tabular-nums text-slate-500 lg:block">
                     {a.lastSignIn ? fmt(a.lastSignIn) : "jamais"}
                   </span>
+                  {a.role ? (
+                    <button
+                      onClick={() =>
+                        setPanelId((v) => (v === a.id ? null : a.id))
+                      }
+                      className={`rounded-lg p-1.5 transition ${
+                        panelId === a.id
+                          ? "bg-brand-600 text-white"
+                          : "text-slate-400 hover:bg-slate-100"
+                      }`}
+                      aria-label={`Gérer l'accès de ${a.email}`}
+                      aria-expanded={panelId === a.id}
+                    >
+                      <Settings2 className="h-4 w-4" />
+                    </button>
+                  ) : (
+                    <span />
+                  )}
+                  </div>
+
+                  {panelId === a.id && a.role && (
+                    <AccessPanel
+                      account={a}
+                      onClose={() => setPanelId(null)}
+                    />
+                  )}
                 </li>
               );
             })}
@@ -275,6 +318,160 @@ export function AccountsConsole({
         connexion réussie — « jamais » signale un compte qui n&apos;a jamais
         servi.
       </p>
+    </div>
+  );
+}
+
+/**
+ * Panneau d'accès d'un compte : changer l'identifiant, remettre un mot de
+ * passe, ou envoyer un code pour que la personne reprenne la main seule.
+ *
+ * Le mot de passe généré n'est affiché qu'ici et qu'une fois : il n'est
+ * stocké nulle part en clair, donc le refermer sans l'avoir copié oblige à
+ * en générer un autre. C'est dit explicitement plutôt que subi.
+ */
+function AccessPanel({
+  account,
+  onClose,
+}: {
+  account: Account;
+  onClose: () => void;
+}) {
+  const [email, setEmail] = useState(account.email);
+  const [pending, startTransition] = useTransition();
+  const [password, setPassword] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  function run(fn: () => Promise<void>) {
+    setMsg(null);
+    setErr(null);
+    startTransition(fn);
+  }
+
+  return (
+    <div className="border-t border-slate-100 bg-slate-50/70 px-5 py-4">
+      <div className="mb-3 flex items-center justify-between">
+        <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+          Accès du compte
+        </p>
+        <button
+          onClick={onClose}
+          className="rounded-lg p-1 text-slate-400 hover:bg-slate-200"
+          aria-label="Fermer"
+        >
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-[1fr_auto]">
+        <div>
+          <label className="label">Identifiant de connexion</label>
+          <div className="flex gap-2">
+            <input
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="input"
+              type="email"
+            />
+            <button
+              disabled={pending || email.trim() === account.email}
+              onClick={() =>
+                run(async () => {
+                  const res = await adminUpdateAccountEmail(
+                    account.id,
+                    email,
+                  );
+                  if (!res.ok) return setErr(res.error);
+                  setMsg("Identifiant mis à jour.");
+                })
+              }
+              className="btn-ghost shrink-0 px-3 py-2 text-xs disabled:opacity-40"
+            >
+              Enregistrer
+            </button>
+          </div>
+        </div>
+
+        <div className="flex items-end gap-2">
+          <button
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                const res = await adminResetPassword(account.id);
+                if (!res.ok) return setErr(res.error);
+                setPassword(res.password);
+                setCopied(false);
+              })
+            }
+            className="btn-ghost px-3 py-2 text-xs"
+          >
+            {pending ? (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <KeyRound className="h-3.5 w-3.5" />
+            )}
+            Nouveau mot de passe
+          </button>
+          <button
+            disabled={pending}
+            onClick={() =>
+              run(async () => {
+                const res = await adminSendOtp(account.id);
+                if (!res.ok) return setErr(res.error);
+                setMsg(`Code à 6 chiffres envoyé à ${res.email}.`);
+              })
+            }
+            className="btn-ghost px-3 py-2 text-xs"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            Envoyer un code
+          </button>
+        </div>
+      </div>
+
+      {password && (
+        <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3">
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-800">
+            Affiché une seule fois
+          </p>
+          <div className="mt-1.5 flex items-center gap-2">
+            <code className="flex-1 break-all rounded-lg bg-white px-2.5 py-1.5 font-mono text-sm text-slate-900">
+              {password}
+            </code>
+            <button
+              onClick={() => {
+                navigator.clipboard?.writeText(password);
+                setCopied(true);
+              }}
+              className="btn-ghost shrink-0 px-2.5 py-1.5 text-xs"
+            >
+              {copied ? (
+                <Check className="h-3.5 w-3.5" />
+              ) : (
+                <Copy className="h-3.5 w-3.5" />
+              )}
+              {copied ? "Copié" : "Copier"}
+            </button>
+          </div>
+          <p className="mt-1.5 text-xs text-amber-800">
+            Il n&apos;est enregistré nulle part en clair. Si tu fermes ce
+            panneau sans l&apos;avoir copié, il faudra en générer un autre.
+          </p>
+        </div>
+      )}
+
+      {msg && (
+        <p className="mt-3 rounded-xl bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
+          {msg}
+        </p>
+      )}
+      {err && (
+        <p className="mt-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">
+          {err}
+        </p>
+      )}
     </div>
   );
 }
