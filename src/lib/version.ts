@@ -10,6 +10,13 @@
 //         des comptes existants — la même question côté opérateur, « pourquoi
 //         cette famille n'arrive pas à entrer ». Les codes émis depuis la
 //         console lisent l'école sur l'élève, jamais sur la session.
+//         COQUILLE RESPONSIVE : une seule application, deux mises en page.
+//         Jusqu'à lg, la colonne mobile et la barre du bas, inchangées. À
+//         partir de lg, barre latérale fixe (SideNav) et contenu large.
+//         Directeurs, parents et élèves se connectent au même endroit et
+//         voient les mêmes pages avec les mêmes droits ; seule la mise en
+//         page s'adapte à l'écran. La barre du bas plafonne à 5 entrées,
+//         la latérale affiche tous les modules du rôle (nav-items.ts).
 //
 //   v24 — CONSOLE SUPER-ADMIN : /admin devient /adash, avec son propre
 //         portail de connexion (/adash/login) qu'aucun lien n'expose et que

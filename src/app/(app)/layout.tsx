@@ -4,6 +4,7 @@ import { getSessionProfile } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
 import { signOut } from "@/app/actions/auth";
 import { BottomNav } from "@/components/nav/BottomNav";
+import { SideNav } from "@/components/nav/SideNav";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { st } from "@/lib/i18n/server";
 
@@ -31,15 +32,46 @@ export default async function AppLayout({
     return <NotProvisioned reason="inactive_school" schoolName={school.name} />;
   }
 
+  const roleLabel =
+    profile.role === "director"
+      ? st("role.director")
+      : profile.role === "student"
+        ? st("role.student")
+        : profile.role === "parent"
+          ? st("role.parent")
+          : st("role.super_admin");
+
+  /**
+   * Une seule application, deux mises en page.
+   *
+   * Jusqu'à `lg` : la colonne mobile de 448 px et la barre du bas, inchangées.
+   * À partir de `lg` : barre latérale fixe et contenu large. Un directeur
+   * devant le PC de son école, un parent sur son portable et un élève sur la
+   * tablette de la classe voient les mêmes pages avec les mêmes droits — ce
+   * n'est pas une « version pro », c'est la même app qui occupe l'écran
+   * qu'on lui donne.
+   */
   return (
-    <div className="mx-auto min-h-dvh w-full max-w-md bg-slate-50 pb-24">
+    <div className="min-h-dvh bg-slate-50 lg:flex">
       {/* `no-print` : à l'impression d'un reçu, la navigation disparaît. */}
       <div className="no-print">
-        <AppHeader />
+        <SideNav
+          role={profile.role}
+          schoolName={school.name}
+          roleLabel={roleLabel}
+        />
       </div>
-      <main className="px-5 pt-2 pb-6">{children}</main>
-      <div className="no-print">
-        <BottomNav role={profile.role} />
+
+      <div className="mx-auto w-full max-w-md pb-24 lg:mx-0 lg:min-w-0 lg:max-w-none lg:pb-0">
+        <div className="no-print">
+          <AppHeader />
+        </div>
+        <main className="px-5 pt-2 pb-6 lg:mx-auto lg:max-w-5xl lg:px-10 lg:py-6">
+          {children}
+        </main>
+        <div className="no-print">
+          <BottomNav role={profile.role} />
+        </div>
       </div>
     </div>
   );

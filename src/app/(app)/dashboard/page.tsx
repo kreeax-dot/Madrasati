@@ -424,7 +424,7 @@ export default async function DashboardPage() {
             {tiles.length} {st("dashboard.modules")}
           </span>
         </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
           {tiles.map((k) => (
             <FeatureTile key={k} feature={k} />
           ))}

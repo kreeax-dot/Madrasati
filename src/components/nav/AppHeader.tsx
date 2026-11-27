@@ -55,7 +55,10 @@ export async function AppHeader() {
 
   return (
     <div className="sticky top-0 z-20 w-full bg-slate-50/85 backdrop-blur safe-top">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 py-3">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 py-3 lg:max-w-5xl lg:px-10">
+        {/* Sur grand écran, l'identité de l'école est portée par la barre
+            latérale : la répéter ici ne ferait que doubler l'information. */}
+        <div className="min-w-0 lg:hidden">
         {isDashboard ? (
           <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-tile">
@@ -89,8 +92,9 @@ export async function AppHeader() {
             <SchoolIcon className="h-5 w-5" />
           </Link>
         )}
+        </div>
 
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1.5 lg:ml-auto">
           <NotificationBell items={notifications} userId={userId} />
           <UserMenu fullName={profile.full_name} email={email} role={profile.role} />
         </div>

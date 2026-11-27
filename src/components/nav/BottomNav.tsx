@@ -2,66 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  Home,
-  Users,
-  CalendarRange,
-  School as SchoolIcon,
-  GraduationCap,
-  BookOpen,
-  UtensilsCrossed,
-  Wallet,
-  ClipboardList,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
-import type { DictionaryKey } from "@/lib/i18n/dictionary";
+import { bottomItemsFor } from "./nav-items";
 import type { UserRole } from "@/types/database";
 
-type NavItem = { href: string; key: DictionaryKey; icon: typeof Home };
-
-const directorItems: NavItem[] = [
-  { href: "/dashboard", key: "nav.home", icon: Home },
-  { href: "/classes", key: "nav.classes", icon: GraduationCap },
-  { href: "/students", key: "nav.students", icon: Users },
-  { href: "/homework", key: "nav.homework", icon: BookOpen },
-  { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
-];
-
-const studentItems: NavItem[] = [
-  { href: "/dashboard", key: "nav.home", icon: Home },
-  { href: "/schedule", key: "nav.schedule", icon: CalendarRange },
-  { href: "/homework", key: "nav.homework", icon: BookOpen },
-  { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
-  { href: "/absences", key: "nav.absences", icon: ClipboardList },
-];
-
-const parentItems: NavItem[] = [
-  { href: "/dashboard", key: "nav.home", icon: Home },
-  { href: "/schedule", key: "nav.schedule", icon: CalendarRange },
-  { href: "/payments", key: "nav.payments", icon: Wallet },
-  { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
-  { href: "/absences", key: "nav.absences", icon: ClipboardList },
-];
-
-const adminItems: NavItem[] = [
-  { href: "/adash", key: "nav.home", icon: SchoolIcon },
-];
-
+/**
+ * Barre de navigation du bas — téléphone uniquement.
+ *
+ * À partir de `lg` elle disparaît au profit de `SideNav` : sur un écran
+ * d'ordinateur, une barre collée en bas de la fenêtre est loin du regard et
+ * loin de la souris, et elle limite la navigation à cinq entrées.
+ */
 export function BottomNav({ role }: { role: UserRole }) {
   const pathname = usePathname();
   const { t } = useTranslation();
-  const items =
-    role === "director"
-      ? directorItems
-      : role === "super_admin"
-        ? adminItems
-        : role === "student"
-          ? studentItems
-          : parentItems;
+  const items = bottomItemsFor(role);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md bg-white/95 backdrop-blur shadow-nav safe-bottom">
+    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md bg-white/95 backdrop-blur shadow-nav safe-bottom lg:hidden">
       <ul
         className="grid px-2 pt-2"
         style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
