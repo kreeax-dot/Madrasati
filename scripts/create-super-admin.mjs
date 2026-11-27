@@ -52,8 +52,38 @@ if (!email || !password) {
   );
   process.exit(1);
 }
-if (String(password).length < 8) {
-  console.error("Mot de passe : 8 caractères minimum.");
+// Garde-fou : une commande d'exemple se copie-colle telle quelle, et ce
+// compte ouvre la console de TOUTES les écoles sur une URL publique. Un
+// `ton@email.com / TonMotDePasse` créé par mégarde est une porte d'entrée
+// dont l'identifiant est écrit dans la documentation.
+const PLACEHOLDERS = [
+  "ton@email.com",
+  "toi@exemple.com",
+  "vous@exemple.com",
+  "tonmotdepasse",
+  "motdepasse",
+  "password",
+  "ton nom",
+  "votre nom",
+];
+const looksLikePlaceholder =
+  PLACEHOLDERS.includes(String(email).toLowerCase()) ||
+  PLACEHOLDERS.includes(String(password).toLowerCase()) ||
+  /@(exemple|example)\.(com|fr)$/i.test(String(email));
+
+if (looksLikePlaceholder) {
+  console.error(
+    "✗ Ce sont les valeurs d'exemple de la documentation, pas les tiennes.\n" +
+      "  Remplace --email et --password par ton vrai email et un mot de passe\n" +
+      "  que toi seul connais. Ce compte donne accès à toutes les écoles.",
+  );
+  process.exit(1);
+}
+
+if (String(password).length < 12) {
+  console.error(
+    "Mot de passe : 12 caractères minimum pour un compte qui ouvre la console.",
+  );
   process.exit(1);
 }
 
