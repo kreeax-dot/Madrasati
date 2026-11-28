@@ -123,7 +123,14 @@ async function getSchoolId() {
  * Action never throws — always returns a discriminated result.
  */
 export type CreateStudentResult =
-  | { ok: true; studentId: string; code: string }
+  | {
+      ok: true;
+      studentId: string;
+      fullName: string;
+      code: string;
+      /** Renseigné quand l'élève a été rattaché à une fratrie. */
+      linkedTo?: { name: string; parentAlreadyLinked: boolean };
+    }
   | {
       ok: false;
       error: string;
@@ -154,6 +161,7 @@ export async function createStudent(
     const fullName = `${firstName} ${lastName}`.trim();
     const dob = String(formData.get("date_of_birth") ?? "") || null;
     const classId = String(formData.get("class_id") ?? "") || null;
+    const siblingOf = String(formData.get("sibling_of") ?? "") || null;
     if (!fullName) {
       return { ok: false, error: "Nom requis", step };
     }
@@ -161,14 +169,50 @@ export async function createStudent(
     step = "client";
     const supabase = createClient();
 
+    /**
+     * Rattachement à une fratrie.
+     *
+     * Une famille a un seul compte parent, quel que soit le nombre
+     * d'enfants. Quand le directeur inscrit le second enfant en le
+     * désignant comme frère ou sœur du premier, on recopie simplement le
+     * `parent_id` : si les parents ont déjà leur compte, le nouvel enfant y
+     * apparaît immédiatement, sans second code ni seconde inscription.
+     *
+     * La lecture est bornée à l'école du directeur — désigner un élève
+     * d'un autre établissement n'aurait aucun sens et ouvrirait une fuite.
+     */
+    let siblingParentId: string | null = null;
+    let linkedTo: { name: string; parentAlreadyLinked: boolean } | undefined;
+    if (siblingOf) {
+      const { data: sibling } = await supabase
+        .from("students")
+        .select("id, full_name, parent_id")
+        .eq("id", siblingOf)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!sibling) {
+        return {
+          ok: false,
+          error: "Le frère ou la sœur indiqué·e est introuvable dans l'école.",
+          step: "sibling",
+        };
+      }
+      siblingParentId = ((sibling as any).parent_id as string | null) ?? null;
+      linkedTo = {
+        name: (sibling as any).full_name as string,
+        parentAlreadyLinked: Boolean(siblingParentId),
+      };
+    }
+
     // ─── PHASE 1 — insert with always-present columns only ──────────────
     step = "insert_student";
-    const insertPayload = {
+    const insertPayload: Record<string, unknown> = {
       school_id: schoolId,
       full_name: fullName,
       class_id: classId,
       date_of_birth: dob,
     };
+    if (siblingParentId) insertPayload.parent_id = siblingParentId;
     console.log("[createStudent] inserting:", insertPayload);
 
     const { data: student, error: insertError } = await supabase
@@ -282,7 +326,13 @@ export async function createStudent(
     revalidatePath("/students");
     revalidatePath("/dashboard");
 
-    return { ok: true, studentId: student.id, code };
+    return {
+      ok: true,
+      studentId: student.id,
+      fullName: (student as any).full_name as string,
+      code,
+      linkedTo,
+    };
   } catch (err: any) {
     console.error("[createStudent] UNCAUGHT", {
       step,

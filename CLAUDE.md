@@ -147,6 +147,10 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   `resolvePartners`, qui ne renvoie que nom / rôle / école.
 - **Réponse autorisée** → `messages.allow_reply` (v17). Le directeur décide à
   l'envoi ; `sendMessageInThread` revérifie côté serveur.
+- **Fratrie** → `createStudent` accepte `sibling_of` : le `parent_id` de
+  l'élève désigné est recopié sur le nouveau. Une famille = un compte parent,
+  quel que soit le nombre d'enfants, chacun gardant son compte élève. Le
+  formulaire enchaîne avec « Ajouter un frère ou une sœur de X ».
 - **Compte famille** → `features.parentAccounts` (v17) : `true` = compte élève
   + compte parent distincts, `false` = un seul compte partagé.
 - **Messaging** (chat-thread model) → `/messages` list +

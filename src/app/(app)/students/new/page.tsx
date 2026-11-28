@@ -8,10 +8,11 @@ import { st } from "@/lib/i18n/server";
 export default async function NewStudentPage() {
   await requireRole(["director"]);
   const supabase = createClient();
-  const { data: classes } = await supabase
-    .from("classes")
-    .select("id, name")
-    .order("name");
+  // Les élèves déjà inscrits alimentent le rattachement à une fratrie.
+  const [{ data: classes }, { data: existingStudents }] = await Promise.all([
+    supabase.from("classes").select("id, name").order("name"),
+    supabase.from("students").select("id, full_name").order("full_name"),
+  ]);
 
   return (
     <div className="space-y-5">
@@ -31,7 +32,10 @@ export default async function NewStudentPage() {
         </p>
       </div>
 
-      <NewStudentForm classes={(classes as any[]) ?? []} />
+      <NewStudentForm
+        classes={(classes as any[]) ?? []}
+        existingStudents={(existingStudents as any[]) ?? []}
+      />
     </div>
   );
 }

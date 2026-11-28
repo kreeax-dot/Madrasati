@@ -2,7 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
-import { AlertTriangle, Check, Copy, Loader2, UserPlus } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Copy,
+  Loader2,
+  UserPlus,
+  Users,
+} from "lucide-react";
 import { createStudent } from "@/app/actions/director";
 import { AvatarPicker } from "./AvatarPicker";
 import { compressFormImage } from "@/lib/image";
@@ -16,15 +23,33 @@ type DebugError = {
 
 export function NewStudentForm({
   classes,
+  existingStudents = [],
 }: {
   classes: { id: string; name: string }[];
+  /** Élèves déjà inscrits, pour rattacher un frère ou une sœur. */
+  existingStudents?: { id: string; full_name: string }[];
 }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<DebugError | null>(null);
-  const [result, setResult] = useState<{ code: string } | null>(null);
+  const [result, setResult] = useState<{
+    code: string;
+    studentId: string;
+    fullName: string;
+    linkedTo?: { name: string; parentAlreadyLinked: boolean };
+  } | null>(null);
   const [copied, setCopied] = useState(false);
+  /**
+   * Fratrie pré-sélectionnée pour la saisie suivante.
+   *
+   * C'est le cœur de l'enchaînement : après avoir créé un élève, « Ajouter
+   * un frère ou une sœur » rouvre le formulaire en gardant le lien, pour
+   * que le directeur n'ait pas à se souvenir de qui il vient d'inscrire.
+   */
+  const [siblingOf, setSiblingOf] = useState<{ id: string; name: string } | null>(
+    null,
+  );
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -35,7 +60,12 @@ export function NewStudentForm({
         await compressFormImage(fd, "avatar", { maxDimension: 512 });
         const res = await createStudent(fd);
         if (res.ok) {
-          setResult({ code: res.code });
+          setResult({
+            code: res.code,
+            studentId: res.studentId,
+            fullName: res.fullName,
+            linkedTo: res.linkedTo,
+          });
           (e.target as HTMLFormElement).reset();
         } else {
           // Server action returned structured error — surface fully.
@@ -55,6 +85,20 @@ export function NewStudentForm({
       }
     });
   }
+
+  /**
+   * Options du sélecteur de fratrie.
+   *
+   * `existingStudents` vient du serveur au chargement de la page : il ne
+   * contient donc pas l'élève qu'on vient de créer. Sans cet ajout, le
+   * bouton « Ajouter un frère ou une sœur de X » pré-sélectionnerait un
+   * identifiant absent de la liste, et le lien serait silencieusement perdu.
+   */
+  const siblingOptions = siblingOf
+    ? existingStudents.some((s) => s.id === siblingOf.id)
+      ? existingStudents
+      : [{ id: siblingOf.id, full_name: siblingOf.name }, ...existingStudents]
+    : existingStudents;
 
   function copy() {
     if (!result) return;
@@ -89,10 +133,40 @@ export function NewStudentForm({
           </p>
         </div>
 
+        {result.linkedTo && (
+          <div className="card border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900">
+            <p className="font-semibold">
+              Rattaché à la famille de {result.linkedTo.name}
+            </p>
+            <p className="mt-0.5 text-xs leading-relaxed">
+              {result.linkedTo.parentAlreadyLinked
+                ? "Le compte parent existant voit déjà cet enfant. Aucun code parent à remettre."
+                : "Dès que les parents activeront leur compte avec le code parent de la fratrie, les deux enfants y apparaîtront."}
+            </p>
+          </div>
+        )}
+
+        {/* L'enchaînement logique : on inscrit rarement un seul enfant d'une
+            fratrie, et le directeur a la famille en face de lui. */}
+        <button
+          type="button"
+          onClick={() => {
+            setSiblingOf({ id: result.studentId, name: result.fullName });
+            setResult(null);
+          }}
+          className="btn-ghost w-full"
+        >
+          <Users className="h-4 w-4" />
+          Ajouter un frère ou une sœur de {result.fullName}
+        </button>
+
         <div className="grid grid-cols-2 gap-3">
           <button
             type="button"
-            onClick={() => setResult(null)}
+            onClick={() => {
+              setSiblingOf(null);
+              setResult(null);
+            }}
             className="btn-ghost"
           >
             {t("student.addAnother")}
@@ -138,6 +212,29 @@ export function NewStudentForm({
           ))}
         </select>
       </div>
+
+      {siblingOptions.length > 0 && (
+        <div>
+          <label className="label">Frère ou sœur déjà inscrit·e</label>
+          <select
+            name="sibling_of"
+            className="input"
+            defaultValue={siblingOf?.id ?? ""}
+          >
+            <option value="">— Aucun —</option>
+            {siblingOptions.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.full_name}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs leading-relaxed text-slate-500">
+            Une famille n&apos;a qu&apos;un seul compte parent. En désignant la
+            fratrie, cet élève y sera rattaché automatiquement — il garde son
+            propre compte élève et son propre code.
+          </p>
+        </div>
+      )}
 
       {error && <ErrorPanel error={error} />}
 

@@ -2,6 +2,14 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v28 — FRATRIE : à l'inscription d'un élève, le directeur peut désigner
+//         un frère ou une sœur déjà inscrit·e. Le `parent_id` est recopié,
+//         donc si les parents ont déjà leur compte le nouvel enfant y
+//         apparaît aussitôt — sans second code parent. Après création,
+//         « Ajouter un frère ou une sœur de X » rouvre le formulaire en
+//         gardant le lien : on inscrit rarement un seul enfant d'une
+//         fratrie, et le directeur a la famille en face de lui.
+//
 //   v27 — SÉLECTEUR D'ENFANT sur l'emploi du temps pour un parent qui en a
 //         plusieurs. Partout ailleurs les lignes portent le nom de l'enfant
 //         et tout afficher ensemble se lit bien ; une grille horaire, non —
@@ -198,7 +206,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v27";
+export const APP_VERSION = "v28";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
