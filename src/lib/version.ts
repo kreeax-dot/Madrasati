@@ -2,6 +2,19 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v29 — DEUX PARENTS PAR ÉLÈVE (migration v18). Table de liaison
+//         `student_parents` plutôt qu'un `parent_id_2` : le cas d'après
+//         (tuteur, grand-parent) ne demandera pas une colonne de plus.
+//         AUCUNE policy réécrite : les onze policies qui portent
+//         `s.parent_id = auth.uid()` restent intactes, et une policy
+//         PERMISSIVE est ajoutée par table pour le second parent —
+//         PostgreSQL les combine en OU, donc le comportement actuel ne peut
+//         pas régresser. `students.parent_id` reste le premier parent et
+//         n'est jamais écrasé, sinon inscrire la mère couperait le père.
+//         Côté app, `lib/children.ts` lit la table de liaison avec repli
+//         sur `parent_id`. Réglage par école `features.secondParent`,
+//         décoché par défaut.
+//
 //   v28 — FRATRIE : à l'inscription d'un élève, le directeur peut désigner
 //         un frère ou une sœur déjà inscrit·e. Le `parent_id` est recopié,
 //         donc si les parents ont déjà leur compte le nouvel enfant y
@@ -206,7 +219,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v28";
+export const APP_VERSION = "v29";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

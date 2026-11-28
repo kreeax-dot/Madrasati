@@ -4,6 +4,7 @@ import { TopBar } from "@/components/nav/TopBar";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { childIdsOf } from "@/lib/children";
 import { formatDate } from "@/lib/utils";
 import { RemedialCreator } from "@/components/director/RemedialCreator";
 
@@ -20,11 +21,7 @@ export default async function RemedialsPage() {
   if (profile.role === "student" && profile.student_id) {
     query = query.eq("student_id", profile.student_id);
   } else if (profile.role === "parent") {
-    const { data: kids } = await supabase
-      .from("students")
-      .select("id")
-      .eq("parent_id", profile.id);
-    const ids = (kids ?? []).map((k: any) => k.id);
+    const ids = await childIdsOf(profile.id);
     if (ids.length === 0) {
       return <Shell isDirector={false} items={[]} students={[]} />;
     }

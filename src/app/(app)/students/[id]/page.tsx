@@ -24,6 +24,10 @@ export default async function StudentDetailPage({
   const currentSchool = await getCurrentSchool();
   const separateParentAccounts =
     (currentSchool?.features as any)?.parentAccounts !== false;
+  // Décoché par défaut : seules les écoles qui le demandent ouvrent un
+  // second compte parent (parents séparés).
+  const allowSecondParent =
+    (currentSchool?.features as any)?.secondParent === true;
   const supabase = createClient();
 
   // is_active is selected best-effort — column may not exist yet if
@@ -80,22 +84,37 @@ export default async function StudentDetailPage({
     }
   }
 
-  // Parent rattaché (students.parent_id) + code parent encore ouvert.
-  // parent_codes n'existe pas tant que la v13 n'est pas appliquée : la
-  // requête est tolérante pour ne pas casser la fiche élève.
-  let parentProfile: { full_name: string; email: string } | null = null;
-  if ((student as any).parent_id) {
+  /**
+   * Tous les parents rattachés.
+   *
+   * On lit `student_parents` (v18), qui porte le père ET la mère ; lire
+   * `students.parent_id` n'en montrerait qu'un, et le directeur croirait
+   * qu'il manque un accès. Repli sur `parent_id` tant que la v18 n'est pas
+   * appliquée.
+   */
+  let parentIds: string[] = [];
+  {
+    const { data: links, error } = await supabase
+      .from("student_parents")
+      .select("parent_id")
+      .eq("student_id", params.id);
+    if (!error) {
+      parentIds = (links ?? []).map((l: any) => l.parent_id as string);
+    } else if ((student as any).parent_id) {
+      parentIds = [(student as any).parent_id as string];
+    }
+  }
+
+  let parentProfiles: { full_name: string; email: string }[] = [];
+  if (parentIds.length > 0) {
     const { data: pp } = await supabase
       .from("profiles")
       .select("full_name, email")
-      .eq("id", (student as any).parent_id)
-      .maybeSingle();
-    if (pp) {
-      parentProfile = {
-        full_name: (pp as any).full_name,
-        email: (pp as any).email,
-      };
-    }
+      .in("id", parentIds);
+    parentProfiles = ((pp as any[]) ?? []).map((x) => ({
+      full_name: x.full_name,
+      email: x.email,
+    }));
   }
 
   let pendingParentCode: string | null = null;
@@ -207,8 +226,9 @@ export default async function StudentDetailPage({
       {separateParentAccounts && (
         <ParentAccessCard
           studentId={student.id}
-          parent={parentProfile}
+          parents={parentProfiles}
           existingCode={pendingParentCode}
+          allowSecond={allowSecondParent}
         />
       )}
 

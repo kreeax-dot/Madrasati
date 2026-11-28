@@ -18,12 +18,16 @@ import { useTranslation } from "@/lib/i18n/LanguageProvider";
  */
 export function ParentAccessCard({
   studentId,
-  parent,
+  parents,
   existingCode,
+  allowSecond = false,
 }: {
   studentId: string;
-  parent: { full_name: string; email: string } | null;
+  /** Tous les parents rattachés — un, deux, ou aucun. */
+  parents: { full_name: string; email: string }[];
   existingCode: string | null;
+  /** `features.secondParent` de l'école : autorise un second compte. */
+  allowSecond?: boolean;
 }) {
   const { t } = useTranslation();
   const [code, setCode] = useState<string | null>(existingCode);
@@ -52,26 +56,40 @@ export function ParentAccessCard({
     );
   }
 
-  if (parent) {
-    return (
-      <div className="card flex items-start gap-3 border-emerald-200 bg-emerald-50 p-4">
+  const linked = (
+    <div className="card border-emerald-200 bg-emerald-50 p-4">
+      <div className="flex items-start gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-700">
           <Users className="h-4 w-4" />
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[10px] font-semibold uppercase tracking-wider text-emerald-700">
-            {t("parent.linked")}
+            {parents.length > 1 ? t("parent.linkedPlural") : t("parent.linked")}
           </p>
-          <p className="truncate text-sm font-medium text-emerald-900">
-            {parent.full_name}
-          </p>
-          <p className="truncate text-xs text-emerald-800">{parent.email}</p>
+          <ul className="mt-0.5 space-y-1.5">
+            {parents.map((p) => (
+              <li key={p.email} className="min-w-0">
+                <p className="truncate text-sm font-medium text-emerald-900">
+                  {p.full_name}
+                </p>
+                <p className="truncate text-xs text-emerald-800">{p.email}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
-    );
+    </div>
+  );
+
+  // Un parent rattaché et l'école n'autorise pas le second : il n'y a plus
+  // rien à faire, on affiche seulement qui a l'accès.
+  if (parents.length > 0 && (!allowSecond || parents.length >= 2)) {
+    return linked;
   }
 
   return (
+    <div className="space-y-3">
+      {parents.length > 0 && linked}
     <div className="card space-y-3 p-4">
       <div className="flex items-start gap-3">
         <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
@@ -122,7 +140,11 @@ export function ParentAccessCard({
         ) : (
           <RefreshCw className="h-4 w-4" />
         )}
-        {code ? t("parent.regenerateCode") : t("parent.generateCode")}
+        {code
+          ? t("parent.regenerateCode")
+          : parents.length > 0
+            ? t("parent.generateSecondCode")
+            : t("parent.generateCode")}
       </button>
 
       {code && (
@@ -130,6 +152,7 @@ export function ParentAccessCard({
           {t("parent.codeHint")}
         </p>
       )}
+      </div>
     </div>
   );
 }

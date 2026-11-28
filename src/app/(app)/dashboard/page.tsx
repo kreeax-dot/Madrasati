@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { getSessionProfile } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
+import { childIdsOf, NO_MATCH } from "@/lib/children";
 import { features, type FeatureKey } from "@/lib/features";
 import { formatCurrency, formatDate, initials } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
@@ -25,6 +26,11 @@ export default async function DashboardPage() {
 
   const isDirector = profile.role === "director";
   const isStudent = profile.role === "student";
+
+  // Enfants du parent connecté, résolus une seule fois : le compteur et les
+  // cartes du jour s'en servent tous les deux.
+  const parentChildIds =
+    profile.role === "parent" ? await childIdsOf(profile.id) : [];
 
   // For director counters: admin client if available, user client otherwise.
   let reader: any = supabase;
@@ -49,7 +55,7 @@ export default async function DashboardPage() {
       : supabase
           .from("students")
           .select("id", { count: "exact", head: true })
-          .eq("parent_id", profile.id);
+          .in("id", parentChildIds.length ? parentChildIds : [NO_MATCH]);
 
   const paymentsQ = isDirector && profile.school_id
     ? reader.from("payments").select("id", { count: "exact", head: true }).eq("school_id", profile.school_id).neq("status", "paid")
@@ -128,6 +134,7 @@ export default async function DashboardPage() {
     absences: true,
     schedule: true,
     parentAccounts: true,
+    secondParent: false,
   }) as unknown as Record<string, boolean>;
 
   const directorTiles: FeatureKey[] = [
@@ -236,11 +243,13 @@ export default async function DashboardPage() {
     const todayStr = today.toISOString().slice(0, 10);
     const dow = today.getUTCDay(); // 0 = dimanche, cohérent avec day_of_week
 
-    const { data: kids } = await supabase
-      .from("students")
-      .select("id, full_name, class_id, avatar_url")
-      .eq("parent_id", profile.id)
-      .order("full_name");
+    const { data: kids } = parentChildIds.length
+      ? await supabase
+          .from("students")
+          .select("id, full_name, class_id, avatar_url")
+          .in("id", parentChildIds)
+          .order("full_name")
+      : { data: [] as any[] };
 
     const kidList = ((kids as any[]) ?? []).slice(0, 6);
     if (kidList.length > 0) {

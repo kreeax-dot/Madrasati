@@ -36,6 +36,7 @@ export async function createSchool(formData: FormData) {
         absences: true,
         schedule: true,
         parentAccounts: true,
+        secondParent: false,
       },
     })
     .select("id")

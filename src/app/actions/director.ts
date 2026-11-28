@@ -319,6 +319,34 @@ export async function createStudent(
     }
 
     // ─── PHASE 3 — avatar (best-effort, NEVER fatal) ────────────────────
+    step = "sibling_links";
+    // Le `parent_id` recopié couvre le premier parent ; les éventuels autres
+    // vivent dans `student_parents`. On reprend TOUS les liens de la
+    // fratrie, sinon le second parent ne verrait pas le nouvel enfant.
+    if (siblingOf) {
+      const { data: links } = await supabase
+        .from("student_parents")
+        .select("parent_id")
+        .eq("student_id", siblingOf);
+      const rows = (links ?? []).map((l: any) => ({
+        student_id: student.id,
+        parent_id: l.parent_id,
+      }));
+      if (rows.length > 0) {
+        await supabase
+          .from("student_parents")
+          .upsert(rows, { onConflict: "student_id,parent_id" });
+      } else if (siblingParentId) {
+        // v18 pas encore appliquée : au moins le premier parent.
+        await supabase
+          .from("student_parents")
+          .upsert(
+            { student_id: student.id, parent_id: siblingParentId },
+            { onConflict: "student_id,parent_id" },
+          );
+      }
+    }
+
     step = "avatar";
     await maybeAttachAvatar(supabase, schoolId, student.id, formData);
 

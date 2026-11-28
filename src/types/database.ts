@@ -49,6 +49,14 @@ export interface SchoolFeatures {
    * donc à l'école, pas au produit.
    */
   parentAccounts: boolean;
+  /**
+   * true → un élève peut avoir DEUX comptes parents (père et mère).
+   *
+   * Décoché par défaut : la grande majorité des familles n'en veut qu'un.
+   * Les écoles qui accueillent des parents séparés l'activent, et les deux
+   * voient la même scolarité sans partager un mot de passe.
+   */
+  secondParent: boolean;
 }
 
 export interface School {

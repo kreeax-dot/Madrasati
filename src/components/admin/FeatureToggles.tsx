@@ -11,12 +11,15 @@ const labels: Record<keyof SchoolFeatures, string> = {
   absences: "Absences",
   schedule: "Emploi du temps",
   parentAccounts: "Comptes parents séparés",
+  secondParent: "Deux comptes parents par élève",
 };
 
 /** Seul ce réglage demande une explication : ce n'est pas un module. */
 const hints: Partial<Record<keyof SchoolFeatures, string>> = {
   parentAccounts:
     "Activé : un compte élève et un compte parent, distincts. Désactivé : un seul compte par élève, que la famille partage.",
+  secondParent:
+    "Permet d'émettre un second code parent, pour que le père et la mère aient chacun leur compte. Utile en cas de séparation. Désactivé par défaut.",
 };
 
 export function FeatureToggles({

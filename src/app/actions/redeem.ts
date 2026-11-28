@@ -37,6 +37,54 @@ import {
 
 type Kind = "student" | "parent" | "director";
 
+/**
+ * Rattache un parent à un élève.
+ *
+ * Deux écritures, et c'est assumé : `student_parents` est la source de
+ * vérité (elle porte les deux parents), mais onze policies RLS d'origine
+ * s'appuient encore sur `students.parent_id`. On garde donc ce champ pour le
+ * PREMIER parent — on ne l'écrase jamais, sans quoi inscrire la mère
+ * couperait l'accès du père.
+ *
+ * Renvoie un message d'erreur, ou `null` si tout s'est bien passé.
+ */
+async function linkParentToStudent(
+  admin: ReturnType<typeof createAdminClient>,
+  parentId: string,
+  studentId: string,
+): Promise<string | null> {
+  const { data: student } = await admin
+    .from("students")
+    .select("parent_id")
+    .eq("id", studentId)
+    .maybeSingle();
+
+  if (!(student as any)?.parent_id) {
+    const { error } = await admin
+      .from("students")
+      .update({ parent_id: parentId })
+      .eq("id", studentId);
+    if (error) return error.message;
+  }
+
+  const { error: linkErr } = await admin
+    .from("student_parents")
+    .upsert(
+      { student_id: studentId, parent_id: parentId },
+      { onConflict: "student_id,parent_id" },
+    );
+  // Table absente = migration v18 pas encore appliquée. Le rattachement par
+  // `parent_id` ci-dessus suffit alors au premier parent ; on ne bloque pas
+  // l'inscription pour autant.
+  if (
+    linkErr &&
+    !linkErr.message?.toLowerCase().includes("could not find the table")
+  ) {
+    return linkErr.message;
+  }
+  return null;
+}
+
 const TABLE: Record<Kind, string> = {
   student: "student_codes",
   parent: "parent_codes",
@@ -258,13 +306,10 @@ export async function redeemCode(
       }
 
       if (found.kind === "parent") {
-        const { error: linkErr } = await admin
-          .from("students")
-          .update({ parent_id: userId })
-          .eq("id", row.student_id);
+        const linkErr = await linkParentToStudent(admin, userId!, row.student_id);
         if (linkErr) {
           await release();
-          return actionError(linkErr.message, "link_child");
+          return actionError(linkErr, "link_child");
         }
       }
 

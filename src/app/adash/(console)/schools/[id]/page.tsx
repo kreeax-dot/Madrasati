@@ -15,6 +15,7 @@ const DEFAULT_FEATURES: SchoolFeatures = {
   absences: true,
   schedule: true,
   parentAccounts: true,
+  secondParent: false,
 };
 
 export default async function SchoolDetailPage({

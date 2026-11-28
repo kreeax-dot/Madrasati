@@ -4,6 +4,7 @@ import { TopBar } from "@/components/nav/TopBar";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { childIdsOf } from "@/lib/children";
 import { formatDate } from "@/lib/utils";
 import { ExamEditor } from "@/components/director/ExamEditor";
 
@@ -47,10 +48,10 @@ export default async function ExamsPage() {
   // Filter for parent/student to their class only.
   let visible = exams;
   if (profile.role === "parent") {
-    const { data: kids } = await supabase
-      .from("students")
-      .select("class_id")
-      .eq("parent_id", profile.id);
+    const ids = await childIdsOf(profile.id);
+    const { data: kids } = ids.length
+      ? await supabase.from("students").select("class_id").in("id", ids)
+      : { data: [] as any[] };
     const classIds = new Set((kids ?? []).map((k: any) => k.class_id).filter(Boolean));
     visible = visible.filter((s: any) => classIds.has(s.class_id));
   } else if (profile.role === "student" && profile.student_id) {

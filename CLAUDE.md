@@ -73,6 +73,7 @@ without a restart.
 | v15 | GRANT anon/authenticated/service_role sur public (+ RLS forcée) |
 | v16 | director_codes — activation du compte directeur par code |
 | v17 | messages.allow_reply + features.parentAccounts |
+| v18 | student_parents (2 parents/élève) + policies additives co-parent |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -147,6 +148,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   `resolvePartners`, qui ne renvoie que nom / rôle / école.
 - **Réponse autorisée** → `messages.allow_reply` (v17). Le directeur décide à
   l'envoi ; `sendMessageInThread` revérifie côté serveur.
+- **Deux parents** → `student_parents` (v18) est la source de vérité ; lire
+  les enfants d'un parent passe par `lib/children.ts` (`childIdsOf`), JAMAIS
+  par `students.parent_id` qui ne porte que le premier. Les policies d'origine
+  n'ont pas été réécrites : v18 en AJOUTE une par table (permissives = OU).
+  Toute écriture doit renseigner `student_parents` ET laisser `parent_id`
+  intact s'il est déjà posé. Réglage `features.secondParent`, off par défaut.
 - **Fratrie** → `createStudent` accepte `sibling_of` : le `parent_id` de
   l'élève désigné est recopié sur le nouveau. Une famille = un compte parent,
   quel que soit le nombre d'enfants, chacun gardant son compte élève. Le

@@ -4,6 +4,7 @@ import { TopBar } from "@/components/nav/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
+import { childIdsOf, NO_MATCH } from "@/lib/children";
 import { st } from "@/lib/i18n/server";
 import { StudentsExplorer } from "@/components/director/StudentsExplorer";
 import { AddChildCard } from "@/components/parent/AddChildCard";
@@ -35,7 +36,10 @@ export default async function StudentsPage() {
   if (isDirector && profile.school_id) {
     studentsQuery = studentsQuery.eq("school_id", profile.school_id);
   } else if (profile.role === "parent") {
-    studentsQuery = studentsQuery.eq("parent_id", profile.id);
+    // Par la table de liaison : un second parent n'apparaît pas dans
+    // `students.parent_id` et ne verrait aucun enfant.
+    const ids = await childIdsOf(profile.id);
+    studentsQuery = studentsQuery.in("id", ids.length ? ids : [NO_MATCH]);
   }
 
   const [studentsRes, classesRes] = await Promise.all([

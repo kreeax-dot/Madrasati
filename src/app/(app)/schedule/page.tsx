@@ -3,6 +3,7 @@ import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { childIdsOf } from "@/lib/children";
 import { ScheduleEditor } from "@/components/director/ScheduleEditor";
 import { ScheduleViewer } from "@/components/schedule/ScheduleViewer";
 import { Realtime } from "@/components/Realtime";
@@ -58,11 +59,14 @@ export default async function SchedulePage({
   let selectedChildId: string | null = null;
 
   if (profile.role === "parent") {
-    const { data: kids } = await supabase
-      .from("students")
-      .select("id, full_name, class_id")
-      .eq("parent_id", profile.id)
-      .order("full_name");
+    const ids = await childIdsOf(profile.id);
+    const { data: kids } = ids.length
+      ? await supabase
+          .from("students")
+          .select("id, full_name, class_id")
+          .in("id", ids)
+          .order("full_name")
+      : { data: [] as any[] };
     children = (kids as any[]) ?? [];
 
     // Un seul enfant : aucun sélecteur, rien à choisir.

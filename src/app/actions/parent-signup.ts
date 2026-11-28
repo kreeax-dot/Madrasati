@@ -361,16 +361,44 @@ export async function linkAnotherChild(
     }
 
     step = "link_student";
-    const { data: linked, error: linkErr } = await admin
-      .from("students")
-      .update({ parent_id: user.id })
-      .eq("id", (consumed as any).student_id)
-      .eq("school_id", (consumed as any).school_id)
-      .select("full_name")
-      .maybeSingle();
-    if (linkErr) return { ok: false, error: linkErr.message, step };
+    const studentId = (consumed as any).student_id as string;
 
-    return { ok: true, studentName: (linked as any)?.full_name ?? "" };
+    // `parent_id` n'est posé que s'il est libre : l'écraser couperait
+    // l'accès du parent déjà rattaché.
+    const { data: existing } = await admin
+      .from("students")
+      .select("parent_id, full_name")
+      .eq("id", studentId)
+      .eq("school_id", (consumed as any).school_id)
+      .maybeSingle();
+
+    if (!existing) {
+      return { ok: false, error: "Élève introuvable.", step };
+    }
+
+    if (!(existing as any).parent_id) {
+      const { error: linkErr } = await admin
+        .from("students")
+        .update({ parent_id: user.id })
+        .eq("id", studentId);
+      if (linkErr) return { ok: false, error: linkErr.message, step };
+    }
+
+    // Source de vérité : la table de liaison porte tous les parents.
+    const { error: spErr } = await admin
+      .from("student_parents")
+      .upsert(
+        { student_id: studentId, parent_id: user.id },
+        { onConflict: "student_id,parent_id" },
+      );
+    if (
+      spErr &&
+      !spErr.message?.toLowerCase().includes("could not find the table")
+    ) {
+      return { ok: false, error: spErr.message, step };
+    }
+
+    return { ok: true, studentName: (existing as any).full_name ?? "" };
   } catch (err: any) {
     console.error("[linkAnotherChild] UNCAUGHT", { step, message: err?.message });
     return { ok: false, error: err?.message ?? "Erreur inconnue", step };
