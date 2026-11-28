@@ -2,6 +2,12 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v27 — SÉLECTEUR D'ENFANT sur l'emploi du temps pour un parent qui en a
+//         plusieurs. Partout ailleurs les lignes portent le nom de l'enfant
+//         et tout afficher ensemble se lit bien ; une grille horaire, non —
+//         deux classes superposées donnent deux cours à 8 h. Choix porté par
+//         l'URL (?child=), masqué quand il n'y a qu'un enfant.
+//
 //   v26 — MESSAGERIE : correction du 404 à l'ouverture d'un fil côté élève
 //         et parent — la RLS leur interdit de lire le profil du directeur,
 //         la page en concluait « introuvable » (lib/partners.ts lit le nom
@@ -192,7 +198,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v26";
+export const APP_VERSION = "v27";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

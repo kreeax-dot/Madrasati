@@ -6,8 +6,13 @@ import { requireRole } from "@/lib/auth";
 import { ScheduleEditor } from "@/components/director/ScheduleEditor";
 import { ScheduleViewer } from "@/components/schedule/ScheduleViewer";
 import { Realtime } from "@/components/Realtime";
+import { ChildSwitcher } from "@/components/parent/ChildSwitcher";
 
-export default async function SchedulePage() {
+export default async function SchedulePage({
+  searchParams,
+}: {
+  searchParams?: { child?: string };
+}) {
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
 
@@ -40,12 +45,35 @@ export default async function SchedulePage() {
 
   // For parent/student: filter to their own class only.
   let visible = (schedules as any[]) ?? [];
+  /**
+   * Enfants d'un parent, pour le sélecteur.
+   *
+   * Partout ailleurs — paiements, absences — les lignes portent le nom de
+   * l'enfant, donc tout afficher ensemble se lit très bien. Un emploi du
+   * temps, non : superposer deux classes dans la même grille donne deux
+   * cours à 8 h et plus personne ne sait de qui on parle. C'est le seul
+   * écran qui a besoin qu'on choisisse un enfant.
+   */
+  let children: { id: string; full_name: string; class_id: string | null }[] = [];
+  let selectedChildId: string | null = null;
+
   if (profile.role === "parent") {
     const { data: kids } = await supabase
       .from("students")
-      .select("class_id")
-      .eq("parent_id", profile.id);
-    const classIds = new Set((kids ?? []).map((k: any) => k.class_id).filter(Boolean));
+      .select("id, full_name, class_id")
+      .eq("parent_id", profile.id)
+      .order("full_name");
+    children = (kids as any[]) ?? [];
+
+    // Un seul enfant : aucun sélecteur, rien à choisir.
+    const requested = searchParams?.child;
+    const chosen =
+      children.find((c) => c.id === requested) ?? children[0] ?? null;
+    selectedChildId = chosen?.id ?? null;
+
+    const classIds = new Set(
+      (chosen?.class_id ? [chosen.class_id] : []).filter(Boolean),
+    );
     visible = visible.filter((s) => classIds.has(s.class_id));
   } else if (profile.role === "student" && profile.student_id) {
     const { data: me } = await supabase
@@ -66,6 +94,13 @@ export default async function SchedulePage() {
         icon={<CalendarRange className="h-5 w-5" />}
         accent="from-orange-500 to-orange-700"
       />
+      {children.length > 1 && (
+        <ChildSwitcher
+          options={children.map((c) => ({ id: c.id, name: c.full_name }))}
+          selectedId={selectedChildId}
+          basePath="/schedule"
+        />
+      )}
       <ScheduleViewer schedules={visible} />
     </div>
   );
