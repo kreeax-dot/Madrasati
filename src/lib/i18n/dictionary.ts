@@ -191,6 +191,9 @@ export const fr = {
 
   // messages
   "msg.composeTitle": "Nouveau message",
+  "msg.noReply": "Ce message est une information : l'école n'attend pas de réponse.",
+  "msg.allowReply": "Autoriser la réponse",
+  "msg.allowReplyHint": "Décochez pour une information qui n'appelle pas de réponse — annonce, rappel, convocation.",
   "msg.composeHint": "Envoyé à l'élève, ses parents, ou toute une classe.",
   "msg.scopeStudent": "Élève",
   "msg.scopeClass": "Classe",
@@ -853,6 +856,9 @@ export const ar: Partial<Dictionary> = {
   "msg.replyPlaceholder": "ردّك…",
   "msg.replySent": "تم إرسال الرد.",
   "msg.system": "النظام",
+  "msg.noReply": "هذه الرسالة للإعلام فقط: المدرسة لا تنتظر ردًّا.",
+  "msg.allowReply": "السماح بالرد",
+  "msg.allowReplyHint": "ألغِ التحديد لرسالة إعلامية لا تستدعي ردًّا.",
   "avatar.pick": "اختيار صورة",
   "avatar.change": "تغيير الصورة",
   "notif.closePanel": "إغلاق الإشعارات",

@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Lock } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { initials } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
 import { ThreadComposer } from "@/components/messages/ThreadComposer";
 import { markMessageRead } from "@/app/actions/director";
+import { resolvePartners } from "@/lib/partners";
 import { st } from "@/lib/i18n/server";
 
 export default async function MessageThreadPage({
@@ -17,20 +18,24 @@ export default async function MessageThreadPage({
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
 
-  const { data: partner } = await supabase
-    .from("profiles")
-    .select("id, full_name, email, role, school_id")
-    .eq("id", params.partnerId)
-    .maybeSingle();
+  // Lecture par `resolvePartners` et non par le client utilisateur : la RLS
+  // interdit à un élève ou un parent de lire le profil du directeur, ce qui
+  // faisait conclure à tort « page introuvable ».
+  const partners = await resolvePartners([params.partnerId]);
+  const partner = partners.get(params.partnerId);
   if (!partner) notFound();
-  if (profile.school_id && (partner as any).school_id !== profile.school_id) {
+  // Le cloisonnement entre écoles reste vérifié ici, explicitement.
+  if (profile.school_id && partner.school_id !== profile.school_id) {
     notFound();
   }
 
   // Fetch all messages between current user and partner (both directions).
   const { data: messagesRaw } = await supabase
     .from("messages")
-    .select("id, sender_id, recipient_id, subject, body, read_at, created_at")
+    // `select("*")` et non une liste de colonnes : `allow_reply` arrive avec
+    // la migration v17, et une colonne absente ferait échouer toute la
+    // requête — donc un fil vide, sans explication.
+    .select("*")
     .or(
       `and(sender_id.eq.${profile.id},recipient_id.eq.${params.partnerId}),and(sender_id.eq.${params.partnerId},recipient_id.eq.${profile.id})`,
     )
@@ -51,7 +56,21 @@ export default async function MessageThreadPage({
     );
   }
 
-  const partnerName = (partner as any).full_name as string;
+  const partnerName = partner.full_name;
+
+  /**
+   * Le fil est-il ouvert à la réponse ?
+   *
+   * Un directeur peut toujours écrire. Pour une famille, la règle est portée
+   * par le dernier message reçu : si le directeur l'a envoyé en
+   * « information », il n'attend pas de réponse. `allow_reply` absent —
+   * migration v17 pas encore passée — vaut autorisé.
+   */
+  const lastFromPartner = [...messages]
+    .reverse()
+    .find((m) => m.sender_id === params.partnerId);
+  const canReply =
+    profile.role === "director" || lastFromPartner?.allow_reply !== false;
 
   return (
     <div className="flex h-[calc(100dvh-72px)] flex-col">
@@ -73,7 +92,11 @@ export default async function MessageThreadPage({
             {partnerName}
           </p>
           <p className="truncate text-[11px] uppercase tracking-wider text-slate-400">
-            {(partner as any).role}
+            {partner.role === "director"
+              ? st("role.director")
+              : partner.role === "parent"
+                ? st("role.parent")
+                : st("role.student")}
           </p>
         </div>
       </header>
@@ -117,7 +140,14 @@ export default async function MessageThreadPage({
       </div>
 
       <div className="pt-3">
-        <ThreadComposer partnerId={params.partnerId} />
+        {canReply ? (
+          <ThreadComposer partnerId={params.partnerId} />
+        ) : (
+          <div className="flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-center text-xs leading-relaxed text-slate-500">
+            <Lock className="h-3.5 w-3.5 shrink-0" />
+            {st("msg.noReply")}
+          </div>
+        )}
       </div>
     </div>
   );

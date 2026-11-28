@@ -30,27 +30,33 @@ export type NavItem = { href: string; key: DictionaryKey; icon: LucideIcon };
  * C'est la seule différence entre téléphone et ordinateur : la même
  * application, les mêmes droits, les mêmes pages. Pas de « version pro ».
  */
+/**
+ * Les cinq raccourcis du bas. La cantine en sort : elle se consulte une fois
+ * par semaine, alors que les messages sont le canal qui remplace les groupes
+ * WhatsApp informels — c'est là qu'on revient plusieurs fois par jour. Elle
+ * reste accessible depuis les tuiles du tableau de bord et la barre latérale.
+ */
 const BOTTOM: Record<UserRole, NavItem[]> = {
   director: [
     { href: "/dashboard", key: "nav.home", icon: Home },
     { href: "/classes", key: "nav.classes", icon: GraduationCap },
     { href: "/students", key: "nav.students", icon: Users },
     { href: "/homework", key: "nav.homework", icon: BookOpen },
-    { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
+    { href: "/messages", key: "nav.messages", icon: MessagesSquare },
   ],
   student: [
     { href: "/dashboard", key: "nav.home", icon: Home },
     { href: "/schedule", key: "nav.schedule", icon: CalendarRange },
     { href: "/homework", key: "nav.homework", icon: BookOpen },
-    { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
     { href: "/absences", key: "nav.absences", icon: ClipboardList },
+    { href: "/messages", key: "nav.messages", icon: MessagesSquare },
   ],
   parent: [
     { href: "/dashboard", key: "nav.home", icon: Home },
     { href: "/schedule", key: "nav.schedule", icon: CalendarRange },
     { href: "/payments", key: "nav.payments", icon: Wallet },
-    { href: "/canteen", key: "nav.canteen", icon: UtensilsCrossed },
     { href: "/absences", key: "nav.absences", icon: ClipboardList },
+    { href: "/messages", key: "nav.messages", icon: MessagesSquare },
   ],
   super_admin: [{ href: "/adash", key: "nav.home", icon: SchoolIcon }],
 };

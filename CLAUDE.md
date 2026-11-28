@@ -72,6 +72,7 @@ without a restart.
 | v14 | schools.nif/rc, payments.receipt_no/method, next_receipt_no(), index |
 | v15 | GRANT anon/authenticated/service_role sur public (+ RLS forcée) |
 | v16 | director_codes — activation du compte directeur par code |
+| v17 | messages.allow_reply + features.parentAccounts |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -137,6 +138,17 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 ## Features inventory (where each lives)
 
 - **Dashboard tiles** → `src/lib/features.ts` (iconKey, color, href)
+- **Navigation** → `src/components/nav/nav-items.ts` : deux jeux par rôle,
+  cinq entrées en bas sur téléphone, tous les modules dans la barre latérale
+  à partir de `lg`. La coquille `(app)` bascule seule selon la largeur.
+- **Identité des interlocuteurs** → `src/lib/partners.ts`. La RLS interdit à
+  un élève / parent de lire le profil du directeur : lire un partenaire avec
+  le client utilisateur renvoie null et produit un faux 404. Passer par
+  `resolvePartners`, qui ne renvoie que nom / rôle / école.
+- **Réponse autorisée** → `messages.allow_reply` (v17). Le directeur décide à
+  l'envoi ; `sendMessageInThread` revérifie côté serveur.
+- **Compte famille** → `features.parentAccounts` (v17) : `true` = compte élève
+  + compte parent distincts, `false` = un seul compte partagé.
 - **Messaging** (chat-thread model) → `/messages` list +
   `/messages/[partnerId]` thread + `sendMessageInThread` action
 - **Announcements** (school-wide) → `/announcements` + `createAnnouncement`

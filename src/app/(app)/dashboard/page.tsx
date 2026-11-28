@@ -127,6 +127,7 @@ export default async function DashboardPage() {
     messages: true,
     absences: true,
     schedule: true,
+    parentAccounts: true,
   }) as unknown as Record<string, boolean>;
 
   const directorTiles: FeatureKey[] = [

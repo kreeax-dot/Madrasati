@@ -40,6 +40,15 @@ export interface SchoolFeatures {
   messages: boolean;
   absences: boolean;
   schedule: boolean;
+  /**
+   * true  → un compte élève ET un compte parent, distincts
+   * false → un seul compte par élève, partagé par la famille
+   *
+   * Une crèche ou une primaire n'a pas d'élève avec un téléphone : le compte
+   * est celui des parents. Au collège les deux existent. Le choix appartient
+   * donc à l'école, pas au produit.
+   */
+  parentAccounts: boolean;
 }
 
 export interface School {

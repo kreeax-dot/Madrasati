@@ -9,6 +9,7 @@ import { StudentAvatarEditor } from "@/components/director/StudentAvatarEditor";
 import { StudentDangerZone } from "@/components/director/StudentDangerZone";
 import { ParentAccessCard } from "@/components/director/ParentAccessCard";
 import { st } from "@/lib/i18n/server";
+import { getCurrentSchool } from "@/lib/school";
 
 export default async function StudentDetailPage({
   params,
@@ -16,6 +17,13 @@ export default async function StudentDetailPage({
   params: { id: string };
 }) {
   await requireRole(["director"]);
+
+  // Deux comptes ou un seul : le choix appartient à l'école (migration v17).
+  // Une crèche n'a pas d'élève avec un téléphone — proposer un code parent
+  // en plus du code élève n'y aurait aucun sens.
+  const currentSchool = await getCurrentSchool();
+  const separateParentAccounts =
+    (currentSchool?.features as any)?.parentAccounts !== false;
   const supabase = createClient();
 
   // is_active is selected best-effort — column may not exist yet if
@@ -196,11 +204,13 @@ export default async function StudentDetailPage({
         currentCode={code?.code ?? null}
       />
 
-      <ParentAccessCard
-        studentId={student.id}
-        parent={parentProfile}
-        existingCode={pendingParentCode}
-      />
+      {separateParentAccounts && (
+        <ParentAccessCard
+          studentId={student.id}
+          parent={parentProfile}
+          existingCode={pendingParentCode}
+        />
+      )}
 
       <section>
         <div className="mb-2 flex items-center gap-2">

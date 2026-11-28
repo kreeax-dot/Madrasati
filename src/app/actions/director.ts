@@ -1367,6 +1367,13 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
     const studentId = String(formData.get("student_id") ?? "") || null;
     const classId = String(formData.get("class_id") ?? "") || null;
 
+    // Réponse autorisée ou non. Seul un directeur peut fermer un fil : une
+    // famille qui écrit à l'école attend forcément une réponse possible.
+    const allowReply =
+      profile.role === "director"
+        ? formData.get("allow_reply") !== "false"
+        : true;
+
     step = "client";
     const admin = adminWriter();
 
@@ -1399,6 +1406,7 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
             recipient_id: rid,
             subject,
             body,
+            allow_reply: allowReply,
           }))
         : [
             {
@@ -1407,6 +1415,7 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
               recipient_id: null,
               subject,
               body,
+              allow_reply: allowReply,
             },
           ];
 
@@ -1417,7 +1426,16 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
       classId,
     });
 
-    const { error: insertError } = await admin.from("messages").insert(rows);
+    let { error: insertError } = await admin.from("messages").insert(rows);
+
+    // `allow_reply` arrive avec la migration v17. Tant qu'elle n'est pas
+    // appliquée, on renvoie sans la colonne plutôt que de bloquer l'envoi :
+    // une école ne doit pas perdre sa messagerie parce qu'un déploiement
+    // précède une migration.
+    if (insertError && (insertError as any).code === "PGRST204") {
+      const stripped = rows.map(({ allow_reply, ...rest }) => rest);
+      ({ error: insertError } = await admin.from("messages").insert(stripped));
+    }
 
     if (insertError) {
       console.error("[sendMessage] INSERT FAILED", {
@@ -1650,7 +1668,7 @@ export async function sendMessageInThread(
     step = "find_prev_subject";
     const { data: prev } = await admin
       .from("messages")
-      .select("subject")
+      .select("subject, sender_id, allow_reply")
       .or(
         `and(sender_id.eq.${profile.id},recipient_id.eq.${partnerId}),and(sender_id.eq.${partnerId},recipient_id.eq.${profile.id})`,
       )
@@ -1658,18 +1676,52 @@ export async function sendMessageInThread(
       .limit(1);
     const subject = (prev?.[0] as any)?.subject ?? "Conversation";
 
+    step = "check_reply_allowed";
+    // Le masquage du champ de saisie côté navigateur est un confort, pas une
+    // règle : on revérifie ici, sinon un appel direct à l'action contournerait
+    // la décision du directeur.
+    if (profile.role !== "director") {
+      const last = prev?.[0] as any;
+      // `allow_reply` absent = migration v17 pas encore appliquée : on laisse
+      // passer plutôt que de bloquer toutes les réponses.
+      const closed =
+        last &&
+        last.sender_id === partnerId &&
+        last.allow_reply === false;
+      if (closed) {
+        return {
+          ok: false,
+          error: "Ce message n'attend pas de réponse.",
+          step,
+        };
+      }
+    }
+
     step = "insert";
-    const { data: inserted, error: insertError } = await admin
+    const payload: Record<string, unknown> = {
+      school_id: profile.school_id,
+      sender_id: profile.id,
+      recipient_id: partnerId,
+      subject,
+      body: trimmed,
+      // Une réponse n'est jamais fermée : qui répond attend une suite.
+      allow_reply: true,
+    };
+    let { data: inserted, error: insertError } = await admin
       .from("messages")
-      .insert({
-        school_id: profile.school_id,
-        sender_id: profile.id,
-        recipient_id: partnerId,
-        subject,
-        body: trimmed,
-      })
+      .insert(payload)
       .select("id")
       .single();
+
+    // Même repli que pour la diffusion : v17 pas encore appliquée.
+    if (insertError && (insertError as any).code === "PGRST204") {
+      const { allow_reply, ...stripped } = payload;
+      ({ data: inserted, error: insertError } = await admin
+        .from("messages")
+        .insert(stripped)
+        .select("id")
+        .single());
+    }
 
     if (insertError || !inserted) {
       return {

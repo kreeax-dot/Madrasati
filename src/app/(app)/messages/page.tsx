@@ -5,6 +5,7 @@ import { st } from "@/lib/i18n/server";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
+import { resolvePartners } from "@/lib/partners";
 import { requireRole } from "@/lib/auth";
 import { initials } from "@/lib/utils";
 import { MessageComposer } from "@/components/messages/MessageComposer";
@@ -63,15 +64,11 @@ export default async function MessagesPage() {
   );
 
   // Resolve partner names in one batched query.
+  // Même raison que dans le fil : un élève ne peut pas lire le profil du
+  // directeur, et la liste affichait alors une conversation sans nom.
   const partnerById = new Map<string, string>();
-  const partnerIds = conversations.map((c) => c.partnerId);
-  if (partnerIds.length > 0) {
-    const { data: partners } = await supabase
-      .from("profiles")
-      .select("id, full_name")
-      .in("id", partnerIds);
-    (partners ?? []).forEach((p: any) => partnerById.set(p.id, p.full_name));
-  }
+  const resolved = await resolvePartners(conversations.map((c) => c.partnerId));
+  resolved.forEach((p, id) => partnerById.set(id, p.full_name));
 
   const isDirector = profile.role === "director";
 

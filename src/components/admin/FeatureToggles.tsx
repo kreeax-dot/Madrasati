@@ -10,6 +10,13 @@ const labels: Record<keyof SchoolFeatures, string> = {
   messages: "Messages",
   absences: "Absences",
   schedule: "Emploi du temps",
+  parentAccounts: "Comptes parents séparés",
+};
+
+/** Seul ce réglage demande une explication : ce n'est pas un module. */
+const hints: Partial<Record<keyof SchoolFeatures, string>> = {
+  parentAccounts:
+    "Activé : un compte élève et un compte parent, distincts. Désactivé : un seul compte par élève, que la famille partage.",
 };
 
 export function FeatureToggles({
@@ -42,14 +49,25 @@ export function FeatureToggles({
     <div className="space-y-2">
       <ul className="card divide-y divide-slate-100">
         {(Object.keys(labels) as (keyof SchoolFeatures)[]).map((key) => (
-          <li key={key} className="flex items-center justify-between p-4">
-            <span className="text-sm font-medium text-slate-800">{labels[key]}</span>
+          <li key={key} className="flex items-start justify-between gap-4 p-4">
+            <div className="min-w-0">
+              <span className="text-sm font-medium text-slate-800">
+                {labels[key]}
+              </span>
+              {hints[key] && (
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                  {hints[key]}
+                </p>
+              )}
+            </div>
             <button
               type="button"
               onClick={() => toggle(key)}
               disabled={pending}
+              /* `shrink-0` : l'explication sous le libellé ne doit pas
+                 comprimer l'interrupteur. */
               aria-pressed={!!features[key]}
-              className={`relative h-7 w-12 rounded-full transition ${
+              className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition ${
                 features[key] ? "bg-brand-600" : "bg-slate-200"
               } ${pending ? "opacity-50" : ""}`}
             >

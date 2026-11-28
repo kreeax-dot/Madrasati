@@ -2,6 +2,17 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v26 — MESSAGERIE : correction du 404 à l'ouverture d'un fil côté élève
+//         et parent — la RLS leur interdit de lire le profil du directeur,
+//         la page en concluait « introuvable » (lib/partners.ts lit le nom
+//         et le rôle avec la clé de service, jamais l'email).
+//         Le directeur choisit à l'envoi si le message appelle une réponse
+//         (migration v17, messages.allow_reply) ; la règle est revérifiée
+//         côté serveur, le masquage du champ n'étant qu'un confort.
+//         Réglage par école : un compte élève + un compte parent, ou un seul
+//         compte partagé par la famille (features.parentAccounts).
+//         Barre du bas : la cantine cède sa place aux messages.
+//
 //   v25 — ACTIVATION PAR CODE, SANS OTP : créer un accès (directeur, élève
 //         ou parent) émet un code à usage unique ; le compte naît à la
 //         première connexion, quand la personne choisit son mot de passe.
@@ -181,7 +192,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v25";
+export const APP_VERSION = "v26";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

@@ -61,6 +61,10 @@ export function MessageComposer({
     setSuccess(null);
     const fd = new FormData(e.currentTarget);
     fd.set("scope", scope);
+    // Une case à cocher non cochée n'apparaît pas dans le FormData. Sans
+    // cette ligne, « ne pas autoriser la réponse » serait indiscernable d'un
+    // formulaire plus ancien, et le serveur retomberait sur « autorisé ».
+    fd.set("allow_reply", fd.get("allow_reply") === "true" ? "true" : "false");
     if (scope === "student") {
       if (!selectedStudentId) {
         setError({ message: t("remedial.pickStudent"), step: "client_validate" });
@@ -259,6 +263,27 @@ export function MessageComposer({
                   maxLength={2000}
                 />
               </div>
+
+              {/* Toutes les communications d'une école ne sont pas des
+                  conversations : une convocation n'appelle pas de réponse, et
+                  un message à 300 familles n'en veut pas 300. */}
+              <label className="flex cursor-pointer items-start gap-2.5 rounded-xl bg-slate-50 p-3">
+                <input
+                  type="checkbox"
+                  name="allow_reply"
+                  value="true"
+                  defaultChecked
+                  className="mt-0.5 h-4 w-4 shrink-0"
+                />
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-slate-800">
+                    {t("msg.allowReply")}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">
+                    {t("msg.allowReplyHint")}
+                  </span>
+                </span>
+              </label>
 
               {error && <ErrorPanel error={error} />}
               {success && (

@@ -14,6 +14,7 @@ const DEFAULT_FEATURES: SchoolFeatures = {
   messages: true,
   absences: true,
   schedule: true,
+  parentAccounts: true,
 };
 
 export default async function SchoolDetailPage({
