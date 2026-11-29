@@ -74,6 +74,7 @@ without a restart.
 | v16 | director_codes — activation du compte directeur par code |
 | v17 | messages.allow_reply + features.parentAccounts |
 | v18 | student_parents (2 parents/élève) + policies additives co-parent |
+| v19 | Cloisonnement des familles : students/payments/absences_select |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -129,6 +130,15 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   primary action on a storage failure.
 
 **DON'T**
+
+- Never write `or school_id = current_school_id()` in a SELECT policy without
+  qualifying the role. `current_school_id()` renvoie l'école du compte
+  connecté, parent et élève compris : la condition est alors vraie pour tout
+  membre de l'école et annule la branche « c'est mon enfant » qui suit.
+  C'est ce qui exposait les élèves, les paiements et les absences de toutes
+  les familles jusqu'à la v19. La bonne forme est
+  `(current_role_value() = 'director' and school_id = current_school_id())`,
+  celle qu'utilisaient déjà les policies d'écriture.
 
 - Never use `supabase.from("x").select("x, y(z)")` embedded joins on
   load-bearing pages. It crashes hard when the FK name drifts.
