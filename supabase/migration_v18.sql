@@ -24,7 +24,9 @@
 -- compris (rempli par la reprise ci-dessous). Côté application, on lit
 -- `student_parents` et on écrit les deux.
 --
--- Idempotente : rejouable sans risque.
+-- Idempotente : rejouable sans risque, y compris après un échec en cours de
+-- route — chaque objet est créé en `if not exists` et chaque policy est
+-- supprimée avant d'être recréée.
 -- ─────────────────────────────────────────────────────────────────────────────
 
 -- ─── 1. TABLE DE LIAISON ─────────────────────────────────────────────────────
@@ -95,16 +97,14 @@ drop policy if exists absences_coparent_select on public.absences;
 create policy absences_coparent_select on public.absences for select
   using (is_parent_of(student_id));
 
-drop policy if exists exams_coparent_select on public.exams;
-create policy exams_coparent_select on public.exams for select
-  using (is_parent_of(student_id));
-
 drop policy if exists remedials_coparent_select on public.remedials;
 create policy remedials_coparent_select on public.remedials for select
   using (is_parent_of(student_id));
 
 -- Tables rattachées à la CLASSE et non à l'élève : on passe par les enfants
--- du parent.
+-- du parent. `exams` en fait partie — il porte `class_id`, pas `student_id`,
+-- contrairement à `remedials` : un devoir surveillé concerne une classe
+-- entière, un rattrapage un élève précis.
 drop policy if exists classes_coparent_select on public.classes;
 create policy classes_coparent_select on public.classes for select
   using (
@@ -112,6 +112,16 @@ create policy classes_coparent_select on public.classes for select
       select 1 from public.student_parents sp
         join public.students s on s.id = sp.student_id
        where sp.parent_id = auth.uid() and s.class_id = classes.id
+    )
+  );
+
+drop policy if exists exams_coparent_select on public.exams;
+create policy exams_coparent_select on public.exams for select
+  using (
+    exists (
+      select 1 from public.student_parents sp
+        join public.students s on s.id = sp.student_id
+       where sp.parent_id = auth.uid() and s.class_id = exams.class_id
     )
   );
 
