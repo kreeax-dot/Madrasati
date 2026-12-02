@@ -5,27 +5,21 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { CanteenEditor } from "@/components/director/CanteenEditor";
 import { Realtime } from "@/components/Realtime";
-import { SCHOOL_WEEK } from "@/lib/week";
+import { SCHOOL_WEEK, weekKeyOf } from "@/lib/week";
 
 // Day names are looked up via the dictionary so the canteen page renders
 // in the active locale (FR or AR).
 const DAY_KEYS = ["day.0", "day.1", "day.2", "day.3", "day.4", "day.5", "day.6"] as const;
 
-function mondayOf(d: Date) {
-  const x = new Date(d);
-  const day = x.getDay();
-  const diff = (day === 0 ? -6 : 1) - day;
-  x.setDate(x.getDate() + diff);
-  x.setHours(0, 0, 0, 0);
-  return x;
-}
 
 export default async function CanteenPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
 
-  const monday = mondayOf(new Date());
-  const weekStart = monday.toISOString().slice(0, 10);
+  // Semaine ancrée sur le DIMANCHE : c'est le premier jour de la semaine
+  // scolaire algérienne. Avec un ancrage au lundi, le menu du dimanche
+  // tombait dans la semaine précédente et restait invisible.
+  const weekStart = weekKeyOf(new Date());
 
   const { data: menus } = await supabase
     .from("canteen_menus")

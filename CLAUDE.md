@@ -176,6 +176,11 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Student management** → `/students`, `/students/[id]`, with
   `StudentDangerZone` component for disable/delete
 - **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
+- **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
+  `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.
+  La cantine ancrait sa clé `week_start` sur le LUNDI : le menu du dimanche
+  tombait dans la semaine précédente et restait invisible. Ne jamais dériver
+  une clé de semaine avec `toISOString()` — en UTC+1 elle recule d'un jour.
 - **Comptes parents** → `parent_codes` (migration v13), `generateParentCode`
   côté directeur (`ParentAccessCard` sur la fiche élève), inscription par
   code sur `/login` (onglet « J'ai un code », 3 étapes : code → formulaire →

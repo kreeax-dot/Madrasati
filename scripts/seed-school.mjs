@@ -406,64 +406,76 @@ async function main() {
     "annonces",
   );
 
-  // ── 9. menus de la cantine : deux semaines ────────────────────────────────
+  // ── 9. menus de la cantine : deux semaines complètes ──────────────────────
+  //
+  // `week_start` est le DIMANCHE, premier jour de la semaine scolaire — la
+  // même clé que celle calculée par la page. Un ancrage au lundi y rendait
+  // le menu du dimanche invisible.
+  //
+  // Dix jours distincts plutôt qu'une rotation de cinq plats : un parent qui
+  // ouvre la semaine prochaine doit y voir autre chose que cette semaine,
+  // sinon la page a l'air figée.
+  const MENUS = [
+    ["Salade de carottes râpées", "Poulet rôti et pommes de terre", "Yaourt nature", null],
+    ["Chorba frik", "Couscous aux légumes", "Fruit de saison", "Plat sans viande disponible sur demande"],
+    ["Salade méchouia", "Poisson pané et riz", "Flan au caramel", null],
+    ["Soupe de légumes", "Tajine de viande aux pruneaux", "Compote de pommes", null],
+    ["Hmiss", "Pâtes à la sauce blanche", "Dattes et lait", "Repas végétarien"],
+    ["Salade verte", "Boulettes de viande et purée", "Yaourt aux fruits", null],
+    ["Harira", "Riz au poulet et petits pois", "Orange", null],
+    ["Betteraves assaisonnées", "Gratin de pommes de terre", "Crème dessert", "Plat sans gluten sur demande"],
+    ["Potage de courgettes", "Chakhchoukha légère", "Banane", null],
+    ["Taboulé", "Omelette aux pommes de terre, salade", "Petit-suisse", "Repas végétarien"],
+  ];
+
   const menus = [];
   for (const w of [0, 1]) {
     const weekStart = addDays(sunday, w * 7);
     for (let day = 0; day <= 4; day++) {
+      const [starter, main, dessert, notes] = MENUS[w * 5 + day];
       menus.push({
         school_id: schoolId,
         week_start: iso(weekStart),
         day_of_week: day,
-        starter: pick(["Salade de saison","Chorba frik","Soupe de légumes","Salade méchouia","Hmiss"], day + w),
-        main: pick(
-          ["Poulet et pommes de terre","Couscous aux légumes","Poisson pané et riz",
-           "Tajine de viande aux pruneaux","Pâtes à la sauce blanche"], day + w * 2),
-        dessert: pick(["Yaourt","Fruit de saison","Flan au caramel","Compote de pommes","Dattes"], day + w),
+        starter,
+        main,
+        dessert,
+        notes,
       });
     }
   }
   await insertChunked("canteen_menus", menus, "menus de cantine");
 
-  // ── 10. photos : images générées, téléversées dans le bucket ──────────────
+  // ── 10. photos : vraies images, téléversées dans le bucket ────────────────
   //
-  // Une galerie vide ne montre rien de la galerie. Les images sont générées
-  // ici plutôt que récupérées ailleurs : on ne met pas la photo d'enfants
-  // inconnus dans une démonstration commerciale. Ce sont des vignettes
-  // colorées légendées — elles montrent la mise en page, qui est le sujet.
-  const PHOTO_CAPTIONS = [
-    ["Sortie au Jardin d'Essai", "#2563eb", "#1e3a8a"],
-    ["Fête de fin de trimestre", "#db2777", "#831843"],
-    ["Atelier lecture", "#ea580c", "#7c2d12"],
-    ["Journée sportive", "#059669", "#064e3b"],
-    ["Remise des bulletins", "#7c3aed", "#4c1d95"],
-    ["Cours de dessin", "#0891b2", "#164e63"],
-    ["Carnaval de l'école", "#ca8a04", "#713f12"],
-    ["Repas à la cantine", "#dc2626", "#7f1d1d"],
+  // Première version : des vignettes SVG en dégradé avec la légende. Posées
+  // dans la galerie, elles ne ressemblaient pas à des photos mais à des
+  // boutons colorés — elles montraient la grille sans rien montrer du
+  // produit. On téléverse donc de vraies images, rangées dans
+  // `scripts/demo-photos/` pour que la démonstration reste reproductible.
+  const DEMO_PHOTOS = [
+    ["sortie-scolaire.webp", "Sortie scolaire au Jardin d'Essai", "image/webp"],
+    ["rentree-des-classes.webp", "Rentrée des classes", "image/webp"],
   ];
 
   const photoRows = [];
-  for (const [i, [caption, from, to]] of PHOTO_CAPTIONS.entries()) {
+  for (const [i, [file, caption, mime]] of DEMO_PHOTOS.entries()) {
+    const local = new URL(`./demo-photos/${file}`, import.meta.url);
+    let bytes;
+    try {
+      bytes = readFileSync(local);
+    } catch {
+      console.log(`· ${file} absent de scripts/demo-photos — photo ignorée`);
+      continue;
+    }
+
     const cls = CLASSES[i % CLASSES.length];
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
-  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/>
-  </linearGradient></defs>
-  <rect width="800" height="600" fill="url(#g)"/>
-  <circle cx="680" cy="110" r="150" fill="#ffffff" opacity="0.10"/>
-  <circle cx="120" cy="520" r="110" fill="#000000" opacity="0.12"/>
-  <text x="56" y="470" font-family="Helvetica,Arial,sans-serif" font-size="44" font-weight="bold" fill="#ffffff">${caption}</text>
-  <text x="56" y="518" font-family="Helvetica,Arial,sans-serif" font-size="26" fill="#ffffff" opacity="0.75">${cls.name} — ${school.name}</text>
-</svg>`;
-    const path = `${schoolId}/demo-${i + 1}.svg`;
+    const path = `${schoolId}/demo-${file}`;
     const { error: upErr } = await db.storage
       .from("photos")
-      .upload(path, new Blob([svg], { type: "image/svg+xml" }), {
-        contentType: "image/svg+xml",
-        upsert: true,
-      });
+      .upload(path, bytes, { contentType: mime, upsert: true });
     if (upErr) {
-      console.log(`· photo ${i + 1} non téléversée (${upErr.message})`);
+      console.log(`· ${file} non téléversé (${upErr.message})`);
       continue;
     }
     const { data: pub } = db.storage.from("photos").getPublicUrl(path);

@@ -3,14 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { weekKeyOf } from "@/lib/week";
 
-function mondayOf(input: string): string {
-  const d = new Date(input);
-  const day = d.getDay();
-  const diff = (day === 0 ? -6 : 1) - day; // Monday-aligned
-  d.setDate(d.getDate() + diff);
-  return d.toISOString().slice(0, 10);
-}
 
 export async function upsertCanteenMenu(formData: FormData) {
   const { profile } = await requireRole(["director"]);
@@ -18,7 +12,13 @@ export async function upsertCanteenMenu(formData: FormData) {
   const supabase = createClient();
 
   const weekStartRaw = String(formData.get("week_start") ?? "");
-  const weekStart = mondayOf(weekStartRaw);
+  // Même ancrage que la page de lecture : dimanche, premier jour de la
+  // semaine scolaire. Les deux côtés doivent partager la définition, sinon
+  // le directeur publie dans une semaine que personne ne lit.
+  const [y, m, d] = weekStartRaw.split("-").map(Number);
+  const weekStart = weekKeyOf(
+    Number.isFinite(y) ? new Date(y, (m ?? 1) - 1, d ?? 1, 12) : new Date(),
+  );
   const dayOfWeek = Number(formData.get("day_of_week") ?? -1);
   const starter = String(formData.get("starter") ?? "").trim() || null;
   const main = String(formData.get("main") ?? "").trim() || null;

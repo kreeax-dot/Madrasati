@@ -2,6 +2,14 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v31 — CANTINE : la semaine était ancrée sur le LUNDI alors que la semaine
+//         scolaire algérienne commence le DIMANCHE. Le menu du dimanche
+//         tombait donc dans la semaine précédente et n'apparaissait jamais, et
+//         un directeur qui saisissait un dimanche publiait pour la semaine
+//         d'avant. `schoolWeekStart` / `weekKeyOf` dans lib/week.ts, partagés
+//         par la page et l'action. Au passage, la clé n'est plus calculée via
+//         `toISOString()`, qui décalait la date d'un jour en UTC+1.
+//
 //   v30 — EXAMENS EN PLANNING : même grille dimanche→jeudi que l'emploi du
 //         temps, mêmes couleurs par jour, avec navigation de semaine en
 //         semaine puisqu'un examen tombe à une date et ne se répète pas.
@@ -232,7 +240,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v30";
+export const APP_VERSION = "v31";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
