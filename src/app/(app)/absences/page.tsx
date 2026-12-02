@@ -5,6 +5,7 @@ import { st } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { formatDate } from "@/lib/utils";
+import { AttendanceRoll } from "@/components/director/AttendanceRoll";
 import { AbsenceCreator } from "@/components/director/AbsenceCreator";
 import { Realtime } from "@/components/Realtime";
 
@@ -38,9 +39,23 @@ export default async function AbsencesPage({
 
   const { data: absencesRaw, count: totalCount } = await absencesQuery;
   const totalPages = Math.max(1, Math.ceil((totalCount ?? 0) / PAGE_SIZE));
-  const { data: students } = isDirector
-    ? await supabase.from("students").select("id, full_name").order("full_name")
-    : { data: [] as any[] };
+  // `class_id` en plus : l'appel de classe regroupe les élèves par classe.
+  const [{ data: students }, { data: classes }] = isDirector
+    ? await Promise.all([
+        supabase
+          .from("students")
+          .select("id, full_name, class_id")
+          .order("full_name"),
+        supabase.from("classes").select("id, name").order("name"),
+      ])
+    : [{ data: [] as any[] }, { data: [] as any[] }];
+
+  // Calculée ici et non dans le composant : un composant client est aussi
+  // rendu côté serveur, et deux « aujourd'hui » différents cassent
+  // l'hydratation.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
 
   // Resolve student names without the embedded FK join.
@@ -73,7 +88,18 @@ export default async function AbsencesPage({
         accent="from-red-500 to-red-700"
       />
 
-      {isDirector && <AbsenceCreator students={(students as any[]) ?? []} />}
+      {isDirector && (
+        <>
+          {/* L'appel d'abord : c'est le geste quotidien. La saisie unitaire
+              reste en dessous pour corriger un cas isolé. */}
+          <AttendanceRoll
+            classes={(classes as any[]) ?? []}
+            students={(students as any[]) ?? []}
+            todayIso={todayIso}
+          />
+          <AbsenceCreator students={(students as any[]) ?? []} />
+        </>
+      )}
 
       <ul className="card divide-y divide-slate-100">
         {absences.length === 0 ? (

@@ -895,6 +895,210 @@ export async function createAbsence(
   }
 }
 
+/**
+ * Appel de classe : tout le monde en une fois.
+ *
+ * La saisie élève par élève n'a aucune chance d'être faite tous les jours —
+ * avec vingt élèves c'est vingt allers-retours dans un menu déroulant, soit
+ * plus d'effort que le cahier papier. L'enseignant coche les absents dans la
+ * liste de sa classe et enregistre une fois.
+ *
+ * L'opération REMPLACE l'appel du jour pour cette classe : on supprime
+ * d'abord les absences existantes de ces élèves à cette date, puis on
+ * réinsère. Refaire l'appel corrige donc une erreur au lieu de créer des
+ * doublons — et c'est le comportement qu'on attend quand on se reprend.
+ */
+export async function recordAttendance(
+  formData: FormData,
+): Promise<ActionResult<{ absent: number }>> {
+  try {
+    const schoolId = await getSchoolId();
+
+    const classId = String(formData.get("class_id") ?? "");
+    const date = String(formData.get("date") ?? "");
+    const absentIds = String(formData.get("absent_ids") ?? "")
+      .split(",")
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const justifiedIds = new Set(
+      String(formData.get("justified_ids") ?? "")
+        .split(",")
+        .map((s) => s.trim())
+        .filter(Boolean),
+    );
+
+    if (!classId || !date) return actionError("Classe et date requises.", "validate");
+
+    const admin = adminWriter();
+
+    // Les élèves concernés, bornés à l'école : l'appel ne doit jamais
+    // toucher une classe d'un autre établissement.
+    const { data: roster, error: rosterErr } = await admin
+      .from("students")
+      .select("id")
+      .eq("class_id", classId)
+      .eq("school_id", schoolId);
+    if (rosterErr) return actionError(rosterErr.message, "roster");
+
+    const rosterIds = (roster ?? []).map((r: any) => r.id as string);
+    if (rosterIds.length === 0) {
+      return actionError("Cette classe n'a aucun élève.", "roster");
+    }
+
+    const { error: delErr } = await admin
+      .from("absences")
+      .delete()
+      .eq("date", date)
+      .in("student_id", rosterIds);
+    if (delErr) return actionError(delErr.message, "clear");
+
+    // On ne garde que des élèves réellement inscrits dans cette classe :
+    // un identifiant venu d'un formulaire périmé serait sinon inséré tel quel.
+    const rows = absentIds
+      .filter((id) => rosterIds.includes(id))
+      .map((id) => ({
+        school_id: schoolId,
+        student_id: id,
+        date,
+        justified: justifiedIds.has(id),
+        reason: justifiedIds.has(id) ? "Justifiée" : null,
+      }));
+
+    if (rows.length > 0) {
+      const { error: insErr } = await admin.from("absences").insert(rows);
+      if (insErr) return actionError(insErr.message, "insert");
+    }
+
+    revalidatePath("/absences");
+    revalidatePath("/dashboard");
+    return { ok: true, absent: rows.length };
+  } catch (err) {
+    return actionCatch(err, "recordAttendance");
+  }
+}
+
+// ─── NOTES ───────────────────────────────────────────────────────────────────
+
+/**
+ * Enregistre une évaluation pour toute une classe.
+ *
+ * Une évaluation = une matière, un trimestre, une nature (interrogation,
+ * devoir, composition), un coefficient — et une note par élève. On saisit
+ * donc la classe entière d'un coup, comme pour l'appel : note par note dans
+ * un formulaire séparé, personne ne le ferait.
+ *
+ * Un élève sans note saisie est simplement ignoré : absent le jour du
+ * devoir, il ne doit pas écoper d'un zéro par omission de l'interface.
+ */
+export async function saveGrades(
+  formData: FormData,
+): Promise<ActionResult<{ saved: number }>> {
+  try {
+    const schoolId = await getSchoolId();
+    const { profile } = await requireRole(["director"]);
+
+    const classId = String(formData.get("class_id") ?? "");
+    const subject = String(formData.get("subject") ?? "").trim();
+    const term = Number(formData.get("term") ?? 0);
+    const kind = String(formData.get("kind") ?? "").trim() || null;
+    const gradedOn = String(formData.get("graded_on") ?? "") || null;
+    const coefficient = Math.min(
+      10,
+      Math.max(1, Number(formData.get("coefficient") ?? 1) || 1),
+    );
+
+    if (!classId) return actionError("Classe requise.", "validate");
+    if (!subject) return actionError("Matière requise.", "validate");
+    if (![1, 2, 3].includes(term)) {
+      return actionError("Trimestre invalide.", "validate");
+    }
+
+    const admin = adminWriter();
+
+    const { data: roster, error: rosterErr } = await admin
+      .from("students")
+      .select("id")
+      .eq("class_id", classId)
+      .eq("school_id", schoolId);
+    if (rosterErr) return actionError(rosterErr.message, "roster");
+    const rosterIds = new Set((roster ?? []).map((r: any) => r.id as string));
+    if (rosterIds.size === 0) {
+      return actionError("Cette classe n'a aucun élève.", "roster");
+    }
+
+    const rows: Record<string, unknown>[] = [];
+    // `Array.from` plutôt qu'un for-of direct : la cible TypeScript du
+    // projet n'autorise pas l'itération d'un FormDataIterator.
+    for (const [key, value] of Array.from(formData.entries())) {
+      if (!key.startsWith("score_")) continue;
+      const studentId = key.slice("score_".length);
+      if (!rosterIds.has(studentId)) continue;
+
+      const raw = String(value).trim().replace(",", ".");
+      if (raw === "") continue; // pas de note saisie : on n'invente pas un zéro
+
+      const score = Number(raw);
+      if (!Number.isFinite(score) || score < 0 || score > 20) {
+        return actionError(
+          `Note invalide : « ${raw} ». Attendu entre 0 et 20.`,
+          "validate",
+        );
+      }
+
+      rows.push({
+        school_id: schoolId,
+        student_id: studentId,
+        subject,
+        term,
+        score,
+        coefficient,
+        kind,
+        graded_on: gradedOn,
+        created_by: profile.id,
+      });
+    }
+
+    if (rows.length === 0) {
+      return actionError("Aucune note saisie.", "validate");
+    }
+
+    const { error } = await admin.from("grades").insert(rows);
+    if (error) {
+      if (error.message?.toLowerCase().includes("could not find the table")) {
+        return actionError(
+          "Table grades absente : appliquez supabase/migration_v20.sql.",
+          "schema",
+        );
+      }
+      return actionError(error.message, "insert");
+    }
+
+    revalidatePath("/grades");
+    revalidatePath("/dashboard");
+    return { ok: true, saved: rows.length };
+  } catch (err) {
+    return actionCatch(err, "saveGrades");
+  }
+}
+
+/** Supprime une note. Le directeur corrige une saisie, il ne la maquille pas. */
+export async function deleteGrade(gradeId: string): Promise<ActionResult> {
+  try {
+    const schoolId = await getSchoolId();
+    if (!gradeId) return actionError("Note requise.", "validate");
+    const { error } = await adminWriter()
+      .from("grades")
+      .delete()
+      .eq("id", gradeId)
+      .eq("school_id", schoolId);
+    if (error) return actionError(error.message, "delete");
+    revalidatePath("/grades");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "deleteGrade");
+  }
+}
+
 // ─── PAYMENTS ─────────────────────────────────────────────────────────────────
 export async function createPayment(
   formData: FormData,

@@ -489,6 +489,64 @@ async function main() {
   }
   await insertChunked("photos", photoRows, "photos");
 
+  // ── 10 bis. notes du trimestre ────────────────────────────────────────────
+  //
+  // Trois évaluations par matière et par classe : une interrogation, un
+  // devoir surveillé et une composition coefficient 2. Les notes suivent une
+  // courbe plausible plutôt qu'un tirage uniforme — une classe où tout le
+  // monde a 10 ne ressemble à aucune classe.
+  const EVALS = [
+    ["Interrogation", 1],
+    ["Devoir surveillé", 1],
+    ["Composition", 2],
+  ];
+  const term = (() => {
+    const m = today.getMonth() + 1;
+    return m >= 9 ? 1 : m <= 3 ? 2 : 3;
+  })();
+
+  const grades = [];
+  CLASSES.forEach((cls, ci) => {
+    const classStudents = (students ?? []).filter(
+      (st) => st.class_name === cls.name,
+    );
+    // Trois matières notées par classe : assez pour un bulletin lisible,
+    // sans gonfler la base pour rien.
+    const subjects = SUBJECTS[cls.level].slice(0, 3);
+    subjects.forEach((subject, si) => {
+      EVALS.forEach(([kind, coef], ei) => {
+        classStudents.forEach((st, k) => {
+          // Un élève a un niveau propre, stable d'une matière à l'autre,
+          // plus une variation par évaluation : c'est ce qui rend une
+          // moyenne crédible.
+          const base = 8 + ((k * 7 + ci * 3) % 11); // 8 → 18
+          const wobble = ((k + si * 2 + ei * 3) % 5) - 2; // -2 → +2
+          const score = Math.max(2, Math.min(20, base + wobble));
+          grades.push({
+            school_id: schoolId,
+            student_id: st.id,
+            subject,
+            term,
+            score,
+            coefficient: coef,
+            kind,
+            graded_on: iso(addDays(today, -(7 + ei * 9 + si))),
+          });
+        });
+      });
+    });
+  });
+
+  {
+    const { error } = await db.from("grades").insert(grades.slice(0, 0));
+    // Sonde : si la table n'existe pas, on passe au lieu d'échouer.
+    if (error?.message?.toLowerCase().includes("could not find the table")) {
+      console.log("· notes ignorées (migration v20 non appliquée)");
+    } else {
+      await insertChunked("grades", grades, `notes (trimestre ${term})`);
+    }
+  }
+
   // ── 11. rattrapages ───────────────────────────────────────────────────────
   const REMEDIAL_REASONS = [
     "Retard en lecture",
@@ -619,7 +677,7 @@ ${school.name} est prête pour la démonstration.
   ${total} élèves · ${CLASSES.length} classes
   ${schedules.length} créneaux · ${homework.length} devoirs · ${exams.length} examens
   ${payments.length} échéances · ${absences.length} absences
-  ${photoRows.length} photos · ${remedials.length} rattrapages
+  ${photoRows.length} photos · ${remedials.length} rattrapages · ${grades.length} notes
 
 Aucun compte créé, modifié ni supprimé.
 ─────────────────────────────────────────────`);

@@ -140,6 +140,7 @@ export default async function DashboardPage() {
   const directorTiles: FeatureKey[] = [
     "schedule",
     "homework",
+    "grades",
     "exams",
     "remedials",
     "announcements",
@@ -152,6 +153,7 @@ export default async function DashboardPage() {
   const userTiles: FeatureKey[] = [
     "schedule",
     "homework",
+    "grades",
     "exams",
     "remedials",
     "announcements",

@@ -2,6 +2,22 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v32 — NOTES ET BULLETINS (migration v20) : saisie d'une évaluation pour
+//         toute une classe — matière, trimestre, nature, coefficient, puis
+//         une note par élève. Une case vide n'est pas un zéro. Relevé par
+//         matière avec moyennes pondérées côté élève et parent, et bulletin
+//         trimestriel imprimable sur la fiche élève (même feuille A5 que le
+//         reçu). Le même composant sert l'écran et le bulletin : deux
+//         calculs de moyenne qui divergent ruineraient la confiance.
+//         APPEL DE CLASSE : la liste de la classe, tout le monde présent par
+//         défaut, un seul bouton. Enregistrer REMPLACE l'appel du jour, donc
+//         se reprendre corrige au lieu d'empiler des doublons. La saisie
+//         unitaire reste pour les cas isolés.
+//         MENU PROFIL : le panneau s'affichait collé en haut sur mobile.
+//         L'en-tête porte `backdrop-blur`, et un élément filtré devient le
+//         bloc conteneur de ses descendants `fixed` — `bottom-0` visait donc
+//         le bas de l'en-tête. Rendu par un portail dans `document.body`.
+//
 //   v31 — CANTINE : la semaine était ancrée sur le LUNDI alors que la semaine
 //         scolaire algérienne commence le DIMANCHE. Le menu du dimanche
 //         tombait donc dans la semaine précédente et n'apparaissait jamais, et
@@ -240,7 +256,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v31";
+export const APP_VERSION = "v32";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

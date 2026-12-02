@@ -75,6 +75,7 @@ without a restart.
 | v17 | messages.allow_reply + features.parentAccounts |
 | v18 | student_parents (2 parents/élève) + policies additives co-parent |
 | v19 | Cloisonnement des familles : students/payments/absences_select |
+| v20 | grades — notes sur 20, trimestres, coefficients + RLS |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -175,6 +176,20 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Announcements** (school-wide) → `/announcements` + `createAnnouncement`
 - **Student management** → `/students`, `/students/[id]`, with
   `StudentDangerZone` component for disable/delete
+- **Notes et bulletins** → table `grades` (v20), helpers dans
+  `src/lib/grades.ts` (moyenne PONDÉRÉE par coefficient, trimestre courant,
+  appréciation). `/grades` : saisie par classe côté directeur, relevé côté
+  élève/parent. Bulletin imprimable sur `/students/[id]/bulletin`.
+  `GradeReport` sert l'écran ET le bulletin — ne jamais dupliquer le calcul
+  de moyenne, deux totaux différents détruiraient la confiance.
+  Une note non saisie reste vide : jamais convertie en zéro.
+- **Appel de classe** → `recordAttendance` + `AttendanceRoll` sur `/absences`.
+  L'action REMPLACE l'appel du jour pour la classe (suppression puis
+  réinsertion), donc refaire l'appel corrige au lieu de dupliquer.
+- **Panneaux `fixed` et `backdrop-blur`** → `AppHeader` est filtré, donc tout
+  descendant `position: fixed` se positionne par rapport à LUI. Le menu
+  profil s'affichait collé en haut : il passe par `createPortal` vers
+  `document.body`. Même piège pour toute future feuille ou popover.
 - **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
 - **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
   `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.

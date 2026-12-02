@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, ClipboardList, Repeat, Wallet } from "lucide-react";
+import {
+  ArrowLeft,
+  ClipboardList,
+  GraduationCap,
+  Repeat,
+  Wallet,
+} from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { formatCurrency, formatDate } from "@/lib/utils";
@@ -217,6 +223,25 @@ export default async function StudentDetailPage({
           </div>
         </div>
       )}
+
+      {/* Le bulletin se consulte depuis la fiche : c'est là que le
+          directeur se trouve quand un parent le lui demande. */}
+      <Link
+        href={`/students/${student.id}/bulletin`}
+        className="card flex items-center gap-3 p-4 transition active:scale-[0.99]"
+      >
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+          <GraduationCap className="h-5 w-5" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold text-slate-900">
+            {st("page.grades.bulletin")}
+          </p>
+          <p className="text-xs text-slate-500">
+            Notes du trimestre, moyennes et appréciation — imprimable.
+          </p>
+        </div>
+      </Link>
 
       <StudentQuickActions
         studentId={student.id}

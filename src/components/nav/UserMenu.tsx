@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Globe, X } from "lucide-react";
 import { LogoutButton } from "./LogoutButton";
 import { initials } from "@/lib/utils";
@@ -19,6 +20,10 @@ export function UserMenu({
   const { locale, setLocale, t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // `createPortal` n'existe pas au rendu serveur : on n'ouvre le panneau
+  // qu'une fois monté côté navigateur.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   const roleLabel =
     role === "super_admin"
@@ -50,13 +55,24 @@ export function UserMenu({
         {initials(fullName)}
       </button>
 
-      {open && (
+      {open &&
+        mounted &&
+        /**
+         * Le panneau est monté dans `document.body`, pas à côté du bouton.
+         *
+         * L'en-tête porte `backdrop-blur`. Un élément filtré devient le bloc
+         * conteneur de ses descendants `position: fixed` : `bottom-0` ne
+         * visait donc pas le bas de l'écran mais le bas de l'en-tête, et la
+         * feuille — bouton de déconnexion compris — s'affichait collée en
+         * haut. Le portail la sort de cet ancêtre.
+         */
+        createPortal(
         <>
           <div
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-sm md:hidden"
           />
-          <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl bg-white shadow-card safe-bottom md:absolute md:inset-x-auto md:right-0 md:bottom-auto md:mt-2 md:w-72 md:rounded-2xl">
+          <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl bg-white pb-2 shadow-card safe-bottom md:left-auto md:right-4 md:top-16 md:bottom-auto md:mx-0 md:w-72 md:rounded-2xl">
             <div className="flex items-center gap-3 border-b border-slate-100 p-4">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-sm font-semibold text-brand-700">
                 {initials(fullName)}
@@ -113,8 +129,9 @@ export function UserMenu({
               <LogoutButton variant="menu" />
             </div>
           </div>
-        </>
-      )}
+        </>,
+          document.body,
+        )}
     </div>
   );
 }

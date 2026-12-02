@@ -14,6 +14,7 @@ import {
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 
 export type FeatureKey =
+  | "grades"
   | "messages"
   | "homework"
   | "schedule"
@@ -41,6 +42,17 @@ export const features: Record<
     href: string;
   }
 > = {
+  grades: {
+    label: "Notes",
+    labelKey: "nav.grades",
+    icon: GraduationCap,
+    bg: "bg-indigo-500",
+    bgSoft: "bg-indigo-50",
+    text: "text-indigo-600",
+    ring: "ring-indigo-100",
+    gradient: "from-indigo-500 to-indigo-700",
+    href: "/grades",
+  },
   messages: {
     label: "Messages",
     labelKey: "nav.messages",
