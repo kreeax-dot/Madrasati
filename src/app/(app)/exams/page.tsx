@@ -5,8 +5,8 @@ import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { childIdsOf } from "@/lib/children";
-import { formatDate } from "@/lib/utils";
 import { ExamEditor } from "@/components/director/ExamEditor";
+import { ExamPlanner } from "@/components/exams/ExamPlanner";
 
 export default async function ExamsPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
@@ -19,6 +19,12 @@ export default async function ExamsPage() {
       .select("id, class_id, subject, exam_date, description")
       .order("exam_date", { ascending: true }),
   ]);
+
+  // Date de référence du planning, calculée ici et passée aux composants
+  // clients : eux la liraient différemment à l'hydratation.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
   const classes = (classesRaw as any[]) ?? [];
   const examsList = (examsRaw as any[]) ?? [];
@@ -40,7 +46,7 @@ export default async function ExamsPage() {
           icon={<BookOpenCheck className="h-5 w-5" />}
           accent="from-rose-500 to-rose-700"
         />
-        <ExamEditor classes={classes} exams={exams} />
+        <ExamEditor classes={classes} exams={exams} todayIso={todayIso} />
       </div>
     );
   }
@@ -63,9 +69,10 @@ export default async function ExamsPage() {
     visible = me?.class_id ? visible.filter((s: any) => s.class_id === me.class_id) : [];
   }
 
-  const today = new Date().toISOString().slice(0, 10);
-  visible = visible.filter((e: any) => e.exam_date >= today);
-
+  // Pas de filtre sur la date : le planning navigue de semaine en semaine,
+  // y compris vers le passé — « j'ai eu quoi la semaine dernière ? » est une
+  // question légitime, et masquer les examens passés rendrait la navigation
+  // arrière vide sans raison apparente.
   return (
     <div className="space-y-5">
       <Realtime tables={["exams"]} />
@@ -81,28 +88,16 @@ export default async function ExamsPage() {
           <p className="text-sm">{st("page.exams.empty")}</p>
         </div>
       ) : (
-        <ul className="space-y-3">
-          {visible.map((h: any) => (
-            <li key={h.id} className="card p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-wide text-rose-600">
-                    {h.subject}
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                    {formatDate(h.exam_date)}
-                  </p>
-                  {h.description && (
-                    <p className="mt-1 text-sm text-slate-600">{h.description}</p>
-                  )}
-                </div>
-                <span className="badge bg-rose-50 text-rose-700 shrink-0">
-                  Examen
-                </span>
-              </div>
-            </li>
-          ))}
-        </ul>
+        <ExamPlanner
+          todayIso={todayIso}
+          exams={visible.map((e: any) => ({
+            id: e.id,
+            subject: e.subject,
+            exam_date: e.exam_date,
+            description: e.description ?? null,
+            className: e.classes?.name ?? null,
+          }))}
+        />
       )}
     </div>
   );

@@ -2,6 +2,19 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v30 — EXAMENS EN PLANNING : même grille dimanche→jeudi que l'emploi du
+//         temps, mêmes couleurs par jour, avec navigation de semaine en
+//         semaine puisqu'un examen tombe à une date et ne se répète pas.
+//         Le directeur voit le planning d'abord, puis la liste qui permet de
+//         supprimer. La date de référence vient du SERVEUR (`todayIso`) : un
+//         composant client est aussi rendu côté serveur, et calculer
+//         « aujourd'hui » des deux côtés casse l'hydratation.
+//         « Horaires » devient « Emploi du temps » partout — plus scolaire.
+//         La barre du bas autorise deux lignes, sans quoi le libellé serait
+//         tronqué en « Emploi du… » dans une colonne de 75 px.
+//         OUTIL : scripts/seed-school.mjs garnit une école EXISTANTE sans
+//         toucher aux comptes, pour présenter le produit rempli.
+//
 //   v29 — DEUX PARENTS PAR ÉLÈVE (migration v18). Table de liaison
 //         `student_parents` plutôt qu'un `parent_id_2` : le cas d'après
 //         (tuteur, grand-parent) ne demandera pas une colonne de plus.
@@ -219,7 +232,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v29";
+export const APP_VERSION = "v30";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

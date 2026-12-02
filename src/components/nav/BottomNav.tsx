@@ -46,9 +46,13 @@ export function BottomNav({ role }: { role: UserRole }) {
                     active ? "stroke-[2.4]" : "stroke-[1.8]",
                   )}
                 />
+                {/* Deux lignes autorisées : « Emploi du temps » ne tient pas
+                    sur une seule dans une colonne de 75 px, et le tronquer
+                    donnerait « Emploi du… ». La hauteur fixe garde la rangée
+                    alignée quelle que soit la longueur des libellés. */}
                 <span
                   className={cn(
-                    "text-[10px] tracking-tight",
+                    "flex h-[26px] items-center text-center text-[10px] leading-[1.15] tracking-tight",
                     active ? "font-semibold" : "font-medium",
                   )}
                 >

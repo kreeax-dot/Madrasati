@@ -5,6 +5,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { createExam, deleteExam } from "@/app/actions/director";
 import { formatDate } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
+import { ExamPlanner } from "@/components/exams/ExamPlanner";
 
 type Cls = { id: string; name: string };
 type Exam = {
@@ -19,9 +20,12 @@ type Exam = {
 export function ExamEditor({
   classes,
   exams,
+  todayIso,
 }: {
   classes: Cls[];
   exams: Exam[];
+  /** Date du jour calculée côté serveur — voir ExamPlanner. */
+  todayIso: string;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -124,6 +128,24 @@ export function ExamEditor({
           {t("page.exams.empty")}
         </div>
       ) : (
+        <>
+          {/* L'agenda d'abord : c'est la question du directeur comme celle des
+              familles — « qu'est-ce qui tombe cette semaine, et quel jour ».
+              La liste reste en dessous parce qu'elle seule permet de
+              supprimer, et qu'on ne met pas un bouton de suppression dans
+              une case de planning qu'on tape au pouce. */}
+          <ExamPlanner
+            todayIso={todayIso}
+            exams={visible.map((e) => ({
+              id: e.id,
+              subject: e.subject,
+              exam_date: e.exam_date,
+              description: e.description ?? null,
+              className: e.classes?.name ?? null,
+            }))}
+          />
+
+          <h2 className="section-title pt-2">Gérer les examens</h2>
         <ul className="space-y-3">
           {visible.map((h) => (
             <li key={h.id} className="card p-4">
@@ -151,6 +173,7 @@ export function ExamEditor({
             </li>
           ))}
         </ul>
+        </>
       )}
     </div>
   );

@@ -202,6 +202,15 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   (séparé de `admin.ts`), garde `requireSuperAdmin()` dans `src/lib/auth.ts`.
   L'URL discrète ne protège rien seule : la sécurité reste la garde de rôle
   serveur + RLS.
+- **École de démonstration garnie** → `node scripts/seed-school.mjs
+  --school="Mera School" --wipe` remplit une école EXISTANTE (classes, élèves,
+  emploi du temps complet, devoirs, examens, échéances, absences, annonces,
+  menus) sans créer, modifier ni supprimer le moindre compte. Les élèves
+  rattachés à un compte sont conservés et replacés dans une classe garnie.
+- **Planning des examens** → `src/components/exams/ExamPlanner.tsx`, même
+  grille que l'emploi du temps. La date de référence est passée en prop depuis
+  le serveur (`todayIso`) : un composant client est aussi rendu côté serveur,
+  et un `new Date()` au rendu casse l'hydratation.
 - **Données de démo** → `node scripts/seed-demo.mjs [--reset]` crée une école
   complète (24 élèves, 3 classes, emploi du temps, impayés, absences, devoirs,
   menus, annonces) pour ne jamais présenter le produit sur des écrans vides.
