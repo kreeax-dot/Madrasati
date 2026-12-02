@@ -205,8 +205,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **École de démonstration garnie** → `node scripts/seed-school.mjs
   --school="Mera School" --wipe` remplit une école EXISTANTE (classes, élèves,
   emploi du temps complet, devoirs, examens, échéances, absences, annonces,
-  menus) sans créer, modifier ni supprimer le moindre compte. Les élèves
-  rattachés à un compte sont conservés et replacés dans une classe garnie.
+  menus, rattrapages, photos, conversations) sans créer, modifier ni supprimer
+  le moindre compte. Les élèves rattachés à un compte sont conservés et
+  replacés dans une classe garnie. Les photos sont des SVG générés et
+  téléversés dans le bucket `photos` — on ne met pas la photo d'enfants
+  inconnus dans une démonstration commerciale. Les conversations se nouent
+  avec les comptes déjà présents, jamais avec des comptes inventés.
 - **Planning des examens** → `src/components/exams/ExamPlanner.tsx`, même
   grille que l'emploi du temps. La date de référence est passée en prop depuis
   le serveur (`todayIso`) : un composant client est aussi rendu côté serveur,

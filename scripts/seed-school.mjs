@@ -425,6 +425,176 @@ async function main() {
   }
   await insertChunked("canteen_menus", menus, "menus de cantine");
 
+  // ── 10. photos : images générées, téléversées dans le bucket ──────────────
+  //
+  // Une galerie vide ne montre rien de la galerie. Les images sont générées
+  // ici plutôt que récupérées ailleurs : on ne met pas la photo d'enfants
+  // inconnus dans une démonstration commerciale. Ce sont des vignettes
+  // colorées légendées — elles montrent la mise en page, qui est le sujet.
+  const PHOTO_CAPTIONS = [
+    ["Sortie au Jardin d'Essai", "#2563eb", "#1e3a8a"],
+    ["Fête de fin de trimestre", "#db2777", "#831843"],
+    ["Atelier lecture", "#ea580c", "#7c2d12"],
+    ["Journée sportive", "#059669", "#064e3b"],
+    ["Remise des bulletins", "#7c3aed", "#4c1d95"],
+    ["Cours de dessin", "#0891b2", "#164e63"],
+    ["Carnaval de l'école", "#ca8a04", "#713f12"],
+    ["Repas à la cantine", "#dc2626", "#7f1d1d"],
+  ];
+
+  const photoRows = [];
+  for (const [i, [caption, from, to]] of PHOTO_CAPTIONS.entries()) {
+    const cls = CLASSES[i % CLASSES.length];
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="${from}"/><stop offset="1" stop-color="${to}"/>
+  </linearGradient></defs>
+  <rect width="800" height="600" fill="url(#g)"/>
+  <circle cx="680" cy="110" r="150" fill="#ffffff" opacity="0.10"/>
+  <circle cx="120" cy="520" r="110" fill="#000000" opacity="0.12"/>
+  <text x="56" y="470" font-family="Helvetica,Arial,sans-serif" font-size="44" font-weight="bold" fill="#ffffff">${caption}</text>
+  <text x="56" y="518" font-family="Helvetica,Arial,sans-serif" font-size="26" fill="#ffffff" opacity="0.75">${cls.name} — ${school.name}</text>
+</svg>`;
+    const path = `${schoolId}/demo-${i + 1}.svg`;
+    const { error: upErr } = await db.storage
+      .from("photos")
+      .upload(path, new Blob([svg], { type: "image/svg+xml" }), {
+        contentType: "image/svg+xml",
+        upsert: true,
+      });
+    if (upErr) {
+      console.log(`· photo ${i + 1} non téléversée (${upErr.message})`);
+      continue;
+    }
+    const { data: pub } = db.storage.from("photos").getPublicUrl(path);
+    photoRows.push({
+      school_id: schoolId,
+      class_id: classIdByName.get(cls.name),
+      student_id: null,
+      url: pub.publicUrl,
+      caption,
+    });
+  }
+  await insertChunked("photos", photoRows, "photos");
+
+  // ── 11. rattrapages ───────────────────────────────────────────────────────
+  const REMEDIAL_REASONS = [
+    "Retard en lecture",
+    "Soutien en mathématiques",
+    "Absences à rattraper",
+    "Révision avant composition",
+    "Difficultés en expression écrite",
+  ];
+  const remedials = [];
+  (students ?? []).forEach((st, i) => {
+    if (i % 11 !== 0) return;
+    const d = addDays(sunday, 1 + (i % 9));
+    if (d.getDay() === 5 || d.getDay() === 6) return;
+    remedials.push({
+      school_id: schoolId,
+      student_id: st.id,
+      session_date: iso(d),
+      duration_minutes: pick([45, 60, 90], i),
+      reason: pick(REMEDIAL_REASONS, i),
+    });
+  });
+  await insertChunked("remedials", remedials, "séances de rattrapage");
+
+  // ── 12. conversations ─────────────────────────────────────────────────────
+  //
+  // On n'invente aucun compte : les fils se nouent avec les comptes qui
+  // existent déjà dans l'école. Sans parent ni élève inscrit, il reste les
+  // messages à toute l'école, qui remplissent la boîte d'envoi du directeur.
+  const { data: schoolProfiles } = await db
+    .from("profiles")
+    .select("id, full_name, role")
+    .eq("school_id", schoolId);
+
+  const director = (schoolProfiles ?? []).find((p) => p.role === "director");
+  const families = (schoolProfiles ?? []).filter(
+    (p) => p.role === "parent" || p.role === "student",
+  );
+
+  if (director) {
+    const messages = [];
+    const ago = (h) => new Date(today.getTime() - h * 3600000).toISOString();
+
+    families.slice(0, 3).forEach((fam, i) => {
+      const subject = pick(
+        ["Absence de lundi", "Résultats du trimestre", "Rendez-vous"],
+        i,
+      );
+      messages.push({
+        school_id: schoolId,
+        sender_id: director.id,
+        recipient_id: fam.id,
+        subject,
+        body: pick(
+          [
+            "Bonjour, votre enfant était absent lundi matin. Pouvez-vous nous confirmer le motif ?",
+            "Bonjour, les résultats du trimestre sont disponibles. Nous restons à votre disposition pour en discuter.",
+            "Bonjour, seriez-vous disponible jeudi à 15h pour un bref entretien ?",
+          ],
+          i,
+        ),
+        allow_reply: true,
+        created_at: ago(30 + i * 6),
+        read_at: ago(28 + i * 6),
+      });
+      messages.push({
+        school_id: schoolId,
+        sender_id: fam.id,
+        recipient_id: director.id,
+        subject,
+        body: pick(
+          [
+            "Bonjour, il était chez le médecin. Je vous apporte le certificat demain.",
+            "Merci beaucoup, nous passerons les récupérer cette semaine.",
+            "Oui, jeudi 15h me convient. Merci.",
+          ],
+          i,
+        ),
+        allow_reply: true,
+        created_at: ago(26 + i * 6),
+      });
+    });
+
+    // Informations à toute l'école : pas de destinataire, pas de réponse.
+    messages.push({
+      school_id: schoolId,
+      sender_id: director.id,
+      recipient_id: null,
+      subject: "Fermeture exceptionnelle",
+      body: "L'école sera fermée jeudi après-midi pour une journée pédagogique. Les cours reprennent dimanche aux horaires habituels.",
+      allow_reply: false,
+      created_at: ago(48),
+    });
+    messages.push({
+      school_id: schoolId,
+      sender_id: director.id,
+      recipient_id: null,
+      subject: "Tenue de sport",
+      body: "Merci de prévoir une tenue de sport pour les séances d'éducation physique, y compris pour les classes de préscolaire.",
+      allow_reply: false,
+      created_at: ago(120),
+    });
+
+    // `allow_reply` et `created_at` peuvent manquer selon les migrations
+    // appliquées : on réessaie sans eux plutôt que de perdre les fils.
+    const { error: msgErr } = await db.from("messages").insert(messages);
+    if (msgErr) {
+      const stripped = messages.map(({ allow_reply, ...rest }) => rest);
+      const { error: retry } = await db.from("messages").insert(stripped);
+      console.log(
+        retry
+          ? `· conversations non créées (${retry.message})`
+          : `✓ ${messages.length} messages (sans allow_reply)`,
+      );
+    } else {
+      console.log(`✓ ${messages.length} messages`);
+    }
+  }
+
   const { count: total } = await db
     .from("students")
     .select("id", { count: "exact", head: true })
@@ -437,6 +607,7 @@ ${school.name} est prête pour la démonstration.
   ${total} élèves · ${CLASSES.length} classes
   ${schedules.length} créneaux · ${homework.length} devoirs · ${exams.length} examens
   ${payments.length} échéances · ${absences.length} absences
+  ${photoRows.length} photos · ${remedials.length} rattrapages
 
 Aucun compte créé, modifié ni supprimé.
 ─────────────────────────────────────────────`);
