@@ -2,6 +2,14 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v33 — Correctif du menu profil. En passant le panneau par un portail
+//         (v32), il a cessé d'être un descendant du conteneur testé par la
+//         fermeture au clic extérieur : chaque clic DANS le panneau était
+//         donc vu comme un clic dehors, le menu se fermait sur le mousedown
+//         et le click n'atteignait jamais le bouton. Ni la déconnexion ni le
+//         changement de langue ne fonctionnaient. Le test exclut désormais
+//         aussi le panneau.
+//
 //   v32 — NOTES ET BULLETINS (migration v20) : saisie d'une évaluation pour
 //         toute une classe — matière, trimestre, nature, coefficient, puis
 //         une note par élève. Une case vide n'est pas un zéro. Relevé par
@@ -256,7 +264,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v32";
+export const APP_VERSION = "v33";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

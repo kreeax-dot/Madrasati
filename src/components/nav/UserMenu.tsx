@@ -20,6 +20,9 @@ export function UserMenu({
   const { locale, setLocale, t } = useTranslation();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  // Référence du panneau lui-même : il vit dans `document.body`, pas sous
+  // `ref`. Sans elle, un clic DANS le panneau est vu comme un clic dehors.
+  const panelRef = useRef<HTMLDivElement>(null);
   // `createPortal` n'existe pas au rendu serveur : on n'ouvre le panneau
   // qu'une fois monté côté navigateur.
   const [mounted, setMounted] = useState(false);
@@ -34,14 +37,25 @@ export function UserMenu({
           ? t("role.parent")
           : t("role.student");
 
+  /**
+   * Fermeture au clic extérieur.
+   *
+   * Le panneau étant rendu dans `document.body` (voir le portail plus bas),
+   * il n'est PAS un descendant de `ref`. Ne tester que `ref` revenait à
+   * traiter chaque clic dans le panneau comme un clic dehors : le menu se
+   * fermait sur le `mousedown`, et le `click` du bouton n'arrivait jamais —
+   * ni la déconnexion, ni le changement de langue.
+   */
   useEffect(() => {
-    function onClick(e: MouseEvent) {
-      if (open && ref.current && !ref.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
+    if (!open) return;
+    function onPointerDown(e: MouseEvent) {
+      const target = e.target as Node;
+      if (ref.current?.contains(target)) return;
+      if (panelRef.current?.contains(target)) return;
+      setOpen(false);
     }
-    document.addEventListener("mousedown", onClick);
-    return () => document.removeEventListener("mousedown", onClick);
+    document.addEventListener("mousedown", onPointerDown);
+    return () => document.removeEventListener("mousedown", onPointerDown);
   }, [open]);
 
   return (
@@ -72,7 +86,10 @@ export function UserMenu({
             onClick={() => setOpen(false)}
             className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-sm md:hidden"
           />
-          <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl bg-white pb-2 shadow-card safe-bottom md:left-auto md:right-4 md:top-16 md:bottom-auto md:mx-0 md:w-72 md:rounded-2xl">
+          <div
+            ref={panelRef}
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl bg-white pb-2 shadow-card safe-bottom md:left-auto md:right-4 md:top-16 md:bottom-auto md:mx-0 md:w-72 md:rounded-2xl"
+          >
             <div className="flex items-center gap-3 border-b border-slate-100 p-4">
               <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-sm font-semibold text-brand-700">
                 {initials(fullName)}

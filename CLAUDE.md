@@ -190,6 +190,10 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   descendant `position: fixed` se positionne par rapport à LUI. Le menu
   profil s'affichait collé en haut : il passe par `createPortal` vers
   `document.body`. Même piège pour toute future feuille ou popover.
+  COROLLAIRE : un panneau sorti par portail n'est plus un descendant du
+  conteneur du bouton. Toute fermeture au clic extérieur doit tester LE
+  PANNEAU AUSSI, sinon chaque clic à l'intérieur ferme le menu sur le
+  `mousedown` et le `click` n'atteint jamais sa cible.
 - **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
 - **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
   `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.
