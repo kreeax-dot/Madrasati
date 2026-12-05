@@ -25,13 +25,29 @@ type Slot = {
 export function ScheduleEditor({
   classes,
   schedules,
+  exams = [],
+  todayIso,
 }: {
   classes: Cls[];
   schedules: Slot[];
+  exams?: { id: string; class_id: string; subject: string; exam_date: string }[];
+  todayIso: string;
 }) {
   const { t } = useTranslation();
   const router = useRouter();
   const [selected, setSelected] = useState<string>(classes[0]?.id ?? "");
+  /**
+   * Créneau pré-rempli depuis la grille.
+   *
+   * Le formulaire est non contrôlé : on le remonte avec une `key` pour que
+   * les `defaultValue` soient repris. Changer la valeur d'un champ non
+   * contrôlé après coup ne ferait rien.
+   */
+  const [prefill, setPrefill] = useState<{
+    day: number;
+    start: string;
+    end: string;
+  } | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
@@ -114,7 +130,11 @@ export function ScheduleEditor({
       </button>
 
       {showForm && (
-        <form onSubmit={onSubmit} className="card space-y-3 p-4">
+        <form
+          key={prefill ? `${prefill.day}-${prefill.start}` : "vierge"}
+          onSubmit={onSubmit}
+          className="card space-y-3 p-4"
+        >
           <div>
             <label className="label">Matière</label>
             <input name="subject" required className="input" placeholder="Mathématiques" />
@@ -122,7 +142,12 @@ export function ScheduleEditor({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Jour</label>
-              <select name="day_of_week" required className="input">
+              <select
+                name="day_of_week"
+                required
+                className="input"
+                defaultValue={prefill?.day ?? 0}
+              >
                 {DAYS.map((d, i) => (
                   <option key={i} value={i}>{d}</option>
                 ))}
@@ -136,11 +161,23 @@ export function ScheduleEditor({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Début</label>
-              <input name="start_time" type="time" required className="input" />
+              <input
+                name="start_time"
+                type="time"
+                required
+                className="input"
+                defaultValue={prefill?.start}
+              />
             </div>
             <div>
               <label className="label">Fin</label>
-              <input name="end_time" type="time" required className="input" />
+              <input
+                name="end_time"
+                type="time"
+                required
+                className="input"
+                defaultValue={prefill?.end}
+              />
             </div>
           </div>
           <div>
@@ -170,7 +207,20 @@ export function ScheduleEditor({
               La liste reste en dessous, parce qu'elle seule permet de
               supprimer — on ne met pas de corbeille dans une case de
               planning qu'on tape au pouce. */}
-          <ScheduleViewer schedules={filtered} />
+          <ScheduleViewer
+            schedules={filtered}
+            todayIso={todayIso}
+            exams={exams.filter((e) => e.class_id === selected)}
+            onPickSlot={(day, hour) => {
+              const two = (n: number) => String(n).padStart(2, "0");
+              setPrefill({
+                day,
+                start: `${two(hour)}:00`,
+                end: `${two(hour + 1)}:00`,
+              });
+              setShowForm(true);
+            }}
+          />
 
           <h2 className="section-title pt-1">Gérer les créneaux</h2>
         <ul className="card divide-y divide-slate-100">

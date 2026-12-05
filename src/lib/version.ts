@@ -2,6 +2,18 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v36 — NAVIGATION PAR SEMAINE dans l'emploi du temps, pour tous les
+//         rôles. Un emploi du temps n'a pas de date : il se répète, et c'est
+//         ce qu'une école veut — on ne ressaisit pas la grille chaque lundi.
+//         Les flèches changent donc les DATES affichées et les EXAMENS, qui
+//         sont ce qui varie réellement d'une semaine à l'autre. Une bande
+//         « Examens » apparaît en haut de la grille quand la semaine en
+//         compte, le jour du jour est entouré.
+//         DIRECTEUR : une case vide porte un « + » ; cliquer dessus ouvre le
+//         formulaire déjà rempli avec le jour et l'heure. Le formulaire étant
+//         non contrôlé, il est remonté par une `key` pour que les valeurs par
+//         défaut soient reprises.
+//
 //   v35 — Case d'emploi du temps allégée : plus d'horaire ni de salle par
 //         défaut. L'heure est déjà dans la colonne de gauche, et la salle
 //         ne bouge quasiment pas dans une école privée — deux lignes de
@@ -287,7 +299,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v35";
+export const APP_VERSION = "v36";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

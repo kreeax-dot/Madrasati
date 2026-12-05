@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
-import { User } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, GraduationCap, Plus, User } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { SCHOOL_WEEK } from "@/lib/week";
@@ -21,6 +21,15 @@ import { SCHOOL_WEEK } from "@/lib/week";
  * à 7 h 30 obtient une grille qui commence à 7 h, sans que personne ait à la
  * configurer — et un réglage séparé finirait de toute façon par diverger de
  * l'emploi du temps réel.
+ *
+ * NAVIGATION PAR SEMAINE
+ *
+ * Un emploi du temps n'a pas de date : il se répète à l'identique chaque
+ * semaine, et c'est ce qu'une école veut — on ne ressaisit pas la grille
+ * tous les lundis. Les flèches ne changent donc pas les cours, elles
+ * changent les DATES affichées et ce qui, lui, varie d'une semaine à
+ * l'autre : les examens. « Qu'est-ce que j'ai la semaine prochaine »
+ * trouve ainsi sa réponse, sans dupliquer la grille en base.
  */
 
 const WEEK_DAYS = SCHOOL_WEEK;
@@ -44,6 +53,13 @@ const DAY_COLORS: Record<number, { bg: string; chip: string; ring: string }> = {
   4: { bg: "bg-sky-400", chip: "bg-sky-50 text-sky-900", ring: "ring-sky-200" },
   5: { bg: "bg-slate-300", chip: "bg-slate-50 text-slate-900", ring: "ring-slate-200" },
   6: { bg: "bg-slate-300", chip: "bg-slate-50 text-slate-900", ring: "ring-slate-200" },
+};
+
+export type WeekExam = {
+  id: string;
+  subject: string;
+  /** Format YYYY-MM-DD. */
+  exam_date: string;
 };
 
 type Slot = {
@@ -75,12 +91,59 @@ function fillsItsRow(s: Slot): boolean {
   );
 }
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+const dateKey = (d: Date) =>
+  `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
 /** Journée par défaut quand l'école n'a encore aucun cours. */
 const DEFAULT_FIRST = 8;
 const DEFAULT_LAST = 16; // dernière ligne : 16 h → 17 h
 
-export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
+export function ScheduleViewer({
+  schedules,
+  todayIso,
+  exams = [],
+  onPickSlot,
+}: {
+  schedules: Slot[];
+  /** Date du jour calculée côté serveur — l'hydratation doit concorder. */
+  todayIso: string;
+  /** Examens de la classe affichée, toutes semaines confondues. */
+  exams?: WeekExam[];
+  /** Directeur : cliquer une case vide pour y poser un cours. */
+  onPickSlot?: (day: number, startHour: number) => void;
+}) {
   const { t } = useTranslation();
+  const [weekOffset, setWeekOffset] = useState(0);
+
+  /** Dimanche de la semaine affichée — premier jour de la semaine scolaire. */
+  const weekStart = useMemo(() => {
+    const [y, m, d] = todayIso.split("-").map(Number);
+    const base = new Date(y, m - 1, d, 12);
+    base.setDate(base.getDate() - base.getDay() + weekOffset * 7);
+    return base;
+  }, [todayIso, weekOffset]);
+
+  const dayDates = useMemo(
+    () =>
+      WEEK_DAYS.map((d) => {
+        const date = new Date(weekStart.getTime() + d * 86400000);
+        return { day: d, date, key: dateKey(date) };
+      }),
+    [weekStart],
+  );
+
+  /** Examens tombant dans la semaine affichée, rangés par jour. */
+  const examsByDay = useMemo(() => {
+    const map = new Map<number, WeekExam[]>();
+    for (const { day, key } of dayDates) {
+      const hits = exams.filter((e) => e.exam_date === key);
+      if (hits.length > 0) map.set(day, hits);
+    }
+    return map;
+  }, [exams, dayDates]);
+
+  const todayKey = todayIso;
 
   const { hours, cells, emptyHours } = useMemo(() => {
     const visible = schedules.filter((s) =>
@@ -140,21 +203,98 @@ export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
     return { hours, cells, emptyHours };
   }, [schedules]);
 
+  const weekLabel = `${weekStart.toLocaleDateString("fr-FR", {
+    day: "numeric",
+    month: "short",
+  })} → ${new Date(weekStart.getTime() + 4 * 86400000).toLocaleDateString(
+    "fr-FR",
+    { day: "numeric", month: "short" },
+  )}`;
+
   return (
-    <div className="-mx-5 overflow-x-auto px-5 pb-2">
+    <div className="space-y-3">
+      {/* Les flèches déplacent la semaine affichée. La grille des cours ne
+          change pas — elle se répète — mais les dates et les examens, si. */}
+      <div className="flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => setWeekOffset((v) => v - 1)}
+          className="btn-ghost px-3 py-2"
+          aria-label="Semaine précédente"
+        >
+          <ChevronLeft className="h-4 w-4" />
+        </button>
+        <div className="min-w-0 text-center">
+          <p className="truncate text-sm font-semibold text-slate-900">
+            {weekLabel}
+          </p>
+          <p className="text-[11px] text-slate-400">
+            {weekOffset === 0
+              ? "Cette semaine"
+              : weekOffset === 1
+                ? "Semaine prochaine"
+                : weekOffset === -1
+                  ? "Semaine dernière"
+                  : `${weekOffset > 0 ? "+" : ""}${weekOffset} semaines`}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setWeekOffset((v) => v + 1)}
+          className="btn-ghost px-3 py-2"
+          aria-label="Semaine suivante"
+        >
+          <ChevronRight className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="-mx-5 overflow-x-auto px-5 pb-2">
       <div className="min-w-[680px] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-soft">
         {/* En-tête : colonne des heures, puis un jour par colonne. */}
         <div className="grid grid-cols-[4.5rem_repeat(5,1fr)]">
           <div className="bg-slate-50" />
-          {WEEK_DAYS.map((d) => (
+          {dayDates.map(({ day, date, key }) => (
             <div
-              key={d}
-              className={`${DAY_COLORS[d].bg} px-2 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-white`}
+              key={day}
+              className={`${DAY_COLORS[day].bg} px-2 py-1.5 text-center text-white ${
+                key === todayKey ? "ring-2 ring-inset ring-white/70" : ""
+              }`}
             >
-              {t(DAY_KEYS[d])}
+              <p className="text-[11px] font-bold uppercase tracking-wider">
+                {t(DAY_KEYS[day])}
+              </p>
+              <p className="text-[10px] tabular-nums opacity-90">
+                {date.toLocaleDateString("fr-FR", {
+                  day: "numeric",
+                  month: "short",
+                })}
+              </p>
             </div>
           ))}
         </div>
+
+        {/* Bande des examens : ce qui distingue vraiment une semaine d'une
+            autre. Elle ne s'affiche que s'il y en a. */}
+        {examsByDay.size > 0 && (
+          <div className="grid grid-cols-[4.5rem_repeat(5,1fr)] divide-x divide-slate-100 border-b border-slate-100 bg-rose-50/40">
+            <div className="flex items-center justify-center px-1 py-2 text-center text-[10px] font-semibold uppercase tracking-wide text-rose-700">
+              Examens
+            </div>
+            {WEEK_DAYS.map((d) => (
+              <div key={d} className="space-y-1 p-1">
+                {(examsByDay.get(d) ?? []).map((e) => (
+                  <div
+                    key={e.id}
+                    className="flex items-center gap-1 rounded-lg bg-rose-100 px-1.5 py-1 text-[10px] font-semibold text-rose-900"
+                  >
+                    <GraduationCap className="h-2.5 w-2.5 shrink-0" />
+                    <span className="truncate">{e.subject}</span>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        )}
 
         <div className="divide-y divide-slate-100">
           {hours.map((h) => {
@@ -184,7 +324,23 @@ export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
                         isPause ? "bg-slate-50/60" : ""
                       }`}
                     >
-                      {isPause && slots.length === 0 ? (
+                      {slots.length === 0 && onPickSlot ? (
+                        // Poser un cours là où on le regarde : le directeur
+                        // choisit le créneau dans la grille au lieu de le
+                        // retrouver dans deux menus déroulants.
+                        <button
+                          type="button"
+                          onClick={() => onPickSlot(d, h)}
+                          className="flex h-full min-h-[2.5rem] w-full items-center justify-center rounded-lg text-slate-300 transition hover:bg-brand-50 hover:text-brand-600"
+                          aria-label={`Ajouter un cours ${t(DAY_KEYS[d])} à ${h}h`}
+                        >
+                          {isPause ? (
+                            <span className="text-[10px]">Pause</span>
+                          ) : (
+                            <Plus className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      ) : isPause && slots.length === 0 ? (
                         <p className="flex h-full items-center justify-center text-[10px] text-slate-300">
                           Pause
                         </p>
@@ -224,6 +380,7 @@ export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
             );
           })}
         </div>
+      </div>
       </div>
     </div>
   );

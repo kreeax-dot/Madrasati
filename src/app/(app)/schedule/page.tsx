@@ -17,14 +17,27 @@ export default async function SchedulePage({
   const { profile } = await requireRole(["director", "parent", "student"]);
   const supabase = createClient();
 
-  const [{ data: classes }, { data: schedules }] = await Promise.all([
-    supabase.from("classes").select("id, name").order("name"),
-    supabase
-      .from("schedules")
-      .select("id, class_id, day_of_week, start_time, end_time, subject, teacher, room")
-      .order("day_of_week")
-      .order("start_time"),
-  ]);
+  // Une seule vague : les trois lectures partent ensemble.
+  const [{ data: classes }, { data: schedules }, { data: examsRaw }] =
+    await Promise.all([
+      supabase.from("classes").select("id, name").order("name"),
+      supabase
+        .from("schedules")
+        .select("id, class_id, day_of_week, start_time, end_time, subject, teacher, room")
+        .order("day_of_week")
+        .order("start_time"),
+      // Les examens sont ce qui distingue une semaine d'une autre dans une
+      // grille qui, elle, se répète.
+      supabase.from("exams").select("id, class_id, subject, exam_date"),
+    ]);
+
+  const allExams = (examsRaw as any[]) ?? [];
+
+  // Date de référence côté serveur : un composant client est aussi rendu
+  // côté serveur, et deux « aujourd'hui » différents cassent l'hydratation.
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const todayIso = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 
   if (profile.role === "director") {
     return (
@@ -39,6 +52,8 @@ export default async function SchedulePage({
         <ScheduleEditor
           classes={(classes as any[]) ?? []}
           schedules={(schedules as any[]) ?? []}
+          exams={allExams}
+          todayIso={todayIso}
         />
       </div>
     );
@@ -105,7 +120,13 @@ export default async function SchedulePage({
           basePath="/schedule"
         />
       )}
-      <ScheduleViewer schedules={visible} />
+      <ScheduleViewer
+        schedules={visible}
+        todayIso={todayIso}
+        exams={allExams.filter((e) =>
+          visible.some((s: any) => s.class_id === e.class_id),
+        )}
+      />
     </div>
   );
 }
