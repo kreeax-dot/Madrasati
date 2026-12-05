@@ -14,6 +14,9 @@ for small private schools and daycares in Algeria. Multi-tenant via
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
 - Current version: **v22** (see `src/lib/version.ts` for the changelog).
+- Ce qui est **volontairement** reporté (refonte D.A., formes, nav desktop,
+  exports, WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans
+  demande explicite.
 
 ## Important commands
 
