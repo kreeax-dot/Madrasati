@@ -240,6 +240,23 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   menus, annonces) pour ne jamais présenter le produit sur des écrans vides.
   N'agit que sur l'école nommée « École El Amel — Démo ».
 
+## Performance
+
+Les fonctions Next.js s'exécutaient par défaut à **Washington (iad1)** alors
+que Supabase est en **Europe**. Chaque requête traversait donc l'Atlantique
+deux fois — environ 90 ms aller-retour — et une page en enchaîne cinq à sept
+vagues : middleware (`auth.getUser`), profil, école, notifications, données
+de la page. Soit un demi-seconde de latence pure avant tout calcul.
+
+`vercel.json` fixe la région sur **`cdg1` (Paris)** : le plan Hobby n'en
+autorise qu'une, et Paris est à la fois près de Supabase et le point européen
+le plus proche de l'Algérie.
+
+Règle qui en découle : à chaque fois qu'on ajoute une requête dans une page,
+se demander si elle peut partir en `Promise.all` avec les autres. Ce n'est
+pas le nombre de requêtes qui coûte, c'est le nombre de VAGUES successives.
+`fetchNotifications` en est le bon exemple : huit requêtes, deux vagues.
+
 ## Known operator tasks (things the user must do manually)
 
 1. Apply every new migration in Supabase SQL Editor after a release that
