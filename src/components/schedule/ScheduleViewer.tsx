@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
-import { MapPin, User } from "lucide-react";
+import { User } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { SCHOOL_WEEK } from "@/lib/week";
@@ -59,6 +59,21 @@ type Slot = {
 
 /** Heure de début d'un créneau, en nombre : « 09:15:00 » → 9. */
 const hourOf = (t: string) => Number(t.slice(0, 2));
+
+/**
+ * Le créneau remplit-il exactement sa ligne ?
+ *
+ * Vrai pour 08:00→09:00, faux pour 09:15→10:15 ou 10:30→11:30. Dans le
+ * premier cas la colonne de gauche dit déjà tout ; dans les autres, taire
+ * l'horaire ferait lire « 9 h – 10 h » un cours qui commence à 9 h 15.
+ */
+function fillsItsRow(s: Slot): boolean {
+  return (
+    s.start_time.slice(3, 5) === "00" &&
+    s.end_time.slice(3, 5) === "00" &&
+    hourOf(s.end_time) === hourOf(s.start_time) + 1
+  );
+}
 
 /** Journée par défaut quand l'école n'a encore aucun cours. */
 const DEFAULT_FIRST = 8;
@@ -182,19 +197,21 @@ export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
                             <p className="truncate text-[11px] font-bold leading-tight">
                               {s.subject}
                             </p>
-                            <p className="text-[9px] tabular-nums opacity-60">
-                              {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
-                            </p>
+                            {/* L'horaire n'apparaît que s'il ne coïncide pas
+                                avec la ligne : le répéter à l'identique dans
+                                chaque case encombrerait une grille qui le dit
+                                déjà à gauche. Un cours de 9 h 15 à 10 h 15 ou
+                                de 10 h 30 à 11 h 30, lui, doit l'afficher —
+                                sans quoi on le lirait comme une heure pleine. */}
+                            {!fillsItsRow(s) && (
+                              <p className="text-[9px] tabular-nums opacity-60">
+                                {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                              </p>
+                            )}
                             {s.teacher && (
                               <p className="mt-0.5 flex items-center gap-0.5 truncate text-[9px] opacity-70">
                                 <User className="h-2 w-2 shrink-0" />
                                 {s.teacher}
-                              </p>
-                            )}
-                            {s.room && (
-                              <p className="flex items-center gap-0.5 truncate text-[9px] opacity-70">
-                                <MapPin className="h-2 w-2 shrink-0" />
-                                {s.room}
                               </p>
                             )}
                           </div>

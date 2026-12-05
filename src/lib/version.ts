@@ -2,6 +2,15 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v35 — Case d'emploi du temps allégée : plus d'horaire ni de salle par
+//         défaut. L'heure est déjà dans la colonne de gauche, et la salle
+//         ne bouge quasiment pas dans une école privée — deux lignes de
+//         bruit dans une case de 70 px. L'horaire réapparaît quand le cours
+//         NE REMPLIT PAS sa ligne (1 h 15, 1 h 30, départ à 9 h 15), sans
+//         quoi on le lirait comme une heure pleine. La salle reste dans la
+//         liste de gestion du directeur : l'information n'est pas perdue,
+//         elle n'est plus répétée.
+//
 //   v34 — EMPLOI DU TEMPS EN GRILLE HORAIRE : les heures passent en colonne
 //         de gauche, une ligne par heure, et chaque cours occupe la case de
 //         son créneau. Auparavant une colonne par jour, cours empilés : on
@@ -278,7 +287,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v34";
+export const APP_VERSION = "v35";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

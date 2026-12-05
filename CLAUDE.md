@@ -200,6 +200,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   déduite des créneaux existants, jamais d'un réglage — un réglage finirait
   par diverger des données. La « Pause » se détecte par chevauchement, pas
   par heure de début : un cours 10h30–11h30 occupe encore la ligne de 11 h.
+  La case n'affiche que la matière et l'enseignant ; l'horaire n'apparaît
+  que si le cours ne remplit pas exactement sa ligne (`fillsItsRow`), et la
+  salle pas du tout — elle reste dans la liste de gestion du directeur.
 - **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
   `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.
   La cantine ancrait sa clé `week_start` sur le LUNDI : le menu du dimanche

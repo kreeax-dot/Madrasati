@@ -109,12 +109,21 @@ const SUBJECTS = {
 };
 const SUBJECTS_SENIOR = ["Anglais","Informatique"];
 
+/**
+ * Heures pleines, comme dans la plupart des primaires privées.
+ *
+ * La grille affiche l'horaire d'un cours UNIQUEMENT quand il ne coïncide
+ * pas avec sa ligne. Des créneaux décalés de quinze minutes feraient donc
+ * apparaître l'heure dans chaque case, ce qui alourdit la lecture sans rien
+ * apprendre. Une école qui travaille en séances de 1 h 15 verra ses horaires
+ * s'afficher d'eux-mêmes.
+ */
 const SLOTS = [
   ["08:00", "09:00"],
-  ["09:15", "10:15"],
-  ["10:30", "11:30"],
+  ["09:00", "10:00"],
+  ["10:00", "11:00"],
   ["13:00", "14:00"],
-  ["14:15", "15:15"],
+  ["14:00", "15:00"],
 ];
 
 const pick = (arr, i) => arr[Math.abs(i) % arr.length];
