@@ -2,6 +2,14 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v37 — Flèches de semaine retirées. Les écoles confirment que l'emploi
+//         du temps est le même toute l'année : proposer de naviguer laissait
+//         croire à une variation qui n'existe pas. La grille affiche la
+//         semaine en cours, avec ses dates et ses examens. Le mécanisme
+//         reste derrière `allowWeekNav`, faux par défaut — un booléen à
+//         passer le jour où une école le demandera, pas une fonctionnalité
+//         à réécrire.
+//
 //   v36 — NAVIGATION PAR SEMAINE dans l'emploi du temps, pour tous les
 //         rôles. Un emploi du temps n'a pas de date : il se répète, et c'est
 //         ce qu'une école veut — on ne ressaisit pas la grille chaque lundi.
@@ -299,7 +307,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v36";
+export const APP_VERSION = "v37";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

@@ -22,14 +22,18 @@ import { SCHOOL_WEEK } from "@/lib/week";
  * configurer — et un réglage séparé finirait de toute façon par diverger de
  * l'emploi du temps réel.
  *
- * NAVIGATION PAR SEMAINE
+ * UNE SEULE SEMAINE, LA MÊME TOUTE L'ANNÉE
  *
- * Un emploi du temps n'a pas de date : il se répète à l'identique chaque
- * semaine, et c'est ce qu'une école veut — on ne ressaisit pas la grille
- * tous les lundis. Les flèches ne changent donc pas les cours, elles
- * changent les DATES affichées et ce qui, lui, varie d'une semaine à
- * l'autre : les examens. « Qu'est-ce que j'ai la semaine prochaine »
- * trouve ainsi sa réponse, sans dupliquer la grille en base.
+ * Confirmé par les écoles : l'emploi du temps ne varie pas d'une semaine à
+ * l'autre. La grille affiche donc la semaine en cours, avec ses dates et
+ * ses examens, et rien d'autre.
+ *
+ * Les flèches de navigation existaient un temps. Elles ne changeaient que
+ * les dates et les examens — jamais les cours, puisqu'ils se répètent — et
+ * laissaient donc croire à une variation qui n'existe pas. Le mécanisme
+ * reste en place derrière `allowWeekNav` : si une école demande un jour à
+ * consulter les semaines à venir, c'est un booléen à passer, pas une
+ * fonctionnalité à réécrire.
  */
 
 const WEEK_DAYS = SCHOOL_WEEK;
@@ -104,6 +108,7 @@ export function ScheduleViewer({
   todayIso,
   exams = [],
   onPickSlot,
+  allowWeekNav = false,
 }: {
   schedules: Slot[];
   /** Date du jour calculée côté serveur — l'hydratation doit concorder. */
@@ -112,6 +117,12 @@ export function ScheduleViewer({
   exams?: WeekExam[];
   /** Directeur : cliquer une case vide pour y poser un cours. */
   onPickSlot?: (day: number, startHour: number) => void;
+  /**
+   * Affiche les flèches de semaine. Faux par défaut : l'emploi du temps est
+   * le même toute l'année, et proposer de naviguer laisserait croire le
+   * contraire. Le calcul reste là pour le jour où une école en aura besoin.
+   */
+  allowWeekNav?: boolean;
 }) {
   const { t } = useTranslation();
   const [weekOffset, setWeekOffset] = useState(0);
@@ -213,40 +224,46 @@ export function ScheduleViewer({
 
   return (
     <div className="space-y-3">
-      {/* Les flèches déplacent la semaine affichée. La grille des cours ne
-          change pas — elle se répète — mais les dates et les examens, si. */}
-      <div className="flex items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => setWeekOffset((v) => v - 1)}
-          className="btn-ghost px-3 py-2"
-          aria-label="Semaine précédente"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </button>
-        <div className="min-w-0 text-center">
-          <p className="truncate text-sm font-semibold text-slate-900">
-            {weekLabel}
-          </p>
-          <p className="text-[11px] text-slate-400">
-            {weekOffset === 0
-              ? "Cette semaine"
-              : weekOffset === 1
-                ? "Semaine prochaine"
-                : weekOffset === -1
-                  ? "Semaine dernière"
-                  : `${weekOffset > 0 ? "+" : ""}${weekOffset} semaines`}
-          </p>
+      {allowWeekNav ? (
+        <div className="flex items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => setWeekOffset((v) => v - 1)}
+            className="btn-ghost px-3 py-2"
+            aria-label="Semaine précédente"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <div className="min-w-0 text-center">
+            <p className="truncate text-sm font-semibold text-slate-900">
+              {weekLabel}
+            </p>
+            <p className="text-[11px] text-slate-400">
+              {weekOffset === 0
+                ? "Cette semaine"
+                : weekOffset === 1
+                  ? "Semaine prochaine"
+                  : weekOffset === -1
+                    ? "Semaine dernière"
+                    : `${weekOffset > 0 ? "+" : ""}${weekOffset} semaines`}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setWeekOffset((v) => v + 1)}
+            className="btn-ghost px-3 py-2"
+            aria-label="Semaine suivante"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
-        <button
-          type="button"
-          onClick={() => setWeekOffset((v) => v + 1)}
-          className="btn-ghost px-3 py-2"
-          aria-label="Semaine suivante"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </button>
-      </div>
+      ) : (
+        // Sans navigation, on situe quand même la semaine : les dates et les
+        // examens affichés sont ceux-là, autant le dire.
+        <p className="text-center text-[11px] text-slate-400">
+          Semaine du {weekLabel}
+        </p>
+      )}
 
       <div className="-mx-5 overflow-x-auto px-5 pb-2">
       <div className="min-w-[680px] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-soft">

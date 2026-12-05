@@ -203,10 +203,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   La case n'affiche que la matière et l'enseignant ; l'horaire n'apparaît
   que si le cours ne remplit pas exactement sa ligne (`fillsItsRow`), et la
   salle pas du tout — elle reste dans la liste de gestion du directeur.
-  Navigation par semaine : `schedules` n'a PAS de date, la grille se répète.
-  Les flèches changent les dates affichées et les examens de la semaine, pas
-  les cours. Ne pas « corriger » cela en ajoutant un `week_start` aux
-  schedules : une école ne ressaisit pas sa grille chaque lundi.
+UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
+  que la grille est la même toute l'année. Ne pas « corriger » cela en
+  ajoutant un `week_start` aux schedules : une école ne ressaisit pas sa
+  grille chaque lundi. Les flèches de navigation existent derrière
+  `allowWeekNav` (faux par défaut) : elles ne changeraient que les dates et
+  les examens, jamais les cours.
   Le directeur pose un cours en cliquant la case vide (`onPickSlot`).
 - **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
   `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.
