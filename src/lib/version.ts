@@ -2,6 +2,20 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v34 — EMPLOI DU TEMPS EN GRILLE HORAIRE : les heures passent en colonne
+//         de gauche, une ligne par heure, et chaque cours occupe la case de
+//         son créneau. Auparavant une colonne par jour, cours empilés : on
+//         voyait la journée mais pas l'heure, deux colonnes voisines
+//         n'étant pas alignées. Le directeur voit la même grille au-dessus
+//         de sa liste de gestion, donc un cours ajouté tombe sous ses yeux.
+//         L'amplitude vient des DONNÉES (première heure de cours → dernière
+//         heure de fin), pas d'un réglage : une école qui commence à 7 h 30
+//         obtient sa grille sans rien configurer, et aucun réglage ne peut
+//         diverger de l'emploi du temps réel.
+//         La pause se détecte par CHEVAUCHEMENT et non par heure de début :
+//         un cours de 10 h 30 à 11 h 30 occupe encore la ligne de 11 h, qui
+//         ne doit donc pas s'afficher « Pause ».
+//
 //   v33 — Correctif du menu profil. En passant le panneau par un portail
 //         (v32), il a cessé d'être un descendant du conteneur testé par la
 //         fermeture au clic extérieur : chaque clic DANS le panneau était
@@ -264,7 +278,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v33";
+export const APP_VERSION = "v34";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

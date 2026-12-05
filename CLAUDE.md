@@ -194,7 +194,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   conteneur du bouton. Toute fermeture au clic extérieur doit tester LE
   PANNEAU AUSSI, sinon chaque clic à l'intérieur ferme le menu sur le
   `mousedown` et le `click` n'atteint jamais sa cible.
-- **Schedule** → Sun-Thu colored columns (no Fri/Sat per spec)
+- **Emploi du temps** → `ScheduleViewer` est une GRILLE : heures en colonne
+  de gauche, une ligne par heure, cinq colonnes jour (dim→jeu). Le directeur
+  la voit aussi, au-dessus de sa liste de gestion. L'amplitude horaire est
+  déduite des créneaux existants, jamais d'un réglage — un réglage finirait
+  par diverger des données. La « Pause » se détecte par chevauchement, pas
+  par heure de début : un cours 10h30–11h30 occupe encore la ligne de 11 h.
 - **Semaine scolaire** → `src/lib/week.ts` : `SCHOOL_WEEK` (dim→jeu),
   `schoolWeekStart()` et `weekKeyOf()`. Toute vue hebdomadaire passe par là.
   La cantine ancrait sa clé `week_start` sur le LUNDI : le menu du dimanche

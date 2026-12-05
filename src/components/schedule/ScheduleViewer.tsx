@@ -1,20 +1,28 @@
 "use client";
 
 import { useMemo } from "react";
-import { Clock, MapPin, User } from "lucide-react";
+import { MapPin, User } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { SCHOOL_WEEK } from "@/lib/week";
 
 /**
- * Week-view schedule layout — 4 columns (Sun-Wed) without Friday or Saturday.
- * Each column has its own brand color (matching the design reference) and
- * lists the slots for that day vertically. Pure UI; no logic change to the
- * schedule data model.
+ * Emploi du temps en grille horaire.
+ *
+ * Auparavant : une colonne par jour, les cours empilés dedans. On voyait
+ * bien la journée, mais pas l'heure — deux colonnes voisines n'étaient pas
+ * alignées, donc impossible de lire « que fait-on mardi à 10 h » sans
+ * compter les cases.
+ *
+ * Désormais les heures forment la colonne de gauche et chaque cours occupe
+ * la case de son créneau. Une ligne = une heure, lisible en travers.
+ *
+ * LES HEURES VIENNENT DES DONNÉES, pas d'un réglage. Une école qui commence
+ * à 7 h 30 obtient une grille qui commence à 7 h, sans que personne ait à la
+ * configurer — et un réglage séparé finirait de toute façon par diverger de
+ * l'emploi du temps réel.
  */
 
-// 4-day week: Sunday(0), Monday(1), Tuesday(2), Wednesday(3), Thursday(4)
-// (Sat=6 and Fri=5 are dropped per spec.)
 const WEEK_DAYS = SCHOOL_WEEK;
 const DAY_KEYS: Record<number, DictionaryKey> = {
   0: "day.0",
@@ -26,15 +34,16 @@ const DAY_KEYS: Record<number, DictionaryKey> = {
   6: "day.6",
 };
 
-// Per-column accent (background gradient).
+// Un accent par jour, conservé de la version précédente : c'est le repère
+// visuel auquel l'écran des examens s'aligne déjà.
 const DAY_COLORS: Record<number, { bg: string; chip: string; ring: string }> = {
-  0: { bg: "bg-orange-400", chip: "bg-white text-orange-700", ring: "ring-orange-200" },
-  1: { bg: "bg-pink-400", chip: "bg-white text-pink-700", ring: "ring-pink-200" },
-  2: { bg: "bg-amber-400", chip: "bg-white text-amber-800", ring: "ring-amber-200" },
-  3: { bg: "bg-emerald-400", chip: "bg-white text-emerald-700", ring: "ring-emerald-200" },
-  4: { bg: "bg-sky-400", chip: "bg-white text-sky-700", ring: "ring-sky-200" },
-  5: { bg: "bg-slate-300", chip: "bg-white text-slate-700", ring: "ring-slate-200" },
-  6: { bg: "bg-slate-300", chip: "bg-white text-slate-700", ring: "ring-slate-200" },
+  0: { bg: "bg-orange-400", chip: "bg-orange-50 text-orange-900", ring: "ring-orange-200" },
+  1: { bg: "bg-pink-400", chip: "bg-pink-50 text-pink-900", ring: "ring-pink-200" },
+  2: { bg: "bg-amber-400", chip: "bg-amber-50 text-amber-900", ring: "ring-amber-200" },
+  3: { bg: "bg-emerald-400", chip: "bg-emerald-50 text-emerald-900", ring: "ring-emerald-200" },
+  4: { bg: "bg-sky-400", chip: "bg-sky-50 text-sky-900", ring: "ring-sky-200" },
+  5: { bg: "bg-slate-300", chip: "bg-slate-50 text-slate-900", ring: "ring-slate-200" },
+  6: { bg: "bg-slate-300", chip: "bg-slate-50 text-slate-900", ring: "ring-slate-200" },
 };
 
 type Slot = {
@@ -48,72 +57,152 @@ type Slot = {
   room: string | null;
 };
 
+/** Heure de début d'un créneau, en nombre : « 09:15:00 » → 9. */
+const hourOf = (t: string) => Number(t.slice(0, 2));
+
+/** Journée par défaut quand l'école n'a encore aucun cours. */
+const DEFAULT_FIRST = 8;
+const DEFAULT_LAST = 16; // dernière ligne : 16 h → 17 h
+
 export function ScheduleViewer({ schedules }: { schedules: Slot[] }) {
   const { t } = useTranslation();
 
-  // Group by day so we can render a column per day.
-  const byDay = useMemo(() => {
-    const map = new Map<number, Slot[]>();
-    WEEK_DAYS.forEach((d) => map.set(d, []));
-    schedules
-      .filter((s) => WEEK_DAYS.includes(s.day_of_week as any))
-      .forEach((s) => {
-        const arr = map.get(s.day_of_week) ?? [];
-        arr.push(s);
-        map.set(s.day_of_week, arr);
-      });
-    map.forEach((arr) =>
-      arr.sort((a, b) => a.start_time.localeCompare(b.start_time)),
+  const { hours, cells, emptyHours } = useMemo(() => {
+    const visible = schedules.filter((s) =>
+      WEEK_DAYS.includes(s.day_of_week as any),
     );
-    return map;
+
+    // Amplitude de la journée, déduite des cours réels.
+    let first = DEFAULT_FIRST;
+    let last = DEFAULT_LAST;
+    if (visible.length > 0) {
+      const starts = visible.map((s) => hourOf(s.start_time));
+      const ends = visible.map((s) => {
+        const h = hourOf(s.end_time);
+        const m = Number(s.end_time.slice(3, 5));
+        // Un cours qui finit à 11:30 occupe encore la ligne de 11 h.
+        return m > 0 ? h : h - 1;
+      });
+      first = Math.min(...starts);
+      last = Math.max(...ends);
+    }
+    if (last < first) last = first;
+
+    const hours: number[] = [];
+    for (let h = first; h <= last; h++) hours.push(h);
+
+    // Une case par (heure, jour).
+    const cells = new Map<string, Slot[]>();
+    for (const s of visible) {
+      const key = `${hourOf(s.start_time)}:${s.day_of_week}`;
+      const arr = cells.get(key) ?? [];
+      arr.push(s);
+      cells.set(key, arr);
+    }
+    for (const arr of Array.from(cells.values())) {
+      arr.sort((a, b) => a.start_time.localeCompare(b.start_time));
+    }
+
+    /**
+     * Heures réellement libres — la pause déjeuner se détecte toute seule.
+     *
+     * Le test porte sur le CHEVAUCHEMENT, pas sur l'heure de début. Un cours
+     * de 10 h 30 à 11 h 30 s'affiche dans la ligne de 10 h, mais il occupe
+     * encore celle de 11 h : la marquer « Pause » dirait le contraire de la
+     * réalité. Cette ligne reste donc vide, sans étiquette — elle se lit
+     * comme la suite du cours au-dessus.
+     */
+    const covered = new Set<number>();
+    for (const s of visible) {
+      const start = hourOf(s.start_time);
+      const endH = hourOf(s.end_time);
+      const endM = Number(s.end_time.slice(3, 5));
+      const lastRow = endM > 0 ? endH : endH - 1;
+      for (let h = start; h <= lastRow; h++) covered.add(h);
+    }
+    const emptyHours = new Set(hours.filter((h) => !covered.has(h)));
+
+    return { hours, cells, emptyHours };
   }, [schedules]);
 
   return (
-    <div className="space-y-4">
-      {/* Week grid: 5 columns wide (one per day), horizontally scrollable
-          on narrow screens, snug on wider phones. */}
-      <div className="-mx-5 overflow-x-auto px-5 pb-2">
-        <div className="grid min-w-[640px] grid-cols-5 gap-2">
-          {WEEK_DAYS.map((d) => {
-            const color = DAY_COLORS[d];
-            const slots = byDay.get(d) ?? [];
+    <div className="-mx-5 overflow-x-auto px-5 pb-2">
+      <div className="min-w-[680px] overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-soft">
+        {/* En-tête : colonne des heures, puis un jour par colonne. */}
+        <div className="grid grid-cols-[4.5rem_repeat(5,1fr)]">
+          <div className="bg-slate-50" />
+          {WEEK_DAYS.map((d) => (
+            <div
+              key={d}
+              className={`${DAY_COLORS[d].bg} px-2 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-white`}
+            >
+              {t(DAY_KEYS[d])}
+            </div>
+          ))}
+        </div>
+
+        <div className="divide-y divide-slate-100">
+          {hours.map((h) => {
+            const isPause = emptyHours.has(h);
             return (
-              <div key={d} className="rounded-2xl bg-white shadow-soft border border-slate-100 overflow-hidden">
+              <div
+                key={h}
+                className="grid grid-cols-[4.5rem_repeat(5,1fr)] divide-x divide-slate-100"
+              >
                 <div
-                  className={`${color.bg} px-3 py-2 text-center text-[11px] font-bold uppercase tracking-wider text-white`}
+                  className={`flex items-center justify-center px-1 py-2 text-center text-[11px] font-semibold tabular-nums ${
+                    isPause ? "bg-slate-100 text-slate-400" : "bg-slate-50 text-slate-600"
+                  }`}
                 >
-                  {t(DAY_KEYS[d])}
+                  {String(h).padStart(2, "0")}h
+                  <span className="text-slate-300">–</span>
+                  {String(h + 1).padStart(2, "0")}h
                 </div>
-                <div className="p-2 space-y-1.5 min-h-[200px]">
-                  {slots.length === 0 ? (
-                    <p className="py-6 text-center text-[10px] text-slate-300">—</p>
-                  ) : (
-                    slots.map((s) => (
-                      <div
-                        key={s.id}
-                        className={`rounded-xl ${color.chip} px-2 py-2 text-xs shadow-soft ring-1 ${color.ring}`}
-                      >
-                        <p className="font-bold leading-tight">{s.subject}</p>
-                        <p className="mt-1 inline-flex items-center gap-1 text-[10px] opacity-80">
-                          <Clock className="h-2.5 w-2.5" />
-                          {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+
+                {WEEK_DAYS.map((d) => {
+                  const slots = cells.get(`${h}:${d}`) ?? [];
+                  const color = DAY_COLORS[d];
+                  return (
+                    <div
+                      key={d}
+                      className={`min-h-[3.25rem] p-1 ${
+                        isPause ? "bg-slate-50/60" : ""
+                      }`}
+                    >
+                      {isPause && slots.length === 0 ? (
+                        <p className="flex h-full items-center justify-center text-[10px] text-slate-300">
+                          Pause
                         </p>
-                        {s.teacher && (
-                          <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] opacity-70">
-                            <User className="h-2.5 w-2.5" />
-                            {s.teacher}
-                          </p>
-                        )}
-                        {s.room && (
-                          <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] opacity-70">
-                            <MapPin className="h-2.5 w-2.5" />
-                            {s.room}
-                          </p>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </div>
+                      ) : (
+                        slots.map((s) => (
+                          <div
+                            key={s.id}
+                            className={`rounded-lg ${color.chip} px-1.5 py-1 ring-1 ${color.ring}`}
+                          >
+                            <p className="truncate text-[11px] font-bold leading-tight">
+                              {s.subject}
+                            </p>
+                            <p className="text-[9px] tabular-nums opacity-60">
+                              {s.start_time.slice(0, 5)}–{s.end_time.slice(0, 5)}
+                            </p>
+                            {s.teacher && (
+                              <p className="mt-0.5 flex items-center gap-0.5 truncate text-[9px] opacity-70">
+                                <User className="h-2 w-2 shrink-0" />
+                                {s.teacher}
+                              </p>
+                            )}
+                            {s.room && (
+                              <p className="flex items-center gap-0.5 truncate text-[9px] opacity-70">
+                                <MapPin className="h-2 w-2 shrink-0" />
+                                {s.room}
+                              </p>
+                            )}
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             );
           })}

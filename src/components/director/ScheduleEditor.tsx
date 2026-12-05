@@ -5,6 +5,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { createSchedule, deleteSchedule } from "@/app/actions/director";
 import { useRouter } from "next/navigation";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
+import { ScheduleViewer } from "@/components/schedule/ScheduleViewer";
 
 // School week is Sun-Thu — Friday/Saturday were dropped per spec.
 const DAYS = ["Dimanche", "Lundi", "Mardi", "Mercredi", "Jeudi"] as const;
@@ -163,6 +164,15 @@ export function ScheduleEditor({
           {t("schedule.emptyClass")}
         </div>
       ) : (
+        <>
+          {/* La grille d'abord : le directeur doit voir le cours qu'il vient
+              d'ajouter tomber dans sa case, pas le chercher dans une liste.
+              La liste reste en dessous, parce qu'elle seule permet de
+              supprimer — on ne met pas de corbeille dans une case de
+              planning qu'on tape au pouce. */}
+          <ScheduleViewer schedules={filtered} />
+
+          <h2 className="section-title pt-1">Gérer les créneaux</h2>
         <ul className="card divide-y divide-slate-100">
           {filtered
             .sort(
@@ -197,6 +207,7 @@ export function ScheduleEditor({
               </li>
             ))}
         </ul>
+        </>
       )}
     </div>
   );
