@@ -1,29 +1,61 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { createAbsence } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
+type Cls = { id: string; name: string };
+type Student = { id: string; full_name: string; class_id: string | null };
+
+/**
+ * Saisie d'une absence isolée — l'appel de classe reste le geste quotidien,
+ * celui-ci sert à corriger ou à rattraper un cas particulier.
+ *
+ * La classe se choisit AVANT l'élève : une école de deux cents élèves rendait
+ * la liste déroulante unique impossible à parcourir sur téléphone. Le filtre
+ * est facultatif ; « toutes les classes » reste disponible, et dans ce mode
+ * la classe s'affiche à côté du nom pour départager deux homonymes.
+ */
 export function AbsenceCreator({
   students,
+  classes = [],
 }: {
-  students: { id: string; full_name: string }[];
+  students: Student[];
+  classes?: Cls[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [classId, setClassId] = useState("");
+  const [studentId, setStudentId] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  const classNameById = useMemo(
+    () => new Map(classes.map((c) => [c.id, c.name])),
+    [classes],
+  );
+
+  const roster = useMemo(
+    () =>
+      students
+        .filter((s) => !classId || s.class_id === classId)
+        .sort((a, b) => a.full_name.localeCompare(b.full_name)),
+    [students, classId],
+  );
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError(null);
-    const fd = new FormData(e.currentTarget);
+    const form = e.currentTarget;
+    const fd = new FormData(form);
     startTransition(async () => {
       try {
         const res = await createAbsence(fd);
         if (!res.ok) return setError(res.error);
-        (e.target as HTMLFormElement).reset();
+        form.reset();
+        setClassId("");
+        setStudentId("");
         setOpen(false);
       } catch (err: any) {
         setError(err?.message ?? "Erreur");
@@ -39,14 +71,51 @@ export function AbsenceCreator({
       </button>
       {open && (
         <form onSubmit={onSubmit} className="card space-y-3 p-4">
+          {classes.length > 0 && (
+            <div>
+              <label className="label">{t("student.class")}</label>
+              <select
+                value={classId}
+                onChange={(e) => {
+                  setClassId(e.target.value);
+                  // L'élève sélectionné peut ne plus être dans la liste.
+                  setStudentId("");
+                }}
+                className="input"
+              >
+                <option value="">{t("absence.allClasses")}</option>
+                {classes.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
           <div>
             <label className="label">{t("role.student")}</label>
-            <select name="student_id" required className="input">
+            <select
+              name="student_id"
+              required
+              value={studentId}
+              onChange={(e) => setStudentId(e.target.value)}
+              className="input"
+            >
               <option value="">{t("common.select")}</option>
-              {students.map((s) => (
-                <option key={s.id} value={s.id}>{s.full_name}</option>
+              {roster.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.full_name}
+                  {!classId && s.class_id && classNameById.has(s.class_id)
+                    ? ` · ${classNameById.get(s.class_id)}`
+                    : ""}
+                </option>
               ))}
             </select>
+            {roster.length === 0 && (
+              <p className="mt-1.5 text-xs text-slate-500">
+                {t("absence.noStudentInClass")}
+              </p>
+            )}
           </div>
           <div>
             <label className="label">{t("common.date")}</label>
@@ -65,9 +134,13 @@ export function AbsenceCreator({
               {error}
             </div>
           )}
-          <button type="submit" disabled={pending} className="btn-primary w-full">
+          <button
+            type="submit"
+            disabled={pending || roster.length === 0}
+            className="btn-primary w-full"
+          >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Enregistrer
+            {t("common.save")}
           </button>
         </form>
       )}

@@ -97,7 +97,10 @@ export default async function AbsencesPage({
             students={(students as any[]) ?? []}
             todayIso={todayIso}
           />
-          <AbsenceCreator students={(students as any[]) ?? []} />
+          <AbsenceCreator
+            students={(students as any[]) ?? []}
+            classes={(classes as any[]) ?? []}
+          />
         </>
       )}
 

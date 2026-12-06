@@ -2,6 +2,16 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v38 — Saisie d'une absence : la CLASSE se choisit avant l'élève. La
+//         liste déroulante contenait tous les élèves de l'école ; passé
+//         cinquante noms elle était impossible à parcourir sur téléphone,
+//         et le directeur cherchait un élève en faisant défiler une école
+//         entière. Le filtre reste facultatif — « toutes les classes »
+//         demeure, et dans ce mode la classe s'affiche à côté du nom pour
+//         départager deux homonymes. Changer de classe remet la sélection
+//         à zéro : garder un élève qui a quitté la liste visible était le
+//         moyen sûr de pointer le mauvais nom.
+//
 //   v37 — Flèches de semaine retirées. Les écoles confirment que l'emploi
 //         du temps est le même toute l'année : proposer de naviguer laissait
 //         croire à une variation qui n'existe pas. La grille affiche la
@@ -307,7 +317,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v37";
+export const APP_VERSION = "v38";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";
