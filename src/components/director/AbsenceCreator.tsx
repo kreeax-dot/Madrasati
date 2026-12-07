@@ -1,9 +1,10 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Loader2, Plus } from "lucide-react";
 import { createAbsence } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
+import { StudentPicker } from "@/components/director/StudentPicker";
 
 type Cls = { id: string; name: string };
 type Student = { id: string; full_name: string; class_id: string | null };
@@ -12,10 +13,8 @@ type Student = { id: string; full_name: string; class_id: string | null };
  * Saisie d'une absence isolée — l'appel de classe reste le geste quotidien,
  * celui-ci sert à corriger ou à rattraper un cas particulier.
  *
- * La classe se choisit AVANT l'élève : une école de deux cents élèves rendait
- * la liste déroulante unique impossible à parcourir sur téléphone. Le filtre
- * est facultatif ; « toutes les classes » reste disponible, et dans ce mode
- * la classe s'affiche à côté du nom pour départager deux homonymes.
+ * Le choix de l'élève passe par `StudentPicker` : recherche par nom OU filtre
+ * par classe. Une liste déroulante de toute l'école était impraticable.
  */
 export function AbsenceCreator({
   students,
@@ -26,23 +25,9 @@ export function AbsenceCreator({
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [classId, setClassId] = useState("");
   const [studentId, setStudentId] = useState("");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
-
-  const classNameById = useMemo(
-    () => new Map(classes.map((c) => [c.id, c.name])),
-    [classes],
-  );
-
-  const roster = useMemo(
-    () =>
-      students
-        .filter((s) => !classId || s.class_id === classId)
-        .sort((a, b) => a.full_name.localeCompare(b.full_name)),
-    [students, classId],
-  );
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -54,7 +39,6 @@ export function AbsenceCreator({
         const res = await createAbsence(fd);
         if (!res.ok) return setError(res.error);
         form.reset();
-        setClassId("");
         setStudentId("");
         setOpen(false);
       } catch (err: any) {
@@ -71,52 +55,12 @@ export function AbsenceCreator({
       </button>
       {open && (
         <form onSubmit={onSubmit} className="card space-y-3 p-4">
-          {classes.length > 0 && (
-            <div>
-              <label className="label">{t("student.class")}</label>
-              <select
-                value={classId}
-                onChange={(e) => {
-                  setClassId(e.target.value);
-                  // L'élève sélectionné peut ne plus être dans la liste.
-                  setStudentId("");
-                }}
-                className="input"
-              >
-                <option value="">{t("absence.allClasses")}</option>
-                {classes.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-          )}
-          <div>
-            <label className="label">{t("role.student")}</label>
-            <select
-              name="student_id"
-              required
-              value={studentId}
-              onChange={(e) => setStudentId(e.target.value)}
-              className="input"
-            >
-              <option value="">{t("common.select")}</option>
-              {roster.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.full_name}
-                  {!classId && s.class_id && classNameById.has(s.class_id)
-                    ? ` · ${classNameById.get(s.class_id)}`
-                    : ""}
-                </option>
-              ))}
-            </select>
-            {roster.length === 0 && (
-              <p className="mt-1.5 text-xs text-slate-500">
-                {t("absence.noStudentInClass")}
-              </p>
-            )}
-          </div>
+          <StudentPicker
+            students={students}
+            classes={classes}
+            value={studentId}
+            onChange={setStudentId}
+          />
           <div>
             <label className="label">{t("common.date")}</label>
             <input name="date" type="date" required className="input" />
@@ -134,10 +78,12 @@ export function AbsenceCreator({
               {error}
             </div>
           )}
+          {/* `required` ne s'applique pas au champ caché du sélecteur :
+              c'est ce bouton qui garde l'invariant « un élève est choisi ». */}
           <button
             type="submit"
-            disabled={pending || roster.length === 0}
-            className="btn-primary w-full"
+            disabled={pending || !studentId}
+            className="btn-primary w-full disabled:opacity-50"
           >
             {pending && <Loader2 className="h-4 w-4 animate-spin" />}
             {t("common.save")}

@@ -2,15 +2,18 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
-//   v38 — Saisie d'une absence : la CLASSE se choisit avant l'élève. La
-//         liste déroulante contenait tous les élèves de l'école ; passé
-//         cinquante noms elle était impossible à parcourir sur téléphone,
-//         et le directeur cherchait un élève en faisant défiler une école
-//         entière. Le filtre reste facultatif — « toutes les classes »
-//         demeure, et dans ce mode la classe s'affiche à côté du nom pour
-//         départager deux homonymes. Changer de classe remet la sélection
-//         à zéro : garder un élève qui a quitté la liste visible était le
-//         moyen sûr de pointer le mauvais nom.
+//   v38 — Trouver un élève pour saisir une absence. La liste déroulante
+//         contenait tous les élèves de l'école ; passé cinquante noms elle
+//         était impossible à parcourir sur téléphone, et le directeur
+//         cherchait un élève en faisant défiler une école entière.
+//         `StudentPicker` offre les DEUX chemins, parce qu'une école les
+//         emprunte tous les deux : on tape le nom quand on le connaît, on
+//         filtre par classe quand on ne le connaît pas. La recherche ignore
+//         les accents — un directeur qui tape vite n'en met pas. Huit
+//         propositions au maximum, puis on demande d'affiner : une liste
+//         de deux cents noms n'est pas un résultat de recherche.
+//         L'identifiant part dans un champ caché, donc `required` ne joue
+//         pas : c'est le bouton d'envoi qui garde l'invariant.
 //
 //   v37 — Flèches de semaine retirées. Les écoles confirment que l'emploi
 //         du temps est le même toute l'année : proposer de naviguer laissait
