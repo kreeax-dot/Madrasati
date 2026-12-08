@@ -47,7 +47,9 @@ export async function AppHeader() {
         ? st("role.student")
         : profile.role === "parent"
           ? st("role.parent")
-          : st("role.super_admin");
+          : profile.role === "teacher"
+            ? st("role.teacher")
+            : st("role.super_admin");
 
   // Version badge is a dev affordance — visible to director only.
   // Student / parent see just the school name.

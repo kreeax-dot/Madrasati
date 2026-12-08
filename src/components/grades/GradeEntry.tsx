@@ -26,6 +26,7 @@ export function GradeEntry({
   students,
   grades,
   subjects,
+  subjectsByClass,
   term,
   todayIso,
 }: {
@@ -33,6 +34,8 @@ export function GradeEntry({
   students: Student[];
   grades: Grade[];
   subjects: string[];
+  /** Enseignant : seules ces matières sont proposées, par classe. */
+  subjectsByClass?: Record<string, string[]>;
   term: number;
   todayIso: string;
 }) {
@@ -101,18 +104,30 @@ export function GradeEntry({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">Matière</label>
-              <input
-                name="subject"
-                required
-                list="subjects-list"
-                className="input"
-                placeholder="Mathématiques"
-              />
-              <datalist id="subjects-list">
-                {subjects.map((s) => (
-                  <option key={s} value={s} />
-                ))}
-              </datalist>
+              {subjectsByClass ? (
+                <select key={classId} name="subject" required className="input">
+                  {(subjectsByClass[classId] ?? []).map((x) => (
+                    <option key={x} value={x}>
+                      {x}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <>
+                  <input
+                    name="subject"
+                    required
+                    list="subjects-list"
+                    className="input"
+                    placeholder="Mathématiques"
+                  />
+                  <datalist id="subjects-list">
+                    {subjects.map((s) => (
+                      <option key={s} value={s} />
+                    ))}
+                  </datalist>
+                </>
+              )}
             </div>
             <div>
               <label className="label">Nature</label>

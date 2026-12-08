@@ -20,12 +20,16 @@ type Hw = {
 export function HomeworkEditor({
   classes,
   homework,
+  subjectsByClass,
 }: {
   classes: Cls[];
+  /** Enseignant : seules ces matières sont proposées, par classe. */
+  subjectsByClass?: Record<string, string[]>;
   homework: Hw[];
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [optimisticDeleted, setOptimisticDeleted] = useState<Set<string>>(new Set());
@@ -83,7 +87,13 @@ export function HomeworkEditor({
         <form onSubmit={onSubmit} className="card space-y-3 p-4">
           <div>
             <label className="label">{t("student.class")}</label>
-            <select name="class_id" required className="input">
+            <select
+              name="class_id"
+              required
+              className="input"
+              value={classId}
+              onChange={(e) => setClassId(e.target.value)}
+            >
               {classes.map((c) => (
                 <option key={c.id} value={c.id}>{c.name}</option>
               ))}
@@ -92,7 +102,15 @@ export function HomeworkEditor({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="label">{t("homework.fieldSubject")}</label>
-              <input name="subject" required className="input" placeholder="Math" />
+              {subjectsByClass ? (
+                <select key={classId} name="subject" required className="input">
+                  {(subjectsByClass[classId] ?? []).map((s) => (
+                    <option key={s} value={s}>{s}</option>
+                  ))}
+                </select>
+              ) : (
+                <input name="subject" required className="input" placeholder="Math" />
+              )}
             </div>
             <div>
               <label className="label">{t("homework.fieldDueDate")}</label>

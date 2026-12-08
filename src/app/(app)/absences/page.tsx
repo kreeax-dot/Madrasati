@@ -4,6 +4,9 @@ import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { getStaffScope } from "@/lib/teaching";
+import { NoClasses } from "@/components/teacher/NoClasses";
+import { NO_MATCH } from "@/lib/children";
 import { formatDate } from "@/lib/utils";
 import { AttendanceRoll } from "@/components/director/AttendanceRoll";
 import { AbsenceCreator } from "@/components/director/AbsenceCreator";
@@ -17,9 +20,27 @@ export default async function AbsencesPage({
 }: {
   searchParams?: { page?: string };
 }) {
-  const { profile } = await requireRole(["director", "parent", "student"]);
+  const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
   const supabase = createClient();
   const isDirector = profile.role === "director";
+  const teacher = profile.role === "teacher" ? await getStaffScope() : null;
+  const isStaff = isDirector || Boolean(teacher);
+  const myClassIds = teacher?.classIds.length ? teacher.classIds : [NO_MATCH];
+
+  // Les élèves sont lus d'abord : pour un enseignant, ce sont eux qui bornent
+  // la liste des absences. `class_id` sert à l'appel de classe.
+  let studentsQuery = supabase
+    .from("students")
+    .select("id, full_name, class_id")
+    .order("full_name");
+  let classesQuery = supabase.from("classes").select("id, name").order("name");
+  if (teacher) {
+    studentsQuery = studentsQuery.in("class_id", myClassIds);
+    classesQuery = classesQuery.in("id", myClassIds);
+  }
+  const [{ data: students }, { data: classes }] = isStaff
+    ? await Promise.all([studentsQuery, classesQuery])
+    : [{ data: [] as any[] }, { data: [] as any[] }];
 
   // Une école de 200 élèves accumule ~3000 absences par an. Les charger
   // toutes et les rendre d'un bloc rendait la page inutilisable sur mobile
@@ -31,25 +52,18 @@ export default async function AbsencesPage({
     .from("absences")
     .select(
       "id, date, reason, justified, student_id",
-      isDirector ? { count: "exact" } : {},
+      isStaff ? { count: "exact" } : {},
     )
     .order("date", { ascending: false });
   // Un parent ne voit que ses enfants : la liste est courte, on ne la coupe pas.
-  if (isDirector) absencesQuery = absencesQuery.range(from, from + PAGE_SIZE - 1);
+  if (isStaff) absencesQuery = absencesQuery.range(from, from + PAGE_SIZE - 1);
+  if (teacher) {
+    const ids = ((students as any[]) ?? []).map((s) => s.id as string);
+    absencesQuery = absencesQuery.in("student_id", ids.length ? ids : [NO_MATCH]);
+  }
 
   const { data: absencesRaw, count: totalCount } = await absencesQuery;
   const totalPages = Math.max(1, Math.ceil((totalCount ?? 0) / PAGE_SIZE));
-  // `class_id` en plus : l'appel de classe regroupe les élèves par classe.
-  const [{ data: students }, { data: classes }] = isDirector
-    ? await Promise.all([
-        supabase
-          .from("students")
-          .select("id, full_name, class_id")
-          .order("full_name"),
-        supabase.from("classes").select("id, name").order("name"),
-      ])
-    : [{ data: [] as any[] }, { data: [] as any[] }];
-
   // Calculée ici et non dans le composant : un composant client est aussi
   // rendu côté serveur, et deux « aujourd'hui » différents cassent
   // l'hydratation.
@@ -88,7 +102,9 @@ export default async function AbsencesPage({
         accent="from-red-500 to-red-700"
       />
 
-      {isDirector && (
+      {teacher && teacher.classIds.length === 0 && <NoClasses />}
+
+      {isStaff && !(teacher && teacher.classIds.length === 0) && (
         <>
           {/* L'appel d'abord : c'est le geste quotidien. La saisie unitaire
               reste en dessous pour corriger un cas isolé. */}
@@ -134,7 +150,7 @@ export default async function AbsencesPage({
         )}
       </ul>
 
-      {isDirector && totalPages > 1 && (
+      {isStaff && totalPages > 1 && (
         <nav className="flex items-center justify-between gap-3">
           {page > 1 ? (
             <Link

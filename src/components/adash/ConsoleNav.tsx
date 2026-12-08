@@ -6,6 +6,7 @@ import {
   GraduationCap,
   LayoutDashboard,
   School as SchoolIcon,
+  UserCheck,
   Users,
 } from "lucide-react";
 
@@ -13,6 +14,7 @@ const ITEMS = [
   { href: "/adash", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
   { href: "/adash/schools", label: "Écoles", icon: SchoolIcon },
   { href: "/adash/students", label: "Élèves", icon: GraduationCap },
+  { href: "/adash/teachers", label: "Enseignants", icon: UserCheck },
   { href: "/adash/accounts", label: "Comptes", icon: Users },
 ];
 

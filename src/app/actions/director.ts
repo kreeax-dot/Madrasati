@@ -5,9 +5,12 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/codes";
+import { getStaffScope, type StaffScope } from "@/lib/teaching";
+import { logActivity } from "@/lib/activity";
 import {
   actionCatch,
   actionError,
+  type ActionErr,
   type ActionResult,
 } from "@/lib/action-result";
 
@@ -105,6 +108,53 @@ async function getSchoolId() {
   const { profile } = await requireRole(["director"]);
   if (!profile.school_id) throw new Error("Aucune école assignée");
   return profile.school_id;
+}
+
+/**
+ * Contexte des actions PARTAGÉES avec les enseignants : l'appel, les notes,
+ * les devoirs, les examens.
+ *
+ * Toutes les autres actions de ce fichier gardent `getSchoolId()`, qui
+ * n'admet que le directeur. C'est volontairement l'inverse d'un réglage
+ * central : une action devient accessible à un enseignant parce qu'on l'a
+ * écrit ici, jamais par défaut.
+ *
+ * Le périmètre est revérifié CÔTÉ SERVEUR à chaque écriture, même si
+ * l'interface ne propose déjà que ses classes : les écritures passent par la
+ * clé de service, qui contourne la RLS — ici, la garde, c'est nous.
+ */
+async function getStaffContext(): Promise<{
+  profile: { id: string; full_name: string };
+  schoolId: string;
+  scope: StaffScope;
+}> {
+  const { profile } = await requireRole(["director", "teacher"]);
+  if (!profile.school_id) throw new Error("Aucune école assignée");
+  const scope = await getStaffScope();
+  if (!scope) throw new Error("Aucun périmètre d'enseignement");
+  return {
+    profile: { id: profile.id, full_name: profile.full_name },
+    schoolId: profile.school_id,
+    scope,
+  };
+}
+
+/** Le refus type, formulé pour un enseignant qui tape à côté. */
+function outOfScope(what: string): ActionErr {
+  return actionError(
+    `${what} ne fait pas partie de vos classes.`,
+    "out_of_scope",
+  );
+}
+
+/** Nom d'une classe, pour écrire une ligne de journal lisible. */
+async function classLabel(classId: string): Promise<string> {
+  const { data } = await adminWriter()
+    .from("classes")
+    .select("name")
+    .eq("id", classId)
+    .maybeSingle();
+  return ((data as any)?.name as string) ?? "une classe";
 }
 
 // ─── STUDENTS ─────────────────────────────────────────────────────────────────
@@ -816,8 +866,7 @@ export async function createHomework(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
-    const { profile } = await requireRole(["director"]);
+    const { profile, schoolId, scope } = await getStaffContext();
 
     const classId = String(formData.get("class_id") ?? "");
     const subject = String(formData.get("subject") ?? "").trim();
@@ -827,6 +876,9 @@ export async function createHomework(
 
     if (!classId || !subject || !title || !dueDate) {
       return actionError("Champs requis", "validate");
+    }
+    if (!scope.canWrite(classId, subject)) {
+      return outOfScope(`${subject} dans cette classe`);
     }
 
     const { error } = await adminWriter().from("homework").insert({
@@ -840,6 +892,16 @@ export async function createHomework(
     });
     if (error) return actionError(error.message, "insert");
 
+    await logActivity({
+      schoolId,
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: "homework.create",
+      summary: `Devoir « ${title} » — ${subject}, ${await classLabel(classId)}`,
+      classId,
+      subject,
+    });
+
     revalidatePath("/homework");
     return { ok: true };
   } catch (err) {
@@ -849,7 +911,21 @@ export async function createHomework(
 
 export async function deleteHomework(id: string): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
+    const { schoolId, scope } = await getStaffContext();
+
+    // On relit la ligne avant d'effacer : l'identifiant vient du client, et
+    // un enseignant ne doit pouvoir retirer que ce qu'il pourrait écrire.
+    const { data: row } = await adminWriter()
+      .from("homework")
+      .select("class_id, subject")
+      .eq("id", id)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+    if (!row) return actionError("Devoir introuvable.", "lookup");
+    if (!scope.canWrite((row as any).class_id, (row as any).subject)) {
+      return outOfScope("Ce devoir");
+    }
+
     const { error } = await adminWriter()
       .from("homework")
       .delete()
@@ -868,7 +944,7 @@ export async function createAbsence(
   formData: FormData,
 ): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
+    const { profile, schoolId, scope } = await getStaffContext();
 
     const studentId = String(formData.get("student_id") ?? "");
     const date = String(formData.get("date") ?? "");
@@ -878,6 +954,18 @@ export async function createAbsence(
 
     if (!studentId || !date) return actionError("Champs requis", "validate");
 
+    const { data: target } = await adminWriter()
+      .from("students")
+      .select("class_id, full_name")
+      .eq("id", studentId)
+      .eq("school_id", schoolId)
+      .maybeSingle();
+    if (!target) return actionError("Élève introuvable.", "lookup");
+    const targetClass = (target as any).class_id as string | null;
+    if (!targetClass || !scope.canWrite(targetClass)) {
+      return outOfScope("Cet élève");
+    }
+
     const { error } = await adminWriter().from("absences").insert({
       school_id: schoolId,
       student_id: studentId,
@@ -886,6 +974,15 @@ export async function createAbsence(
       justified,
     });
     if (error) return actionError(error.message, "insert");
+
+    await logActivity({
+      schoolId,
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: "absence.create",
+      summary: `Absence du ${date} — ${(target as any).full_name}`,
+      classId: targetClass,
+    });
 
     revalidatePath("/absences");
     revalidatePath(`/students/${studentId}`);
@@ -912,7 +1009,7 @@ export async function recordAttendance(
   formData: FormData,
 ): Promise<ActionResult<{ absent: number }>> {
   try {
-    const schoolId = await getSchoolId();
+    const { profile, schoolId, scope } = await getStaffContext();
 
     const classId = String(formData.get("class_id") ?? "");
     const date = String(formData.get("date") ?? "");
@@ -928,6 +1025,9 @@ export async function recordAttendance(
     );
 
     if (!classId || !date) return actionError("Classe et date requises.", "validate");
+    // L'appel ne dépend pas de la matière : un enseignant qui a cette classe
+    // en face de lui constate les présents, quel que soit le cours.
+    if (!scope.canWrite(classId)) return outOfScope("Cette classe");
 
     const admin = adminWriter();
 
@@ -969,6 +1069,19 @@ export async function recordAttendance(
       if (insErr) return actionError(insErr.message, "insert");
     }
 
+    await logActivity({
+      schoolId,
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: "attendance.record",
+      summary:
+        `Appel du ${date} — ${await classLabel(classId)} : ` +
+        (rows.length === 0
+          ? "aucun absent"
+          : `${rows.length} absent${rows.length > 1 ? "s" : ""}`),
+      classId,
+    });
+
     revalidatePath("/absences");
     revalidatePath("/dashboard");
     return { ok: true, absent: rows.length };
@@ -994,8 +1107,7 @@ export async function saveGrades(
   formData: FormData,
 ): Promise<ActionResult<{ saved: number }>> {
   try {
-    const schoolId = await getSchoolId();
-    const { profile } = await requireRole(["director"]);
+    const { profile, schoolId, scope } = await getStaffContext();
 
     const classId = String(formData.get("class_id") ?? "");
     const subject = String(formData.get("subject") ?? "").trim();
@@ -1011,6 +1123,11 @@ export async function saveGrades(
     if (!subject) return actionError("Matière requise.", "validate");
     if (![1, 2, 3].includes(term)) {
       return actionError("Trimestre invalide.", "validate");
+    }
+    // La matière compte ici : le professeur de mathématiques ne note pas
+    // l'arabe de ses propres élèves.
+    if (!scope.canWrite(classId, subject)) {
+      return outOfScope(`${subject} dans cette classe`);
     }
 
     const admin = adminWriter();
@@ -1073,6 +1190,18 @@ export async function saveGrades(
       return actionError(error.message, "insert");
     }
 
+    await logActivity({
+      schoolId,
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: "grades.save",
+      summary:
+        `Notes ${subject} — ${await classLabel(classId)}, ` +
+        `trimestre ${term} : ${rows.length} note${rows.length > 1 ? "s" : ""}`,
+      classId,
+      subject,
+    });
+
     revalidatePath("/grades");
     revalidatePath("/dashboard");
     return { ok: true, saved: rows.length };
@@ -1084,8 +1213,28 @@ export async function saveGrades(
 /** Supprime une note. Le directeur corrige une saisie, il ne la maquille pas. */
 export async function deleteGrade(gradeId: string): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
+    const { schoolId, scope } = await getStaffContext();
     if (!gradeId) return actionError("Note requise.", "validate");
+
+    if (!scope.unlimited) {
+      const { data: row } = await adminWriter()
+        .from("grades")
+        .select("student_id, subject")
+        .eq("id", gradeId)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!row) return actionError("Note introuvable.", "lookup");
+      const { data: st } = await adminWriter()
+        .from("students")
+        .select("class_id")
+        .eq("id", (row as any).student_id)
+        .maybeSingle();
+      const cls = (st as any)?.class_id as string | null;
+      if (!cls || !scope.canWrite(cls, (row as any).subject)) {
+        return outOfScope("Cette note");
+      }
+    }
+
     const { error } = await adminWriter()
       .from("grades")
       .delete()
@@ -1462,8 +1611,7 @@ export async function deleteRemedial(id: string): Promise<ActionResult> {
 // ─── EXAMS ────────────────────────────────────────────────────────────────────
 export async function createExam(formData: FormData): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
-    const { profile } = await requireRole(["director"]);
+    const { profile, schoolId, scope } = await getStaffContext();
 
     const classId = String(formData.get("class_id") ?? "");
     const subject = String(formData.get("subject") ?? "").trim();
@@ -1472,6 +1620,9 @@ export async function createExam(formData: FormData): Promise<ActionResult> {
 
     if (!classId || !subject || !examDate) {
       return actionError("Champs requis", "validate");
+    }
+    if (!scope.canWrite(classId, subject)) {
+      return outOfScope(`${subject} dans cette classe`);
     }
 
     const { error } = await adminWriter().from("exams").insert({
@@ -1492,6 +1643,16 @@ export async function createExam(formData: FormData): Promise<ActionResult> {
       return actionError(error.message, "insert");
     }
 
+    await logActivity({
+      schoolId,
+      actorId: profile.id,
+      actorName: profile.full_name,
+      action: "exam.create",
+      summary: `Examen ${subject} le ${examDate} — ${await classLabel(classId)}`,
+      classId,
+      subject,
+    });
+
     revalidatePath("/exams");
     return { ok: true };
   } catch (err) {
@@ -1501,7 +1662,21 @@ export async function createExam(formData: FormData): Promise<ActionResult> {
 
 export async function deleteExam(id: string): Promise<ActionResult> {
   try {
-    const schoolId = await getSchoolId();
+    const { schoolId, scope } = await getStaffContext();
+
+    if (!scope.unlimited) {
+      const { data: row } = await adminWriter()
+        .from("exams")
+        .select("class_id, subject")
+        .eq("id", id)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!row) return actionError("Examen introuvable.", "lookup");
+      if (!scope.canWrite((row as any).class_id, (row as any).subject)) {
+        return outOfScope("Cet examen");
+      }
+    }
+
     const { error } = await adminWriter()
       .from("exams")
       .delete()

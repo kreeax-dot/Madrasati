@@ -18,11 +18,68 @@ import {
   type ChildToday,
 } from "@/components/parent/ChildTodayCard";
 import { st } from "@/lib/i18n/server";
+import { getStaffScope } from "@/lib/teaching";
+import { NoClasses } from "@/components/teacher/NoClasses";
 
 export default async function DashboardPage() {
   const { profile } = await getSessionProfile();
   const supabase = createClient();
   const school = await getCurrentSchool();
+
+  // L'enseignant a son propre accueil : ni paiements, ni effectifs de
+  // l'école, ni messagerie.
+  if (profile.role === "teacher") {
+    const flags = (school?.features ?? {}) as unknown as Record<string, boolean>;
+    const scope = await getStaffScope();
+    const classIds = scope?.classIds ?? [];
+    const { data: classes } = classIds.length
+      ? await supabase
+          .from("classes")
+          .select("id, name")
+          .in("id", classIds)
+          .order("name")
+      : { data: [] as any[] };
+    const teacherTiles = (
+      ["absences", "grades", "homework", "exams", "schedule"] as FeatureKey[]
+    ).filter((k) => flags[k] !== false);
+
+    return (
+      <div className="space-y-6">
+        <section className="rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-tile">
+          <p className="truncate text-[11px] font-medium uppercase tracking-wider text-white/70">
+            {school?.name}
+          </p>
+          <h1 className="mt-0.5 truncate text-2xl font-bold tracking-tight">
+            {profile.full_name}
+          </h1>
+        </section>
+
+        {classIds.length === 0 ? (
+          <NoClasses />
+        ) : (
+          <section>
+            <h2 className="section-title mb-2">{st("teacher.myClasses")}</h2>
+            <ul className="card divide-y divide-slate-100">
+              {((classes as any[]) ?? []).map((c) => (
+                <li key={c.id} className="flex justify-between gap-3 p-4 text-sm">
+                  <span className="font-medium text-slate-900">{c.name}</span>
+                  <span className="text-slate-500">
+                    {scope!.subjectsOf(c.id).join(", ")}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          {teacherTiles.map((k) => (
+            <FeatureTile key={k} feature={k} />
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   const isDirector = profile.role === "director";
   const isStudent = profile.role === "student";
@@ -149,6 +206,7 @@ export default async function DashboardPage() {
     "payments",
     "canteen",
     "messages",
+    "teachers",
   ];
   const userTiles: FeatureKey[] = [
     "schedule",
@@ -170,6 +228,7 @@ export default async function DashboardPage() {
     "remedials",
     "photos",
     "announcements",
+    "teachers",
   ]);
   const tiles = (isDirector ? directorTiles : userTiles).filter(
     (k) => enabled[k] !== false || alwaysOn.has(k),

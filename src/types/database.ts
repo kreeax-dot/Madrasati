@@ -1,4 +1,9 @@
-export type UserRole = "super_admin" | "director" | "parent" | "student";
+export type UserRole =
+  | "super_admin"
+  | "director"
+  | "teacher"
+  | "parent"
+  | "student";
 
 export interface Profile {
   id: string;
@@ -166,5 +171,34 @@ export interface Photo {
   url: string;
   caption: string | null;
   uploaded_by: string | null;
+  created_at: string;
+}
+
+/**
+ * Une classe × une matière confiée à un enseignant, dans une école.
+ *
+ * C'est la SEULE source de son pouvoir : pas de ligne, pas de droit. Et
+ * comme elle porte `school_id`, c'est aussi elle qui rattache un vacataire
+ * à plusieurs écoles.
+ */
+export interface TeacherAssignment {
+  id: string;
+  teacher_id: string;
+  school_id: string;
+  class_id: string;
+  subject: string;
+  created_at: string;
+}
+
+/** Une ligne du journal, écrite pour être lue telle quelle. */
+export interface ActivityEntry {
+  id: string;
+  school_id: string;
+  actor_id: string | null;
+  actor_name: string;
+  action: string;
+  summary: string;
+  class_id: string | null;
+  subject: string | null;
   created_at: string;
 }

@@ -35,6 +35,7 @@ type Account = {
 const ROLE_LABEL: Record<string, string> = {
   super_admin: "Super-admin",
   director: "Directeur",
+  teacher: "Enseignant",
   parent: "Parent",
   student: "Élève",
 };

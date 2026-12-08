@@ -7,6 +7,8 @@ import { BottomNav } from "@/components/nav/BottomNav";
 import { SideNav } from "@/components/nav/SideNav";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { st } from "@/lib/i18n/server";
+import { schoolsOfTeacher } from "@/lib/teaching";
+import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
 
 export default async function AppLayout({
   children,
@@ -39,7 +41,13 @@ export default async function AppLayout({
         ? st("role.student")
         : profile.role === "parent"
           ? st("role.parent")
-          : st("role.super_admin");
+          : profile.role === "teacher"
+            ? st("role.teacher")
+            : st("role.super_admin");
+
+  // Un vacataire qui sert deux écoles choisit celle qu'il consulte.
+  const teacherSchools =
+    profile.role === "teacher" ? await schoolsOfTeacher(profile.id) : [];
 
   /**
    * Une seule application, deux mises en page.
@@ -67,6 +75,9 @@ export default async function AppLayout({
           <AppHeader />
         </div>
         <main className="px-5 pt-2 pb-6 lg:mx-auto lg:max-w-5xl lg:px-10 lg:py-6">
+          {teacherSchools.length > 1 && (
+            <SchoolSwitcher schools={teacherSchools} currentId={school.id} />
+          )}
           {children}
         </main>
         <div className="no-print">

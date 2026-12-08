@@ -9,11 +9,11 @@ project. It's the compressed context handoff from the previous machine.
 
 Mobile-first PWA (Next.js 14 App Router + TypeScript + Tailwind + Supabase)
 for small private schools and daycares in Algeria. Multi-tenant via
-`school_id`. Roles: `super_admin`, `director`, `parent`, `student`.
+`school_id`. Roles: `super_admin`, `director`, `teacher`, `parent`, `student`.
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v22** (see `src/lib/version.ts` for the changelog).
+- Current version: **v39** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (refonte D.A., formes, nav desktop,
   exports, WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans
   demande explicite.
@@ -79,6 +79,7 @@ without a restart.
 | v18 | student_parents (2 parents/élève) + policies additives co-parent |
 | v19 | Cloisonnement des familles : students/payments/absences_select |
 | v20 | grades — notes sur 20, trimestres, coefficients + RLS |
+| v21 | rôle teacher, teacher_schools / _assignments / _codes, activity_log |
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -152,6 +153,13 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 
 ## Features inventory (where each lives)
 
+- **Enseignants** (v21) → le super-admin accorde les écoles
+  (`teacher_schools`, `/adash/teachers`), le directeur les classes × matières
+  (`teacher_assignments`, `/teachers`). Le périmètre vient de
+  `getStaffScope()` (`lib/teaching.ts`) : toute action ouverte à un
+  enseignant le revérifie côté serveur et écrit dans `activity_log`. Une page
+  ou une action ne s'ouvre à lui que si on ajoute `"teacher"` explicitement.
+  Un code enseignant ne doit jamais viser un compte existant.
 - **Dashboard tiles** → `src/lib/features.ts` (iconKey, color, href)
 - **Navigation** → `src/components/nav/nav-items.ts` : deux jeux par rôle,
   cinq entrées en bas sur téléphone, tous les modules dans la barre latérale

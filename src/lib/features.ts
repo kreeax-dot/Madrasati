@@ -7,6 +7,7 @@ import {
   Megaphone,
   MessagesSquare,
   Repeat,
+  UserCheck,
   UtensilsCrossed,
   Wallet,
   type LucideIcon,
@@ -24,7 +25,8 @@ export type FeatureKey =
   | "exams"
   | "remedials"
   | "photos"
-  | "announcements";
+  | "announcements"
+  | "teachers";
 
 export const features: Record<
   FeatureKey,
@@ -151,6 +153,17 @@ export const features: Record<
     ring: "ring-cyan-100",
     gradient: "from-cyan-500 to-cyan-700",
     href: "/photos",
+  },
+  teachers: {
+    label: "Enseignants",
+    labelKey: "nav.teachers",
+    icon: UserCheck,
+    bg: "bg-teal-500",
+    bgSoft: "bg-teal-50",
+    text: "text-teal-600",
+    ring: "ring-teal-100",
+    gradient: "from-teal-500 to-teal-700",
+    href: "/teachers",
   },
   announcements: {
     label: "Annonces",

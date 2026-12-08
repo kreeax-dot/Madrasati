@@ -1,5 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
+import { getStaffScope } from "@/lib/teaching";
 import type { FeatureKey } from "@/lib/features";
 
 export interface NotifItem {
@@ -99,9 +100,20 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       ),
     ]);
 
-    const [hw, msg, pay, abs, sch, ex, rem, ann] = settled.map((r) =>
+    let [hw, msg, pay, abs, sch, ex, rem, ann] = settled.map((r) =>
       r.status === "fulfilled" ? r.value : [],
     );
+
+    // Enseignant : ni messages, ni paiements, ni rattrapages, ni annonces
+    // (ces pages lui sont fermées), et seulement ses classes pour le reste.
+    if (profile.role === "teacher") {
+      const mine = new Set((await getStaffScope())?.classIds ?? []);
+      const inMine = (x: any) => mine.has(x.class_id);
+      hw = (hw as any[]).filter(inMine);
+      sch = (sch as any[]).filter(inMine);
+      ex = (ex as any[]).filter(inMine);
+      msg = pay = abs = rem = ann = [];
+    }
 
     // Resolve sender names for received messages.
     const senderIds = Array.from(

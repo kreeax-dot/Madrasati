@@ -34,7 +34,7 @@ type Mode = "login" | "code" | "forgot";
  * immédiatement un code remis à la mauvaise famille.
  */
 type SignupStep = "code" | "form";
-type CodeKind = "student" | "parent" | "director";
+type CodeKind = "student" | "parent" | "director" | "teacher";
 type ForgotStep = "email" | "otp" | "password" | "done";
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -445,6 +445,8 @@ function LoginInner() {
                 ? t("parent.childConfirm")
                 : codeKind === "director"
                   ? t("auth.directorConfirm")
+                  : codeKind === "teacher"
+                    ? t("auth.teacherConfirm")
                   : t("parent.studentConfirm")}
             </p>
             <p className="mt-0.5 text-sm font-semibold text-brand-900">

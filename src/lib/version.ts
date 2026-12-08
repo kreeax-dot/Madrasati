@@ -2,6 +2,10 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v39 — compte enseignant : appel, notes, devoirs et examens limités à ses
+//         classes et matières ; affectations par le directeur (/teachers),
+//         écoles accordées depuis la console, journal d'activité.
+//         Migration v21 à appliquer.
 //   v38 — Trouver un élève pour saisir une absence. La liste déroulante
 //         contenait tous les élèves de l'école ; passé cinquante noms elle
 //         était impossible à parcourir sur téléphone, et le directeur
@@ -320,7 +324,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v38";
+export const APP_VERSION = "v39";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

@@ -35,7 +35,7 @@ import {
  * la console, et la correction côté directeur sur la fiche élève.
  */
 
-type Kind = "student" | "parent" | "director";
+type Kind = "student" | "parent" | "director" | "teacher";
 
 /**
  * Rattache un parent à un élève.
@@ -89,7 +89,14 @@ const TABLE: Record<Kind, string> = {
   student: "student_codes",
   parent: "parent_codes",
   director: "director_codes",
+  teacher: "teacher_codes",
 };
+
+/**
+ * Les codes qui portent eux-mêmes le nom et l'adresse de la personne —
+ * par opposition aux codes élève et parent, qui pointent vers une fiche.
+ */
+const SELF_DESCRIBING: Kind[] = ["director", "teacher"];
 
 export type CodeLookup =
   | {
@@ -160,7 +167,7 @@ export async function lookupCode(rawCode: string): Promise<CodeLookup> {
       return { ok: false, error: "Cette école est désactivée." };
     }
 
-    if (kind === "director") {
+    if (SELF_DESCRIBING.includes(kind)) {
       return {
         ok: true,
         kind,
@@ -252,6 +259,23 @@ export async function redeemCode(
         (u) => (u.email ?? "").toLowerCase() === email,
       );
 
+      // Code enseignant : l'adresse vient du directeur, on refuse donc de
+      // toucher à un compte déjà actif (voir `createTeacher`).
+      if (existing && found.kind === "teacher") {
+        const { data: taken } = await admin
+          .from("profiles")
+          .select("id")
+          .eq("id", existing.id)
+          .maybeSingle();
+        if (taken) {
+          await release();
+          return actionError(
+            "Cette adresse a déjà un compte. Contactez votre école.",
+            "email_taken",
+          );
+        }
+      }
+
       if (existing) {
         userId = existing.id;
         const { error } = await admin.auth.admin.updateUserById(userId, {
@@ -279,12 +303,7 @@ export async function redeemCode(
         userId = created.user.id;
       }
 
-      const role =
-        found.kind === "director"
-          ? "director"
-          : found.kind === "parent"
-            ? "parent"
-            : "student";
+      const role = found.kind; // les quatre genres portent le nom du rôle
 
       const profile: Record<string, unknown> = {
         id: userId,
@@ -310,6 +329,25 @@ export async function redeemCode(
         if (linkErr) {
           await release();
           return actionError(linkErr, "link_child");
+        }
+      }
+
+      // Un enseignant créé par une école y est habilité d'office : le
+      // directeur qui a émis le code a déjà pris la décision. Le super-admin
+      // n'intervient que pour lui en accorder une SECONDE.
+      if (found.kind === "teacher") {
+        const { error: schoolLinkErr } = await admin
+          .from("teacher_schools")
+          .upsert(
+            { teacher_id: userId, school_id: row.school_id },
+            { onConflict: "teacher_id,school_id" },
+          );
+        if (
+          schoolLinkErr &&
+          !schoolLinkErr.message?.toLowerCase().includes("could not find the table")
+        ) {
+          await release();
+          return actionError(schoolLinkErr.message, "link_school");
         }
       }
 

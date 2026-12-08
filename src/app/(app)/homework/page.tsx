@@ -3,20 +3,37 @@ import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { getStaffScope } from "@/lib/teaching";
+import { NoClasses } from "@/components/teacher/NoClasses";
+import { NO_MATCH } from "@/lib/children";
 import { formatDate } from "@/lib/utils";
 import { HomeworkEditor } from "@/components/director/HomeworkEditor";
 import { Realtime } from "@/components/Realtime";
 
 export default async function HomeworkPage() {
-  const { profile } = await requireRole(["director", "parent", "student"]);
+  const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
   const supabase = createClient();
 
+  // Un enseignant ne voit que les classes de son école active qui lui sont
+  // confiées. La RLS seule laisserait passer celles de ses autres écoles.
+  const teacher = profile.role === "teacher" ? await getStaffScope() : null;
+  const myClassIds = teacher?.classIds.length ? teacher.classIds : [NO_MATCH];
+  const subjectsByClass = teacher
+    ? Object.fromEntries(teacher.classIds.map((c) => [c, teacher.subjectsOf(c)]))
+    : undefined;
+
+  let classesQuery = supabase.from("classes").select("id, name").order("name");
+  let homeworkQuery = supabase
+    .from("homework")
+    .select("id, class_id, subject, title, description, due_date")
+    .order("due_date", { ascending: true });
+  if (teacher) {
+    classesQuery = classesQuery.in("id", myClassIds);
+    homeworkQuery = homeworkQuery.in("class_id", myClassIds);
+  }
   const [{ data: classesRaw }, { data: homeworkRaw }] = await Promise.all([
-    supabase.from("classes").select("id, name").order("name"),
-    supabase
-      .from("homework")
-      .select("id, class_id, subject, title, description, due_date")
-      .order("due_date", { ascending: true }),
+    classesQuery,
+    homeworkQuery,
   ]);
 
   const classes = (classesRaw as any[]) ?? [];
@@ -28,7 +45,9 @@ export default async function HomeworkPage() {
     classes: h.class_id ? { name: classNameById.get(h.class_id) ?? "" } : null,
   }));
 
-  if (profile.role === "director") {
+  if (teacher && teacher.classIds.length === 0) return <NoClasses />;
+
+  if (profile.role === "director" || teacher) {
     return (
       <div className="space-y-5">
         <TopBar
@@ -37,7 +56,16 @@ export default async function HomeworkPage() {
           icon={<BookOpen className="h-5 w-5" />}
           accent="from-purple-500 to-purple-700"
         />
-        <HomeworkEditor classes={classes} homework={homework} />
+        <HomeworkEditor
+          classes={classes}
+          subjectsByClass={subjectsByClass}
+          // Un enseignant ne gère que les devoirs de SA matière.
+          homework={
+            teacher
+              ? homework.filter((h: any) => teacher.canWrite(h.class_id, h.subject))
+              : homework
+          }
+        />
       </div>
     );
   }

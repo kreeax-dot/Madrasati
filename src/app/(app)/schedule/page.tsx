@@ -3,6 +3,8 @@ import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
+import { getStaffScope } from "@/lib/teaching";
+import { NoClasses } from "@/components/teacher/NoClasses";
 import { childIdsOf } from "@/lib/children";
 import { ScheduleEditor } from "@/components/director/ScheduleEditor";
 import { ScheduleViewer } from "@/components/schedule/ScheduleViewer";
@@ -14,7 +16,7 @@ export default async function SchedulePage({
 }: {
   searchParams?: { child?: string };
 }) {
-  const { profile } = await requireRole(["director", "parent", "student"]);
+  const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
   const supabase = createClient();
 
   // Une seule vague : les trois lectures partent ensemble.
@@ -55,6 +57,45 @@ export default async function SchedulePage({
           exams={allExams}
           todayIso={todayIso}
         />
+      </div>
+    );
+  }
+
+  // Enseignant : la grille d'une de ses classes à la fois. Superposer deux
+  // classes dans la même grille donnerait deux cours à 8 h.
+  if (profile.role === "teacher") {
+    const scope = await getStaffScope();
+    const mine = ((classes as any[]) ?? []).filter((c) =>
+      scope?.classIds.includes(c.id),
+    );
+    const chosen =
+      mine.find((c) => c.id === searchParams?.child) ?? mine[0] ?? null;
+    return (
+      <div className="space-y-5">
+        <Realtime tables={["schedules"]} />
+        <TopBar
+          subtitle={st("teacher.myClasses")}
+          title={st("page.schedule.title.user")}
+          icon={<CalendarRange className="h-5 w-5" />}
+          accent="from-orange-500 to-orange-700"
+        />
+        {!chosen && <NoClasses />}
+        {mine.length > 1 && (
+          <ChildSwitcher
+            options={mine.map((c) => ({ id: c.id, name: c.name }))}
+            selectedId={chosen?.id ?? null}
+            basePath="/schedule"
+          />
+        )}
+        {chosen && (
+          <ScheduleViewer
+            schedules={((schedules as any[]) ?? []).filter(
+              (s) => s.class_id === chosen.id,
+            )}
+            todayIso={todayIso}
+            exams={allExams.filter((e) => e.class_id === chosen.id)}
+          />
+        )}
       </div>
     );
   }

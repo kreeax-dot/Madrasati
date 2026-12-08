@@ -3,7 +3,9 @@ import { st } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { childIdsOf } from "@/lib/children";
+import { getStaffScope } from "@/lib/teaching";
+import { NoClasses } from "@/components/teacher/NoClasses";
+import { childIdsOf, NO_MATCH } from "@/lib/children";
 import { currentTerm, type Grade } from "@/lib/grades";
 import { GradeEntry } from "@/components/grades/GradeEntry";
 import { GradeReport } from "@/components/grades/GradeReport";
@@ -15,7 +17,7 @@ export default async function GradesPage({
 }: {
   searchParams?: { term?: string; child?: string };
 }) {
-  const { profile } = await requireRole(["director", "parent", "student"]);
+  const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
   const supabase = createClient();
 
   const term = [1, 2, 3].includes(Number(searchParams?.term))
@@ -60,6 +62,46 @@ export default async function GradesPage({
             SQL Editor pour activer les notes.
           </p>
         </div>
+      </div>
+    );
+  }
+
+  // ── Enseignant : ses classes, ses matières ────────────────────────────────
+  if (profile.role === "teacher") {
+    const scope = await getStaffScope();
+    if (!scope || scope.classIds.length === 0) return <NoClasses />;
+    const [{ data: classes }, { data: students }] = await Promise.all([
+      supabase
+        .from("classes")
+        .select("id, name")
+        .in("id", scope.classIds.length ? scope.classIds : [NO_MATCH])
+        .order("name"),
+      supabase
+        .from("students")
+        .select("id, full_name, class_id")
+        .in("class_id", scope.classIds)
+        .order("full_name"),
+    ]);
+    const classOf = new Map<string, string>(
+      ((students as any[]) ?? []).map((s) => [s.id, s.class_id]),
+    );
+    return (
+      <div className="space-y-5">
+        {header}
+        <GradeEntry
+          classes={(classes as any[]) ?? []}
+          students={(students as any[]) ?? []}
+          grades={grades.filter((g) => {
+            const cls = classOf.get(g.student_id);
+            return Boolean(cls) && scope.canWrite(cls!, g.subject);
+          })}
+          subjects={scope.allSubjects}
+          subjectsByClass={Object.fromEntries(
+            scope.classIds.map((c) => [c, scope.subjectsOf(c)]),
+          )}
+          term={term}
+          todayIso={todayIso}
+        />
       </div>
     );
   }

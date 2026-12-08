@@ -35,7 +35,9 @@ export function UserMenu({
         ? t("role.director")
         : role === "parent"
           ? t("role.parent")
-          : t("role.student");
+          : role === "teacher"
+            ? t("role.teacher")
+            : t("role.student");
 
   /**
    * Fermeture au clic extérieur.
