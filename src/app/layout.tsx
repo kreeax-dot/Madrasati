@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from "next";
-import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { PWARegister } from "@/components/PWARegister";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
@@ -7,22 +6,23 @@ import { getServerLocale, serverDir } from "@/lib/i18n/server";
 
 /**
  * La police de la charte : IBM Plex Sans et sa version arabe, dessinées
- * ensemble — même graisse, même rythme dans les deux écritures. Servies par
- * next/font depuis notre propre domaine : aucune requête vers Google au
- * chargement, et pas de saut de mise en page quand la police arrive.
+ * ensemble — même graisse, même rythme dans les deux écritures.
+ *
+ * Fichiers EMBARQUÉS (paquets @fontsource), pas next/font/google : la v40
+ * a d'abord échoué sur Vercel parce que la compilation téléchargeait la
+ * police chez Google et que cette étape a planté. Une police dans le dépôt
+ * ne dépend d'aucun service au moment du build, et elle est servie depuis
+ * notre propre domaine — rien n'est demandé à Google à l'ouverture.
+ * Graisses 400, 500, 600. Chaque fichier déclare ses plages de caractères
+ * (`unicode-range`) : le navigateur ne télécharge que les sous-ensembles
+ * qu'il affiche réellement — latin, accents, arabe.
  */
-const plex = IBM_Plex_Sans({
-  subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex",
-  display: "swap",
-});
-const plexArabic = IBM_Plex_Sans_Arabic({
-  subsets: ["arabic"],
-  weight: ["400", "500", "600"],
-  variable: "--font-plex-arabic",
-  display: "swap",
-});
+import "@fontsource/ibm-plex-sans/400.css";
+import "@fontsource/ibm-plex-sans/500.css";
+import "@fontsource/ibm-plex-sans/600.css";
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/500.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
 
 export const metadata: Metadata = {
   title: "Madrasati — School Manager",
@@ -64,11 +64,7 @@ export default function RootLayout({
   const dir = serverDir();
 
   return (
-    <html
-      lang={locale}
-      dir={dir}
-      className={`${plex.variable} ${plexArabic.variable}`}
-    >
+    <html lang={locale} dir={dir}>
       <body className="min-h-dvh bg-papier font-sans text-texte">
         <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
         <PWARegister />

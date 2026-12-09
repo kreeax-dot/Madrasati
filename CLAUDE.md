@@ -31,7 +31,9 @@ Charte de Nour, dessinée avec Claude Design. Tout nouvel écran la respecte.
   Classes Tailwind : `encre`, `bleu`, `marge`, `marge-bg`, `seyes`, `papier`,
   `trait`, `texte`, `texte-2`. Les échelles `slate`, `brand` et `red` sont
   REDÉFINIES dans `tailwind.config.ts` sur ces valeurs.
-- **Police** : IBM Plex Sans + IBM Plex Sans Arabic (next/font, `app/layout.tsx`),
+- **Police** : IBM Plex Sans + IBM Plex Sans Arabic, EMBARQUÉES via @fontsource
+  (`app/layout.tsx`) — jamais next/font/google : le téléchargement chez Google
+  pendant le build a fait échouer le premier déploiement v40.
   400 / 500 / 600 — `font-bold` vaut 600. Titre 26/600 encre, section 17/600
   (`.section-heading`), étiquette 12/600 capitales +0.08em (`.section-title`).
 - **Formes** : boutons 6 px, cartes 8 px (`.card` = blanc + trait, sans ombre).

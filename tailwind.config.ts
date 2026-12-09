@@ -86,13 +86,13 @@ const config: Config = {
         },
       },
       fontFamily: {
-        // Variables posées par next/font dans app/layout.tsx. IBM Plex Sans
+        // Polices embarquées, chargées dans app/layout.tsx. IBM Plex Sans
         // n'a pas de glyphes arabes : le navigateur bascule tout seul sur
         // IBM Plex Sans Arabic pour chaque caractère arabe, ce qui donne la
         // même famille dans les deux langues, même au sein d'une phrase.
         sans: [
-          "var(--font-plex)",
-          "var(--font-plex-arabic)",
+          '"IBM Plex Sans"',
+          '"IBM Plex Sans Arabic"',
           "system-ui",
           "sans-serif",
         ],
