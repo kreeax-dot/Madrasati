@@ -136,7 +136,7 @@ export default async function MessagesPage() {
                   href={`/messages/${c.partnerId}`}
                   className="flex items-start gap-3 p-4 active:bg-slate-50"
                 >
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-blue-50 text-sm font-semibold text-blue-700">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-seyes text-sm font-semibold text-encre">
                     {initials(partnerName)}
                   </div>
                   <div className="min-w-0 flex-1">
@@ -169,7 +169,7 @@ export default async function MessagesPage() {
                     </p>
                   </div>
                   {c.unreadCount > 0 && (
-                    <span className="mt-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-brand-500 px-1.5 text-[10px] font-bold text-white">
+                    <span className="mt-2 inline-flex h-5 min-w-[20px] items-center justify-center rounded-[3px] bg-bleu px-1.5 text-[10px] font-semibold text-white">
                       {c.unreadCount > 9 ? "9+" : c.unreadCount}
                     </span>
                   )}

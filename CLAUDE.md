@@ -13,10 +13,36 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v39** (see `src/lib/version.ts` for the changelog).
-- Ce qui est **volontairement** reporté (refonte D.A., formes, nav desktop,
-  exports, WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans
-  demande explicite.
+- Current version: **v40** (see `src/lib/version.ts` for the changelog).
+- Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
+  WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
+  explicite.
+
+## Identité visuelle (v40) — « le cahier »
+
+Charte de Nour, dessinée avec Claude Design. Tout nouvel écran la respecte.
+
+- **Logo** : `components/brand/Logo.tsx` (`LogoMark`, `Logo`), dessiné en
+  HTML. Fichiers d'origine dans `public/brand/`. Pas d'ombre, pas de dégradé,
+  24 px minimum. L'icône du store (papier ligné) est `public/brand/app-icon.png`.
+- **Couleurs** : encre `#1E3A7B` (titres, actif), bleu `#2747D9` (boutons,
+  liens), marge `#D2432F` **seulement l'urgent** (impayé, retard, examen),
+  Séyès `#DCE5F3` (sélection, en cours), papier `#FAF8F3`, trait `#E6E1D6`.
+  Classes Tailwind : `encre`, `bleu`, `marge`, `marge-bg`, `seyes`, `papier`,
+  `trait`, `texte`, `texte-2`. Les échelles `slate`, `brand` et `red` sont
+  REDÉFINIES dans `tailwind.config.ts` sur ces valeurs.
+- **Police** : IBM Plex Sans + IBM Plex Sans Arabic (next/font, `app/layout.tsx`),
+  400 / 500 / 600 — `font-bold` vaut 600. Titre 26/600 encre, section 17/600
+  (`.section-heading`), étiquette 12/600 capitales +0.08em (`.section-title`).
+- **Formes** : boutons 6 px, cartes 8 px (`.card` = blanc + trait, sans ombre).
+  Jamais de dégradé, de rond décoratif, de flou ni d'ombre colorée. Étiquettes
+  rectangulaires (`.badge-*`), pas de pilules.
+- **Icônes** : lucide en trait 1,6, couleur encre ; UNE icône par module
+  (`lib/features.ts` et `nav-items.ts` doivent rester d'accord).
+- **Couleur des matières** : `lib/subject-color.ts` + `SubjectDot` /
+  `SubjectLabel`. Petit carré seulement, jamais en fond.
+- **Papier ligné** (`.paper-ruled`) : logo, icône, connexion, états vides.
+  Jamais derrière une liste ou un tableau.
 
 ## Important commands
 
@@ -80,6 +106,8 @@ without a restart.
 | v19 | Cloisonnement des familles : students/payments/absences_select |
 | v20 | grades — notes sur 20, trimestres, coefficients + RLS |
 | v21 | rôle teacher, teacher_schools / _assignments / _codes, activity_log |
+
+(v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
 If a user reports `PGRST204` (column missing) or `PGRST205` (table missing),
 the fix is almost always "apply the migration you haven't run yet".
@@ -197,15 +225,22 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Appel de classe** → `recordAttendance` + `AttendanceRoll` sur `/absences`.
   L'action REMPLACE l'appel du jour pour la classe (suppression puis
   réinsertion), donc refaire l'appel corrige au lieu de dupliquer.
-- **Panneaux `fixed` et `backdrop-blur`** → `AppHeader` est filtré, donc tout
-  descendant `position: fixed` se positionne par rapport à LUI. Le menu
+- **Devoirs (élève / parent)** → `HomeworkList` : groupés par échéance (En
+  retard, Pour aujourd'hui, Pour demain, Plus tard). La case « fait » est un
+  pense-bête rangé dans le `localStorage`, PAS en base — ne pas la promouvoir
+  en donnée scolaire sans décision de Nour.
+- **Panneaux `fixed` et `backdrop-blur`** → depuis la v40 `AppHeader` n'a plus
+  de flou, mais la règle tient pour tout conteneur filtré : un descendant
+  `position: fixed` s'y positionne par rapport à LUI. Le menu
   profil s'affichait collé en haut : il passe par `createPortal` vers
   `document.body`. Même piège pour toute future feuille ou popover.
   COROLLAIRE : un panneau sorti par portail n'est plus un descendant du
   conteneur du bouton. Toute fermeture au clic extérieur doit tester LE
   PANNEAU AUSSI, sinon chaque clic à l'intérieur ferme le menu sur le
   `mousedown` et le `click` n'atteint jamais sa cible.
-- **Emploi du temps** → `ScheduleViewer` est une GRILLE : heures en colonne
+- **Emploi du temps** → vue **Jour** par défaut sur téléphone (pastilles des
+  cinq jours, une ligne par cours, « En cours » sur fond Séyès), **Semaine**
+  par défaut à partir de `lg`. La vue Semaine est une GRILLE : heures en colonne
   de gauche, une ligne par heure, cinq colonnes jour (dim→jeu). Le directeur
   la voit aussi, au-dessus de sa liste de gestion. L'amplitude horaire est
   déduite des créneaux existants, jamais d'un réglage — un réglage finirait

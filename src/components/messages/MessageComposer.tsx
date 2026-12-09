@@ -117,7 +117,7 @@ export function MessageComposer({
         <>
           <div
             onClick={close}
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-slate-900/40"
           />
           <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-card safe-bottom">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />

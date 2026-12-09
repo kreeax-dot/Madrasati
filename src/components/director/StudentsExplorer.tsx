@@ -162,10 +162,10 @@ function Pill({
     <button
       type="button"
       onClick={onClick}
-      className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-medium transition ${
+      className={`shrink-0 rounded-md border px-3 py-1.5 text-xs font-medium transition ${
         active
-          ? "bg-brand-600 text-white shadow-soft"
-          : "bg-white border border-slate-200 text-slate-600"
+          ? "border-encre bg-encre text-white"
+          : "border-trait bg-white text-slate-600 hover:border-slate-300"
       }`}
     >
       {children}

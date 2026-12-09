@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { headers } from "next/headers";
-import { School as SchoolIcon } from "lucide-react";
 import { getSessionProfile } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
 import { fetchNotifications } from "@/lib/notifications";
 import { APP_BUILD_LABEL } from "@/lib/version";
 import { st } from "@/lib/i18n/server";
+import { LogoMark } from "@/components/brand/Logo";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";
 
@@ -56,47 +56,43 @@ export async function AppHeader() {
   const showVersionBadge = profile.role === "director";
 
   return (
-    <div className="sticky top-0 z-20 w-full bg-slate-50/85 backdrop-blur safe-top">
-      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 py-3 lg:max-w-5xl lg:px-10">
+    // Fond papier plein, sans flou : la charte est à plat. Le menu profil
+    // passe toujours par un portail (voir UserMenu), ce qui le rend
+    // indépendant de ce conteneur de toute façon.
+    <div className="sticky top-0 z-20 w-full bg-papier safe-top">
+      <div className="mx-auto flex w-full max-w-md items-center justify-between gap-2 px-5 py-2.5 lg:max-w-5xl lg:px-10">
         {/* Sur grand écran, l'identité de l'école est portée par la barre
             latérale : la répéter ici ne ferait que doubler l'information. */}
         <div className="min-w-0 lg:hidden">
-        {isDashboard ? (
-          <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-tile">
-              <SchoolIcon className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
-                {subtitle}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1.5 truncate text-sm font-bold text-slate-900 leading-tight">
-                <span className="truncate">{school?.name ?? "Madrasati"}</span>
-                {showVersionBadge && (
-                  <span
-                    className="shrink-0 rounded-full bg-brand-50 px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-brand-700"
-                    title={APP_BUILD_LABEL}
-                  >
-                    {APP_BUILD_LABEL}
-                  </span>
-                )}
-              </p>
-            </div>
-          </Link>
-        ) : (
-          // Non-dashboard pages: minimal identity (school icon only) +
-          // breathing room for the actions on the right.
-          <Link
-            href="/dashboard"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-tile"
-            aria-label="Retour à l'accueil"
-          >
-            <SchoolIcon className="h-5 w-5" />
-          </Link>
-        )}
+          {isDashboard ? (
+            <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
+              <LogoMark size={32} />
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-texte-2">
+                  {subtitle}
+                </p>
+                <p className="mt-1 flex items-center gap-1.5 truncate text-[15px] font-semibold leading-tight text-texte">
+                  <span className="truncate">{school?.name ?? "Madrasati"}</span>
+                  {showVersionBadge && (
+                    <span
+                      className="shrink-0 rounded bg-seyes px-1.5 py-px text-[9px] font-semibold uppercase tracking-wider text-encre"
+                      title={APP_BUILD_LABEL}
+                    >
+                      {APP_BUILD_LABEL}
+                    </span>
+                  )}
+                </p>
+              </div>
+            </Link>
+          ) : (
+            // Autres pages : le symbole seul, qui ramène à l'accueil.
+            <Link href="/dashboard" aria-label="Accueil" className="block">
+              <LogoMark size={32} />
+            </Link>
+          )}
         </div>
 
-        <div className="flex shrink-0 items-center gap-1.5 lg:ml-auto">
+        <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
           <NotificationBell items={notifications} userId={userId} />
           <UserMenu fullName={profile.full_name} email={email} role={profile.role} />
         </div>

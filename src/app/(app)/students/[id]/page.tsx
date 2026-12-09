@@ -230,7 +230,7 @@ export default async function StudentDetailPage({
         href={`/students/${student.id}/bulletin`}
         className="card flex items-center gap-3 p-4 transition active:scale-[0.99]"
       >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-seyes text-encre">
           <GraduationCap className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">

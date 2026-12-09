@@ -56,14 +56,14 @@ export function AnnouncementComposer() {
         <>
           <div
             onClick={close}
-            className="fixed inset-0 z-40 bg-slate-900/40 backdrop-blur-sm"
+            className="fixed inset-0 z-40 bg-slate-900/40"
           />
           <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-card safe-bottom">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />
             <div className="mb-4 flex items-start justify-between">
               <div className="flex items-center gap-3">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-fuchsia-700 text-white">
-                  <Megaphone className="h-5 w-5" />
+                <div className="flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-encre">
+                  <Megaphone className="h-[18px] w-[18px]" strokeWidth={1.6} />
                 </div>
                 <div>
                   <h3 className="text-base font-semibold text-slate-900">

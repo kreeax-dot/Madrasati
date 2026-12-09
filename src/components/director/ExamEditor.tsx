@@ -169,7 +169,7 @@ export function ExamEditor({
             <li key={h.id} className="card p-4">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-wide text-rose-600">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-texte-2">
                     {h.subject} · {h.classes?.name ?? ""}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">

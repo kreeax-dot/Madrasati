@@ -65,3 +65,39 @@ export function schoolWeekStart(d: Date): Date {
 export function weekKeyOf(d: Date): string {
   return toDateKey(schoolWeekStart(d));
 }
+
+/**
+ * L'heure telle que l'école la vit, quel que soit le fuseau du serveur.
+ *
+ * Les fonctions tournent à Paris (`cdg1`), en UTC+1 l'hiver mais UTC+2
+ * l'été, alors que l'Algérie reste à UTC+1 toute l'année : d'avril à
+ * octobre, l'heure du serveur aurait une heure d'avance et « En cours »
+ * désignerait le cours suivant. On lit donc l'heure d'Alger explicitement.
+ */
+export function algiersNow(now: Date = new Date()): {
+  /** 0 = dimanche … 6 = samedi, comme `day_of_week`. */
+  dow: number;
+  /** Minutes écoulées depuis minuit. */
+  minutes: number;
+  /** `YYYY-MM-DD`. */
+  iso: string;
+} {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Algiers",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    weekday: "short",
+    hour12: false,
+  }).formatToParts(now);
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  const days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  const hour = Number(get("hour")) % 24;
+  return {
+    dow: Math.max(0, days.indexOf(get("weekday"))),
+    minutes: hour * 60 + Number(get("minute")),
+    iso: `${get("year")}-${get("month")}-${get("day")}`,
+  };
+}

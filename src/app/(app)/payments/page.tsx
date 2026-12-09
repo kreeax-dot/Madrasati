@@ -167,15 +167,16 @@ export default async function PaymentsPage({
       />
 
       {next ? (
-        <div className="card border-0 bg-gradient-to-br from-emerald-500 to-emerald-700 p-5 text-white">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-white/80">
-            {st("page.payments.nextDue")}
-          </p>
-          <p className="mt-2 text-3xl font-bold">
+        // Prochaine échéance : une carte blanche, la marge rouge à gauche —
+        // c'est de l'urgent, mais on ne repeint pas l'écran pour autant.
+        <div className="card relative overflow-hidden p-5 ps-6">
+          <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-marge" />
+          <p className="section-title">{st("page.payments.nextDue")}</p>
+          <p className="mt-2 text-[26px] font-semibold leading-none tabular-nums text-encre">
             {formatCurrency(Number(next.amount))}
           </p>
-          <p className="mt-1 text-sm text-white/90">{next.description}</p>
-          <p className="mt-2 text-xs text-white/80">
+          <p className="mt-2 text-sm text-texte">{next.description}</p>
+          <p className="mt-1 text-xs font-semibold text-marge">
             {st("page.payments.payBefore")} {formatDate(next.due_date)}
           </p>
         </div>

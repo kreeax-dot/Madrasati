@@ -13,7 +13,7 @@
 //   • /icons/*, /manifest.json → cache-first.
 //   • Anything else           → network only.
 
-const VERSION = "v39";
+const VERSION = "v40";
 const STATIC_CACHE = `madrasati-static-${VERSION}`;
 const ICON_CACHE = `madrasati-icons-${VERSION}`;
 const ALL_CACHES = [STATIC_CACHE, ICON_CACHE];
@@ -26,7 +26,7 @@ self.addEventListener("install", (event) => {
       .open(ICON_CACHE)
       .then((c) =>
         c
-          .addAll(["/manifest.json", "/icons/icon-192.svg", "/icons/icon-512.svg"])
+          .addAll(["/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"])
           .catch(() => undefined),
       ),
   );

@@ -108,7 +108,7 @@ function Shell({
             <li key={r.id} className="card p-4">
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold uppercase tracking-wide text-indigo-600">
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-texte-2">
                     {formatDate(r.session_date)}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">

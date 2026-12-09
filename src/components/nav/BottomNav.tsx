@@ -6,6 +6,17 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { bottomItemsFor } from "./nav-items";
 import type { UserRole } from "@/types/database";
+import type { DictionaryKey } from "@/lib/i18n/dictionary";
+
+/**
+ * Libellés courts pour la barre du bas : « Emploi » plutôt qu'« Emploi du
+ * temps » sur deux lignes. La barre latérale et les titres gardent le nom
+ * complet.
+ */
+const SHORT: Partial<Record<DictionaryKey, DictionaryKey>> = {
+  "nav.schedule": "nav.short.schedule",
+  "nav.remedials": "nav.short.remedials",
+};
 
 /**
  * Barre de navigation du bas — téléphone uniquement.
@@ -20,39 +31,36 @@ export function BottomNav({ role }: { role: UserRole }) {
   const items = bottomItemsFor(role);
 
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md bg-white/95 backdrop-blur shadow-nav safe-bottom lg:hidden">
+    <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-trait bg-white safe-bottom lg:hidden">
       <ul
-        className="grid px-2 pt-2"
+        className="grid px-1"
         style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}
       >
         {items.map(({ href, key, icon: Icon }) => {
-          const label = t(key);
+          const label = t(SHORT[key] ?? key);
           const active = pathname === href || pathname.startsWith(href + "/");
           return (
             <li key={href} className="flex justify-center">
               <Link
                 href={href}
                 className={cn(
-                  "flex w-full max-w-[88px] flex-col items-center gap-0.5 rounded-2xl px-1.5 py-2 transition",
-                  active
-                    ? "bg-brand-50 text-brand-700"
-                    : "text-slate-500 active:bg-slate-50",
+                  "relative flex w-full flex-col items-center gap-1 px-1 pb-1.5 pt-2.5 transition",
+                  active ? "text-encre" : "text-texte-2 active:text-encre",
                 )}
                 aria-current={active ? "page" : undefined}
               >
-                <Icon
+                {/* Le trait de marge au-dessus de l'onglet actif. */}
+                <span
+                  aria-hidden
                   className={cn(
-                    "h-[22px] w-[22px] transition",
-                    active ? "stroke-[2.4]" : "stroke-[1.8]",
+                    "absolute top-0 h-[2px] w-7 bg-marge transition-opacity",
+                    active ? "opacity-100" : "opacity-0",
                   )}
                 />
-                {/* Deux lignes autorisées : « Emploi du temps » ne tient pas
-                    sur une seule dans une colonne de 75 px, et le tronquer
-                    donnerait « Emploi du… ». La hauteur fixe garde la rangée
-                    alignée quelle que soit la longueur des libellés. */}
+                <Icon className="h-[22px] w-[22px]" strokeWidth={1.6} />
                 <span
                   className={cn(
-                    "flex h-[26px] items-center text-center text-[10px] leading-[1.15] tracking-tight",
+                    "truncate text-[11px] leading-tight",
                     active ? "font-semibold" : "font-medium",
                   )}
                 >

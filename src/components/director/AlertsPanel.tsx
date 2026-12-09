@@ -70,31 +70,31 @@ export function AlertsPanel({ alerts }: { alerts: DirectorAlerts }) {
   if (items.length === 0) return null;
 
   const tones: Record<string, string> = {
-    red: "bg-red-50 text-red-700 ring-red-100",
-    amber: "bg-amber-50 text-amber-700 ring-amber-100",
-    blue: "bg-brand-50 text-brand-700 ring-brand-100",
+    red: "bg-marge-bg text-marge",
+    amber: "bg-amber-50 text-amber-800",
+    blue: "bg-seyes text-encre",
   };
 
   return (
     <section className="animate-slide-up">
       <div className="mb-2 flex items-center gap-2">
-        <AlertTriangle className="h-4 w-4 text-amber-500" />
-        <h2 className="section-title">{st("alerts.title")}</h2>
+        <AlertTriangle className="h-4 w-4 text-marge" strokeWidth={1.6} />
+        <h2 className="section-heading">{st("alerts.title")}</h2>
       </div>
       <ul className="space-y-2">
         {items.map((it) => (
           <li key={it.key}>
             <Link
               href={it.href}
-              className="card flex items-center gap-3 p-3 active:scale-[0.99]"
+              className="card card-hover flex items-center gap-3 px-3 py-2.5"
             >
               <span
-                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ring-4 ${tones[it.tone]}`}
+                className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-md ${tones[it.tone]}`}
               >
                 {it.icon}
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-sm font-medium text-slate-900">
+                <span className="block truncate text-sm font-semibold text-texte">
                   {it.title}
                 </span>
                 <span className="block truncate text-xs text-slate-500">

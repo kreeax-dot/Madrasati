@@ -60,7 +60,7 @@ export default async function AppLayout({
    * qu'on lui donne.
    */
   return (
-    <div className="min-h-dvh bg-slate-50 lg:flex">
+    <div className="min-h-dvh bg-papier lg:flex">
       {/* `no-print` : à l'impression d'un reçu, la navigation disparaît. */}
       <div className="no-print">
         <SideNav

@@ -35,7 +35,7 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
       icon: <CalendarX2 className="h-4 w-4" />,
       tone: child.absentToday.justified
         ? "bg-amber-50 text-amber-700"
-        : "bg-red-50 text-red-700",
+        : "bg-marge-bg text-marge",
       text: child.absentToday.justified
         ? st("today.absentJustified")
         : st("today.absent"),
@@ -50,16 +50,16 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
 
   if (child.canteen) {
     rows.push({
-      icon: <UtensilsCrossed className="h-4 w-4" />,
-      tone: "bg-amber-50 text-amber-700",
+      icon: <UtensilsCrossed className="h-4 w-4" strokeWidth={1.6} />,
+      tone: "border border-trait bg-white text-encre",
       text: child.canteen,
     });
   }
 
   if (child.nextHomework) {
     rows.push({
-      icon: <BookOpen className="h-4 w-4" />,
-      tone: "bg-purple-50 text-purple-700",
+      icon: <BookOpen className="h-4 w-4" strokeWidth={1.6} />,
+      tone: "border border-trait bg-white text-encre",
       text: `${child.nextHomework.subject} — ${child.nextHomework.title}`,
     });
   }
@@ -67,7 +67,7 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
   return (
     <article className="card overflow-hidden p-0">
       <header className="flex items-center gap-3 border-b border-slate-100 p-4">
-        <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-brand-50 text-sm font-bold text-brand-700">
+        <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-md bg-seyes text-sm font-semibold text-encre">
           {child.avatarUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -89,11 +89,11 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
         </div>
       </header>
 
-      <ul className="divide-y divide-slate-50">
+      <ul className="divide-y divide-trait">
         {rows.map((r, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-2.5">
             <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${r.tone}`}
+              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded ${r.tone}`}
             >
               {r.icon}
             </span>
@@ -104,7 +104,7 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
         ))}
       </ul>
 
-      <footer className="flex divide-x divide-slate-100 border-t border-slate-100">
+      <footer className="flex divide-x divide-trait border-t border-trait rtl:divide-x-reverse">
         <Link
           href="/absences"
           className="flex-1 py-2.5 text-center text-[11px] font-medium text-slate-500"

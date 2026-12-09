@@ -65,7 +65,7 @@ export function UserMenu({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-sm font-semibold text-white active:scale-[0.96]"
+        className="flex h-9 w-9 items-center justify-center rounded-md bg-bleu text-[13px] font-semibold text-white active:bg-brand-800"
         aria-label="Profil"
       >
         {initials(fullName)}
@@ -86,14 +86,14 @@ export function UserMenu({
         <>
           <div
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 bg-slate-900/30 backdrop-blur-sm md:hidden"
+            className="fixed inset-0 z-40 bg-slate-900/30 md:hidden"
           />
           <div
             ref={panelRef}
-            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-3xl bg-white pb-2 shadow-card safe-bottom md:left-auto md:right-4 md:top-16 md:bottom-auto md:mx-0 md:w-72 md:rounded-2xl"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md rounded-t-xl border border-trait bg-white pb-2 shadow-pop safe-bottom md:left-auto md:right-4 md:top-16 md:bottom-auto md:mx-0 md:w-72 md:rounded-xl"
           >
             <div className="flex items-center gap-3 border-b border-slate-100 p-4">
-              <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-50 text-sm font-semibold text-brand-700">
+              <div className="flex h-11 w-11 items-center justify-center rounded-md bg-seyes text-sm font-semibold text-encre">
                 {initials(fullName)}
               </div>
               <div className="min-w-0 flex-1">
@@ -101,7 +101,7 @@ export function UserMenu({
                   {fullName}
                 </p>
                 <p className="truncate text-xs text-slate-500">{email}</p>
-                <p className="mt-1 inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">
+                <p className="mt-1 inline-flex rounded bg-slate-100 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wide text-slate-600">
                   {roleLabel}
                 </p>
               </div>

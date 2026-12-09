@@ -81,8 +81,8 @@ export default async function AnnouncementsPage() {
           {items.map((a) => (
             <li key={a.id} className="card p-4">
               <div className="flex items-start gap-3">
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-fuchsia-500 to-fuchsia-700 text-white shadow-soft">
-                  <Megaphone className="h-5 w-5" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-trait bg-white text-encre">
+                  <Megaphone className="h-[18px] w-[18px]" strokeWidth={1.6} />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline justify-between gap-2">

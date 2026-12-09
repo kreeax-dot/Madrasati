@@ -2,6 +2,20 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v40 — NOUVELLE IDENTITÉ VISUELLE, « le cahier ». Logo de Nour (carré
+//         encre, marge rouge, « m »), police IBM Plex Sans + Plex Sans
+//         Arabic, papier #FAF8F3, encre #1E3A7B, bleu #2747D9 pour les
+//         boutons, marge #D2432F réservée à l'urgent, Séyès #DCE5F3 pour la
+//         sélection. Rayons 6 / 8 px, plus de dégradés, de ronds décoratifs
+//         ni d'ombres colorées. Les échelles Tailwind `slate`, `brand` et
+//         `red` sont redéfinies : tout l'existant bascule d'un coup.
+//         Accueil : date, « Bonjour », trois chiffres, la journée de l'élève
+//         (« En cours »), tuiles blanches à icône encre — une icône par
+//         module. Emploi du temps : vue Jour par défaut sur téléphone,
+//         Semaine sur ordinateur. Devoirs : rangés par échéance, case à
+//         cocher personnelle (gardée dans le navigateur, pas en base).
+//         Couleur par matière (`lib/subject-color.ts`). Icônes PNG du store.
+//         Aucun changement de données ni d'actions serveur.
 //   v39 — compte enseignant : appel, notes, devoirs et examens limités à ses
 //         classes et matières ; affectations par le directeur (/teachers),
 //         écoles accordées depuis la console, journal d'activité.
@@ -324,7 +338,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v39";
+export const APP_VERSION = "v40";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

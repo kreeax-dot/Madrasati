@@ -203,9 +203,9 @@ export function NotificationBell({
                       className="flex w-full items-start gap-3 px-5 py-3.5 text-left active:bg-slate-50"
                     >
                       <div
-                        className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${f.gradient} text-white shadow-soft`}
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-trait bg-white text-encre"
                       >
-                        <Icon className="h-4 w-4" />
+                        <Icon className="h-4 w-4" strokeWidth={1.6} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
@@ -222,7 +222,7 @@ export function NotificationBell({
                           </p>
                         )}
                       </div>
-                      <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+                      <span className="mt-2 h-2 w-2 shrink-0 rounded-[2px] bg-bleu" />
                     </a>
                   </li>
                 );
@@ -242,7 +242,7 @@ export function NotificationBell({
               type="button"
               onClick={markAllRead}
               disabled={pendingMark}
-              className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-brand-600 py-3 text-sm font-semibold text-white shadow-tile active:scale-[0.98] disabled:opacity-60"
+              className="btn-primary w-full"
             >
               {pendingMark && <Loader2 className="h-4 w-4 animate-spin" />}
               {t("notif.markAllRead")}
@@ -258,14 +258,14 @@ export function NotificationBell({
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-white shadow-soft border border-slate-100 text-slate-600 active:scale-[0.96]"
+        className="relative flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-encre active:bg-slate-50"
         aria-label={t("notif.title")}
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <Bell className="h-5 w-5" />
+        <Bell className="h-[18px] w-[18px]" strokeWidth={1.6} />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-4 min-w-[16px] items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-semibold text-white">
+          <span className="absolute -top-1.5 -end-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-[3px] bg-marge px-1 text-[10px] font-semibold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}

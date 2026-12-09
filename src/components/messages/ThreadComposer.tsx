@@ -62,12 +62,12 @@ export function ThreadComposer({ partnerId }: { partnerId: string }) {
           type="submit"
           disabled={pending || !body.trim()}
           aria-label={t("msg.threadSend")}
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-tile disabled:opacity-60"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-bleu text-white transition hover:bg-brand-700 disabled:opacity-50"
         >
           {pending ? (
             <Loader2 className="h-5 w-5 animate-spin" />
           ) : (
-            <Send className="h-5 w-5" />
+            <Send className="h-5 w-5 rtl:-scale-x-100" strokeWidth={1.6} />
           )}
         </button>
       </div>

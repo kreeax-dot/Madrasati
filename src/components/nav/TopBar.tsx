@@ -1,55 +1,48 @@
 import type { ReactNode } from "react";
 
 /**
- * Unified page header used across every (app)/* route.
+ * En-tête de page, commun à toutes les routes (app)/*.
  *
- *   <TopBar
- *     title="Élèves"
- *     subtitle="42 élèves"
- *     icon={<Users />}
- *     accent="from-emerald-500 to-emerald-700"
- *   />
+ *   <TopBar subtitle="Devoirs" title="À faire" />
  *
- * When `icon` + `accent` are provided, renders a small gradient square next
- * to the title so each module is visually identifiable at a glance —
- * matching the design language of the dashboard tiles.
+ * Charte v40 : une petite étiquette en capitales, puis le titre 26 / 600 en
+ * encre. Plus de carré coloré à côté du titre — c'était un rappel des tuiles
+ * en dégradé qu'on a retirées. `icon` et `accent` restent acceptés pour ne
+ * pas toucher aux vingt appelants, mais ne s'affichent plus.
+ *
+ * `action` place un bouton ou un lien à droite du titre (« Semaine »,
+ * « Nouveau »…).
  */
 export function TopBar({
   title,
   subtitle,
-  icon,
-  accent,
-  /** Kept for backwards-compat with older callers; no longer used. */
+  action,
+  icon: _icon,
+  accent: _accent,
   name: _name,
 }: {
   title: string;
   subtitle?: string;
+  action?: ReactNode;
+  /** Ignoré depuis la v40. */
   icon?: ReactNode;
-  /** Tailwind gradient classes, e.g. "from-emerald-500 to-emerald-700". */
+  /** Ignoré depuis la v40. */
   accent?: string;
   name?: string;
 }) {
   return (
-    <header className="flex items-center gap-3 pt-1">
-      {icon && (
-        <div
-          className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br ${
-            accent ?? "from-brand-500 to-brand-700"
-          } text-white shadow-tile`}
-        >
-          {icon}
-        </div>
-      )}
+    <header className="flex items-end justify-between gap-3 pt-1">
       <div className="min-w-0">
         {subtitle && (
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-texte-2">
             {subtitle}
           </p>
         )}
-        <h1 className="mt-0.5 text-2xl font-bold tracking-tight text-slate-900 leading-tight">
+        <h1 className="mt-1 text-[26px] font-semibold leading-tight text-encre">
           {title}
         </h1>
       </div>
+      {action && <div className="shrink-0 pb-1">{action}</div>}
     </header>
   );
 }

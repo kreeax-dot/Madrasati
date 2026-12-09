@@ -84,7 +84,7 @@ export default async function MessageThreadPage({
         >
           <ArrowLeft className="h-5 w-5" />
         </Link>
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-blue-50 text-sm font-semibold text-blue-700">
+        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-seyes text-sm font-semibold text-encre">
           {initials(partnerName)}
         </div>
         <div className="min-w-0 flex-1">

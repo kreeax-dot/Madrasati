@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Users, GraduationCap } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { getSessionProfile } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
 import { childIdsOf, NO_MATCH } from "@/lib/children";
-import { features, type FeatureKey } from "@/lib/features";
-import { formatCurrency, formatDate, initials } from "@/lib/utils";
+import type { FeatureKey } from "@/lib/features";
+import { formatCurrency, formatDate } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
 import { MigrationBanner } from "@/components/director/MigrationBanner";
 import {
@@ -18,6 +17,10 @@ import {
   type ChildToday,
 } from "@/components/parent/ChildTodayCard";
 import { st } from "@/lib/i18n/server";
+import { algiersNow } from "@/lib/week";
+import { SubjectLabel } from "@/components/ui/SubjectDot";
+import { TodayTimeline } from "@/components/schedule/TodayTimeline";
+import { Greeting, ModulesGrid, Stat } from "@/components/dashboard/parts";
 import { getStaffScope } from "@/lib/teaching";
 import { NoClasses } from "@/components/teacher/NoClasses";
 
@@ -45,25 +48,18 @@ export default async function DashboardPage() {
 
     return (
       <div className="space-y-6">
-        <section className="rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-tile">
-          <p className="truncate text-[11px] font-medium uppercase tracking-wider text-white/70">
-            {school?.name}
-          </p>
-          <h1 className="mt-0.5 truncate text-2xl font-bold tracking-tight">
-            {profile.full_name}
-          </h1>
-        </section>
+        <Greeting name={profile.full_name} />
 
         {classIds.length === 0 ? (
           <NoClasses />
         ) : (
           <section>
-            <h2 className="section-title mb-2">{st("teacher.myClasses")}</h2>
-            <ul className="card divide-y divide-slate-100">
+            <h2 className="section-heading mb-2">{st("teacher.myClasses")}</h2>
+            <ul className="card divide-y divide-trait">
               {((classes as any[]) ?? []).map((c) => (
-                <li key={c.id} className="flex justify-between gap-3 p-4 text-sm">
-                  <span className="font-medium text-slate-900">{c.name}</span>
-                  <span className="text-slate-500">
+                <li key={c.id} className="flex justify-between gap-3 px-4 py-3 text-sm">
+                  <span className="font-semibold text-texte">{c.name}</span>
+                  <span className="truncate text-texte-2">
                     {scope!.subjectsOf(c.id).join(", ")}
                   </span>
                 </li>
@@ -72,11 +68,7 @@ export default async function DashboardPage() {
           </section>
         )}
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {teacherTiles.map((k) => (
-            <FeatureTile key={k} feature={k} />
-          ))}
-        </div>
+        <ModulesGrid tiles={teacherTiles} />
       </div>
     );
   }
@@ -118,12 +110,15 @@ export default async function DashboardPage() {
     ? reader.from("payments").select("id", { count: "exact", head: true }).eq("school_id", profile.school_id).neq("status", "paid")
     : supabase.from("payments").select("id", { count: "exact", head: true }).neq("status", "paid");
 
+  const now = algiersNow();
+
   const [
     { count: studentsCount },
     { count: pendingPayments },
     { count: unread },
     { data: nextHomework },
     { data: recentPayments },
+    { count: upcomingHomework },
   ] = await Promise.all([
     studentsQ,
     paymentsQ,
@@ -146,6 +141,14 @@ export default async function DashboardPage() {
       .select("id, amount, status, due_date, description, student_id")
       .order("created_at", { ascending: false })
       .limit(3),
+    // Devoirs à venir : le premier chiffre de l'accueil d'un élève. La RLS
+    // le borne déjà à sa classe ; le directeur ne l'affiche pas.
+    isDirector
+      ? Promise.resolve({ count: 0 } as any)
+      : supabase
+          .from("homework")
+          .select("id", { count: "exact", head: true })
+          .gte("due_date", now.iso),
   ]);
 
   // Resolve class names + student names separately to avoid embedded-join
@@ -386,12 +389,13 @@ export default async function DashboardPage() {
     }
   }
 
-  // Fetch student avatar for student dashboard.
+  // Élève : sa photo, et sa journée de cours.
   let studentAvatar: { url: string | null; name: string } | null = null;
+  let todaySlots: any[] = [];
   if (isStudent && profile.student_id) {
     const { data: me } = await supabase
       .from("students")
-      .select("avatar_url, full_name")
+      .select("avatar_url, full_name, class_id")
       .eq("id", profile.student_id)
       .maybeSingle();
     if (me) {
@@ -399,8 +403,24 @@ export default async function DashboardPage() {
         url: (me as any).avatar_url ?? null,
         name: (me as any).full_name ?? profile.full_name,
       };
+      const classId = (me as any).class_id as string | null;
+      if (classId) {
+        const { data: slots } = await supabase
+          .from("schedules")
+          .select("id, start_time, end_time, subject, teacher")
+          .eq("class_id", classId)
+          .eq("day_of_week", now.dow)
+          .order("start_time");
+        todaySlots = (slots as any[]) ?? [];
+      }
     }
   }
+
+  const firstStat = isDirector
+    ? { value: studentsCount ?? 0, label: st("dashboard.stat.students") }
+    : isStudent
+      ? { value: upcomingHomework ?? 0, label: st("dashboard.stat.homework") }
+      : { value: studentsCount ?? 0, label: st("dashboard.stat.children") };
 
   return (
     <div className="space-y-6">
@@ -408,76 +428,43 @@ export default async function DashboardPage() {
 
       {isDirector && <MigrationBanner />}
 
-      {/* Hero "Hello" card — full-width gradient block inspired by the
-          design mockups (Hello Anastasia / soft search bar). */}
-      <section className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-brand-500 via-brand-600 to-brand-800 p-5 text-white shadow-tile animate-slide-up">
-        {/* Decorative blobs */}
-        <span
-          className="pointer-events-none absolute -right-10 -top-10 h-32 w-32 rounded-full bg-white/10"
-          aria-hidden
-        />
-        <span
-          className="pointer-events-none absolute -bottom-6 -right-3 h-20 w-20 rounded-full bg-white/10"
-          aria-hidden
-        />
+      <Greeting name={studentAvatar?.name ?? profile.full_name} />
 
-        <div className="relative flex items-center gap-3">
-          {studentAvatar && (
-            <div className="h-14 w-14 shrink-0 overflow-hidden rounded-2xl ring-2 ring-white/40 shadow-soft">
-              {studentAvatar.url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={studentAvatar.url}
-                  alt=""
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <div className="flex h-full w-full items-center justify-center bg-white/20 text-base font-bold text-white">
-                  {initials(studentAvatar.name)}
-                </div>
-              )}
-            </div>
-          )}
-          <div className="min-w-0">
-            <p className="text-[11px] font-medium uppercase tracking-wider text-white/70 truncate">
-              {school?.name ?? st("dashboard.greeting")}
-            </p>
-            <h1 className="mt-0.5 text-2xl font-bold leading-tight tracking-tight truncate">
-              {(studentAvatar?.name ?? profile.full_name).split(" ")[0]}
-            </h1>
-          </div>
-        </div>
-
-        <div className="relative mt-4 grid grid-cols-3 gap-3">
-          <Stat
-            icon={<Users className="h-3.5 w-3.5 text-white/70" />}
-            label={
-              isDirector
-                ? st("dashboard.stat.students")
-                : isStudent
-                  ? st("dashboard.stat.profile")
-                  : st("dashboard.stat.children")
-            }
-            value={studentsCount ?? 0}
-          />
-          <Stat
-            icon={<GraduationCap className="h-3.5 w-3.5 text-white/70" />}
-            label={st("dashboard.stat.unpaid")}
-            value={pendingPayments ?? 0}
-          />
-          <Stat
-            icon={<GraduationCap className="h-3.5 w-3.5 text-white/70" />}
-            label={st("dashboard.stat.messages")}
-            value={unread ?? 0}
-          />
-        </div>
+      {/* Trois chiffres sur une ligne. Le rouge n'apparaît que s'il y a
+          vraiment des impayés : c'est la marge, réservée à l'urgent. */}
+      <section className="card grid grid-cols-3 divide-x divide-trait rtl:divide-x-reverse">
+        <Stat value={firstStat.value} label={firstStat.label} />
+        <Stat
+          value={pendingPayments ?? 0}
+          label={st("dashboard.stat.unpaid")}
+          urgent={(pendingPayments ?? 0) > 0}
+        />
+        <Stat value={unread ?? 0} label={st("dashboard.stat.messages")} />
       </section>
 
       {alerts && <AlertsPanel alerts={alerts} />}
 
+      {isStudent && todaySlots.length > 0 && (
+        <section>
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="section-heading">{st("today.title")}</h2>
+            <Link href="/schedule" className="text-xs font-medium text-bleu">
+              {st("nav.schedule")}
+            </Link>
+          </div>
+          <TodayTimeline
+            slots={todaySlots}
+            nowMinutes={now.minutes}
+            inProgressLabel={st("schedule.inProgress")}
+            pauseLabel={st("schedule.pause")}
+            untilLabel={st("schedule.until")}
+          />
+        </section>
+      )}
+
       {children.length > 0 && (
-        <section className="animate-slide-up">
-          <h2 className="section-title mb-2">{st("today.title")}</h2>
+        <section>
+          <h2 className="section-heading mb-2">{st("today.title")}</h2>
           <div className="space-y-3">
             {children.map((c) => (
               <ChildTodayCard key={c.id} child={c} />
@@ -486,43 +473,27 @@ export default async function DashboardPage() {
         </section>
       )}
 
-      <section>
-        <div className="mb-3 flex items-baseline justify-between">
-          <h2 className="text-base font-bold text-slate-900">
-            {st("dashboard.quickAccess")}
-          </h2>
-          <span className="text-xs font-medium text-slate-400">
-            {tiles.length} {st("dashboard.modules")}
-          </span>
-        </div>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-          {tiles.map((k) => (
-            <FeatureTile key={k} feature={k} />
-          ))}
-        </div>
-      </section>
+      <ModulesGrid tiles={tiles} />
 
       {!isDirector && hwList.length > 0 && (
         <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="section-title">{st("dashboard.nextHomework")}</h2>
-            <Link href="/homework" className="text-xs font-medium text-brand-600">
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="section-heading">{st("dashboard.nextHomework")}</h2>
+            <Link href="/homework" className="text-xs font-medium text-bleu">
               {st("dashboard.seeAll")}
             </Link>
           </div>
           <ul className="space-y-2">
             {hwList.map((h: any) => (
-              <li key={h.id} className="card p-4">
+              <li key={h.id} className="card px-4 py-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
-                    <p className="text-[11px] font-semibold uppercase tracking-wide text-purple-600">
-                      {h.subject}
-                    </p>
-                    <p className="mt-0.5 truncate text-sm font-medium text-slate-900">
+                    <SubjectLabel subject={h.subject} />
+                    <p className="mt-1 truncate text-[15px] font-semibold text-texte">
                       {h.title}
                     </p>
                   </div>
-                  <span className="badge-blue shrink-0">{formatDate(h.due_date)}</span>
+                  <span className="badge-neutral shrink-0">{formatDate(h.due_date)}</span>
                 </div>
               </li>
             ))}
@@ -532,15 +503,15 @@ export default async function DashboardPage() {
 
       {payList.length > 0 && (
         <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="section-title">Derniers paiements</h2>
-            <Link href="/payments" className="text-xs font-medium text-brand-600">
-              Voir tout
+          <div className="mb-2 flex items-baseline justify-between">
+            <h2 className="section-heading">{st("dashboard.recentPayments")}</h2>
+            <Link href="/payments" className="text-xs font-medium text-bleu">
+              {st("dashboard.seeAll")}
             </Link>
           </div>
-          <div className="card divide-y divide-slate-100">
+          <div className="card divide-y divide-trait">
             {payList.map((p: any) => (
-              <div key={p.id} className="flex items-center justify-between p-4">
+              <div key={p.id} className="flex items-center justify-between gap-3 px-4 py-3">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-medium text-slate-900">
                     {p.description}
@@ -549,7 +520,7 @@ export default async function DashboardPage() {
                     {p.students?.full_name ?? "—"}
                   </p>
                 </div>
-                <div className="text-right">
+                <div className="shrink-0 text-end">
                   <p className="text-sm font-semibold text-slate-900">
                     {formatCurrency(Number(p.amount))}
                   </p>
@@ -561,58 +532,6 @@ export default async function DashboardPage() {
         </section>
       )}
     </div>
-  );
-}
-
-function Stat({
-  icon,
-  label,
-  value,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: number;
-}) {
-  return (
-    <div className="rounded-2xl bg-white/15 px-3 py-3 backdrop-blur-sm ring-1 ring-white/10">
-      <p className="text-2xl font-bold leading-none">{value}</p>
-      <p className="mt-1.5 inline-flex items-center gap-1 text-[10px] font-medium uppercase tracking-wider text-white/80">
-        {icon}
-        {label}
-      </p>
-    </div>
-  );
-}
-
-function FeatureTile({ feature }: { feature: FeatureKey }) {
-  const f = features[feature];
-  const Icon = f.icon;
-  const label = st(f.labelKey);
-  return (
-    <Link
-      href={f.href}
-      className={`relative flex aspect-square flex-col items-center justify-center gap-2 overflow-hidden rounded-2xl bg-gradient-to-br ${f.gradient} p-3 text-white shadow-tile transition active:scale-[0.97]`}
-    >
-      {/* Decorative blobs — sticker-style backdrop. */}
-      <span
-        className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-white/15"
-        aria-hidden
-      />
-      <span
-        className="pointer-events-none absolute -bottom-6 -left-4 h-16 w-16 rounded-full bg-black/10"
-        aria-hidden
-      />
-
-      {/* Big centered icon — main visual anchor of the tile. */}
-      <div className="relative flex h-14 w-14 items-center justify-center rounded-2xl bg-white/25 backdrop-blur-sm shadow-soft">
-        <Icon className="h-8 w-8" strokeWidth={2} />
-      </div>
-
-      {/* Label below */}
-      <p className="relative text-center text-sm font-bold leading-tight">
-        {label}
-      </p>
-    </Link>
   );
 }
 

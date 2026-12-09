@@ -1,8 +1,9 @@
 "use client";
 
+import { LogoMark } from "@/components/brand/Logo";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AlertCircle, Loader2, ShieldCheck } from "lucide-react";
+import { AlertCircle, Loader2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 
 /**
@@ -62,14 +63,12 @@ export default function ConsoleLoginPage() {
   }
 
   return (
-    <main className="flex min-h-dvh items-center justify-center bg-slate-900 px-6 py-12">
+    <main className="flex min-h-dvh items-center justify-center bg-encre px-6 py-12">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-brand-600 text-white">
-            <ShieldCheck className="h-5 w-5" />
-          </div>
+          <LogoMark size={40} inverted />
           <div>
-            <p className="text-[10px] font-semibold uppercase tracking-widest text-brand-400">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-white/60">
               Madrasati
             </p>
             <h1 className="text-lg font-semibold text-white">Console</h1>

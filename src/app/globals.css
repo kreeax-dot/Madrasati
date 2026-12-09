@@ -2,13 +2,23 @@
 @tailwind components;
 @tailwind utilities;
 
+/* ───────────────────────────────────────────────────────────────────────────
+   IDENTITÉ v40 — « le cahier »
+   Valeurs de référence de la charte. Le code passe par Tailwind
+   (`encre`, `marge`, `seyes`…) ; ces variables servent au CSS brut et à
+   l'impression.
+   ─────────────────────────────────────────────────────────────────────────── */
 :root {
-  --background: 248 250 252;
-  --foreground: 15 23 42;
-  --muted: 100 116 139;
-  --card: 255 255 255;
-  --border: 226 232 240;
-  --brand: 53 99 255;
+  --encre: #1e3a7b;
+  --bleu: #2747d9;
+  --marge: #d2432f;
+  --marge-bg: #fbe9e5;
+  --seyes: #dce5f3;
+  --papier: #faf8f3;
+  --carte: #ffffff;
+  --trait: #e6e1d6;
+  --texte: #1c1c1a;
+  --texte-2: #6b6860;
 }
 
 * {
@@ -18,57 +28,132 @@
 html,
 body {
   height: 100%;
-  background: rgb(var(--background));
-  color: rgb(var(--foreground));
-  font-family: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  background: var(--papier);
+  color: var(--texte);
   -webkit-font-smoothing: antialiased;
   overscroll-behavior-y: none;
 }
 
 body {
   min-height: 100dvh;
+  font-feature-settings: "tnum" 0;
 }
 
+/* Les chiffres restent latins en arabe, comme sur les documents scolaires
+   algériens — c'est la police qui s'en charge, rien à faire ici. */
+
 @layer components {
+  /* Carte : blanche, un trait, 8 px. Pas d'ombre. */
   .card {
-    @apply bg-white rounded-2xl shadow-soft border border-slate-100;
+    @apply rounded-xl border border-trait bg-white;
   }
   .card-hover {
-    @apply transition active:scale-[0.98] hover:shadow-card;
+    @apply transition hover:border-slate-300 active:bg-slate-50;
   }
+
+  /* Étiquette 12 / 600, capitales espacées. */
   .section-title {
-    @apply text-xs font-semibold uppercase tracking-wider text-slate-500;
+    @apply text-xs font-semibold uppercase tracking-[0.08em] text-texte-2;
   }
+  /* Titre de section 17 / 600. */
+  .section-heading {
+    @apply text-[17px] font-semibold leading-tight text-texte;
+  }
+
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-2xl px-4 py-3 text-sm font-semibold transition active:scale-[0.97];
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
   }
+  /* Bouton principal : bleu, à plat. */
   .btn-primary {
-    @apply btn bg-brand-600 text-white shadow-tile hover:bg-brand-700;
+    @apply btn bg-bleu text-white hover:bg-brand-700 active:bg-brand-800;
   }
+  /* Bouton secondaire : contour encre — « Justifier ». */
+  .btn-secondary {
+    @apply btn border border-encre bg-white text-encre hover:bg-brand-50;
+  }
+  /* Bouton discret : sur papier, sans contour. */
   .btn-ghost {
-    @apply btn bg-slate-100 text-slate-700 hover:bg-slate-200;
+    @apply btn border border-trait bg-white text-slate-700 hover:bg-slate-50;
   }
+  .btn-danger {
+    @apply btn bg-marge text-white hover:bg-red-600;
+  }
+
   .input {
-    @apply w-full rounded-2xl border border-slate-200 bg-white px-4 py-3 text-base outline-none ring-brand-500 transition focus:border-brand-500 focus:ring-2;
+    @apply w-full rounded-md border border-trait bg-white px-3.5 py-2.5 text-base text-texte outline-none transition placeholder:text-slate-400 focus:border-bleu focus:ring-2 focus:ring-seyes;
   }
   .label {
-    @apply block text-[11px] font-semibold uppercase tracking-wider text-slate-500 mb-1.5;
+    @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-texte-2;
   }
+
+  /* Étiquettes : rectangles à 4 px, jamais des pilules. */
   .badge {
-    @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-semibold;
+    @apply inline-flex items-center rounded px-2 py-0.5 text-[11px] font-semibold;
   }
   .badge-green {
-    @apply badge bg-emerald-50 text-emerald-700;
+    @apply badge bg-emerald-50 text-emerald-800;
   }
   .badge-amber {
-    @apply badge bg-amber-50 text-amber-700;
+    @apply badge bg-amber-50 text-amber-800;
   }
+  /* Le rouge, c'est la marge : l'urgent seulement. */
   .badge-red {
-    @apply badge bg-red-50 text-red-700;
+    @apply badge bg-marge-bg text-marge;
   }
   .badge-blue {
-    @apply badge bg-brand-50 text-brand-700;
+    @apply badge bg-seyes text-encre;
   }
+  .badge-neutral {
+    @apply badge bg-slate-100 text-slate-600;
+  }
+
+  /* Petit carré de couleur d'une matière (« crayons »). */
+  .subject-dot {
+    @apply inline-block h-2 w-2 shrink-0 rounded-[2px];
+  }
+}
+
+/* ───────────────────────────────────────────────────────────────────────────
+   LE PAPIER DU CAHIER
+   Lignes Séyès bleu pâle et marge rouge. Réservé par la charte au logo, à
+   l'icône, à l'écran de démarrage, à la connexion et aux états vides —
+   jamais derrière une liste ou un tableau, où les lignes gêneraient la
+   lecture. En arabe, la marge passe à droite, comme dans les cahiers.
+   ─────────────────────────────────────────────────────────────────────────── */
+.paper-ruled {
+  background-color: #f5f1e9;
+  background-image:
+    linear-gradient(
+      to right,
+      transparent 31px,
+      var(--marge) 31px,
+      var(--marge) 33px,
+      transparent 33px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 27px,
+      #c8d5ee 27px,
+      #c8d5ee 28px
+    );
+}
+[dir="rtl"] .paper-ruled {
+  background-image:
+    linear-gradient(
+      to left,
+      transparent 31px,
+      var(--marge) 31px,
+      var(--marge) 33px,
+      transparent 33px
+    ),
+    repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 27px,
+      #c8d5ee 27px,
+      #c8d5ee 28px
+    );
 }
 
 .safe-bottom {

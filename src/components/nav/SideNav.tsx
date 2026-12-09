@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { School as SchoolIcon } from "lucide-react";
+import { LogoMark } from "@/components/brand/Logo";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { sideItemsFor } from "./nav-items";
@@ -30,19 +30,14 @@ export function SideNav({
   const items = sideItemsFor(role);
 
   return (
-    <aside className="hidden shrink-0 border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-60 lg:overflow-y-auto">
-      <Link
-        href="/dashboard"
-        className="flex items-center gap-2.5 px-4 py-5"
-      >
-        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-brand-500 to-brand-700 text-white shadow-tile">
-          <SchoolIcon className="h-5 w-5" />
-        </div>
+    <aside className="hidden shrink-0 border-e border-trait bg-white lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-60 lg:overflow-y-auto">
+      <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-5">
+        <LogoMark size={36} />
         <div className="min-w-0">
-          <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 leading-none">
+          <p className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-texte-2">
             {roleLabel}
           </p>
-          <p className="mt-0.5 truncate text-sm font-bold leading-tight text-slate-900">
+          <p className="mt-1 truncate text-sm font-semibold leading-tight text-texte">
             {schoolName}
           </p>
         </div>
@@ -59,18 +54,20 @@ export function SideNav({
                   href={href}
                   aria-current={active ? "page" : undefined}
                   className={cn(
-                    "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm transition",
+                    "relative flex items-center gap-2.5 rounded-md px-3 py-2 text-sm transition",
                     active
-                      ? "bg-brand-50 font-semibold text-brand-700"
+                      ? "bg-seyes font-semibold text-encre"
                       : "font-medium text-slate-600 hover:bg-slate-50",
                   )}
                 >
-                  <Icon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      active ? "stroke-[2.4]" : "stroke-[1.8]",
-                    )}
-                  />
+                  {/* La marge rouge à gauche de l'entrée active. */}
+                  {active && (
+                    <span
+                      aria-hidden
+                      className="absolute inset-y-1.5 start-0 w-[2px] bg-marge"
+                    />
+                  )}
+                  <Icon className="h-4 w-4 shrink-0" strokeWidth={1.6} />
                   {t(key)}
                 </Link>
               </li>

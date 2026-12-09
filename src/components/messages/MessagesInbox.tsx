@@ -111,7 +111,7 @@ export function MessagesInbox({ messages }: { messages: Msg[] }) {
                 )}
               </div>
               {isUnread && (
-                <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-brand-500" />
+                <span className="mt-2 h-2 w-2 shrink-0 rounded-[2px] bg-bleu" />
               )}
               <ChevronRight
                 className={`mt-1 h-4 w-4 shrink-0 text-slate-300 transition ${

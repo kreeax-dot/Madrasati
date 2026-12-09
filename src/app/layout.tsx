@@ -1,8 +1,28 @@
 import type { Metadata, Viewport } from "next";
+import { IBM_Plex_Sans, IBM_Plex_Sans_Arabic } from "next/font/google";
 import "./globals.css";
 import { PWARegister } from "@/components/PWARegister";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { getServerLocale, serverDir } from "@/lib/i18n/server";
+
+/**
+ * La police de la charte : IBM Plex Sans et sa version arabe, dessinées
+ * ensemble — même graisse, même rythme dans les deux écritures. Servies par
+ * next/font depuis notre propre domaine : aucune requête vers Google au
+ * chargement, et pas de saut de mise en page quand la police arrive.
+ */
+const plex = IBM_Plex_Sans({
+  subsets: ["latin", "latin-ext"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex",
+  display: "swap",
+});
+const plexArabic = IBM_Plex_Sans_Arabic({
+  subsets: ["arabic"],
+  weight: ["400", "500", "600"],
+  variable: "--font-plex-arabic",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Madrasati — School Manager",
@@ -14,13 +34,16 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    icon: "/icons/icon-192.svg",
-    apple: "/icons/icon-192.svg",
+    icon: [
+      { url: "/icons/favicon-32.png", sizes: "32x32", type: "image/png" },
+      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+    ],
+    apple: "/icons/apple-touch-icon.png",
   },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#3563ff",
+  themeColor: "#FAF8F3",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,
@@ -41,8 +64,12 @@ export default function RootLayout({
   const dir = serverDir();
 
   return (
-    <html lang={locale} dir={dir}>
-      <body className="min-h-dvh bg-slate-50 text-slate-900">
+    <html
+      lang={locale}
+      dir={dir}
+      className={`${plex.variable} ${plexArabic.variable}`}
+    >
+      <body className="min-h-dvh bg-papier font-sans text-texte">
         <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
         <PWARegister />
       </body>

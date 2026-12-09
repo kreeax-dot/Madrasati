@@ -5,6 +5,7 @@ import { Loader2, Plus, Trash2 } from "lucide-react";
 import { createHomework, deleteHomework } from "@/app/actions/director";
 import { formatDate } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
+import { SubjectLabel } from "@/components/ui/SubjectDot";
 
 type Cls = { id: string; name: string };
 type Hw = {
@@ -148,13 +149,11 @@ export function HomeworkEditor({
       ) : (
         <ul className="space-y-3">
           {visible.map((h) => (
-            <li key={h.id} className="card p-4">
+            <li key={h.id} className="card px-4 py-3">
               <div className="flex items-start justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-xs font-medium uppercase tracking-wide text-brand-600">
-                    {h.subject} · {h.classes?.name ?? ""}
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-slate-900">{h.title}</p>
+                  <SubjectLabel subject={h.subject} suffix={h.classes?.name} />
+                  <p className="mt-1 text-[15px] font-semibold text-texte">{h.title}</p>
                   {h.description && (
                     <p className="mt-1 text-sm text-slate-600">{h.description}</p>
                   )}
@@ -165,7 +164,7 @@ export function HomeworkEditor({
                 <button
                   type="button"
                   onClick={() => onDelete(h.id)}
-                  className="flex h-8 w-8 items-center justify-center rounded-lg bg-red-50 text-red-600"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-trait text-texte-2 transition hover:border-marge hover:text-marge"
                   aria-label={t("common.delete")}
                 >
                   <Trash2 className="h-4 w-4" />

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
+import { SubjectDot } from "@/components/ui/SubjectDot";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { SCHOOL_WEEK } from "@/lib/week";
@@ -33,18 +34,6 @@ const DAY_KEYS: Record<number, DictionaryKey> = {
   4: "day.4",
   5: "day.5",
   6: "day.6",
-};
-
-// Mêmes accents que l'emploi du temps : les deux écrans doivent se lire
-// comme le même objet.
-const DAY_COLORS: Record<number, { bg: string; chip: string; ring: string }> = {
-  0: { bg: "bg-orange-400", chip: "bg-white text-orange-700", ring: "ring-orange-200" },
-  1: { bg: "bg-pink-400", chip: "bg-white text-pink-700", ring: "ring-pink-200" },
-  2: { bg: "bg-amber-400", chip: "bg-white text-amber-800", ring: "ring-amber-200" },
-  3: { bg: "bg-emerald-400", chip: "bg-white text-emerald-700", ring: "ring-emerald-200" },
-  4: { bg: "bg-sky-400", chip: "bg-white text-sky-700", ring: "ring-sky-200" },
-  5: { bg: "bg-slate-300", chip: "bg-white text-slate-700", ring: "ring-slate-200" },
-  6: { bg: "bg-slate-300", chip: "bg-white text-slate-700", ring: "ring-slate-200" },
 };
 
 export type PlannedExam = {
@@ -117,7 +106,7 @@ export function ExamPlanner({
           className="btn-ghost px-3 py-2"
           aria-label="Semaine précédente"
         >
-          <ChevronLeft className="h-4 w-4" />
+          <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
 
         <div className="min-w-0 text-center">
@@ -137,24 +126,30 @@ export function ExamPlanner({
           className="btn-ghost px-3 py-2"
           aria-label="Semaine suivante"
         >
-          <ChevronRight className="h-4 w-4" />
+          <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
       </div>
 
       <div className="-mx-5 overflow-x-auto px-5 pb-2">
-        <div className="grid min-w-[640px] grid-cols-5 gap-2">
+        <div className="grid min-w-[640px] grid-cols-5 gap-2 lg:min-w-0">
           {columns.map(({ day, date, items }) => {
-            const color = DAY_COLORS[day];
+            const isToday = iso(date) === todayIso;
             return (
               <div
                 key={day}
-                className="overflow-hidden rounded-2xl border border-slate-100 bg-white shadow-soft"
+                className="overflow-hidden rounded-xl border border-trait bg-white"
               >
-                <div className={`${color.bg} px-3 py-2 text-center text-white`}>
-                  <p className="text-[11px] font-bold uppercase tracking-wider">
+                {/* Même en-tête que l'emploi du temps : le jour en capitales,
+                    la date dessous, aujourd'hui sur fond Séyès. */}
+                <div
+                  className={`border-b border-trait px-3 py-2 text-center ${
+                    isToday ? "bg-seyes text-encre" : "text-texte"
+                  }`}
+                >
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.08em]">
                     {t(DAY_KEYS[day])}
                   </p>
-                  <p className="text-[10px] opacity-90">
+                  <p className="text-[11px] text-texte-2">
                     {date.toLocaleDateString("fr-FR", {
                       day: "numeric",
                       month: "short",
@@ -168,16 +163,19 @@ export function ExamPlanner({
                     items.map((e) => (
                       <div
                         key={e.id}
-                        className={`rounded-xl ${color.chip} px-2 py-2 text-xs shadow-soft ring-1 ${color.ring}`}
+                        className="rounded-md border border-trait bg-white px-2 py-2 text-xs"
                       >
-                        <p className="font-bold leading-tight">{e.subject}</p>
+                        <p className="flex items-center gap-1.5 font-semibold leading-tight text-texte">
+                          <SubjectDot subject={e.subject} />
+                          <span className="min-w-0 truncate">{e.subject}</span>
+                        </p>
                         {e.className && (
-                          <p className="mt-0.5 text-[10px] opacity-70">
+                          <p className="mt-0.5 ps-3.5 text-[10px] text-texte-2">
                             {e.className}
                           </p>
                         )}
                         {e.description && (
-                          <p className="mt-1 text-[10px] leading-snug opacity-80">
+                          <p className="mt-1 ps-3.5 text-[10px] leading-snug text-texte-2">
                             {e.description}
                           </p>
                         )}

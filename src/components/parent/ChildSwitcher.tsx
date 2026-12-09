@@ -30,10 +30,10 @@ export function ChildSwitcher({
             href={`${basePath}?child=${child.id}`}
             scroll={false}
             aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
+            className={`shrink-0 rounded-md border px-3.5 py-1.5 text-xs font-medium transition ${
               active
-                ? "bg-brand-600 text-white shadow-soft"
-                : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                ? "border-encre bg-encre text-white"
+                : "border-trait bg-white text-slate-600 hover:border-slate-300"
             }`}
           >
             {child.name}
