@@ -9,6 +9,7 @@ import { AppHeader } from "@/components/nav/AppHeader";
 import { st } from "@/lib/i18n/server";
 import { schoolsOfTeacher } from "@/lib/teaching";
 import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
+import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 
 export default async function AppLayout({
   children,
@@ -83,6 +84,14 @@ export default async function AppLayout({
         <div className="no-print">
           <BottomNav role={profile.role} />
         </div>
+        {/* Guide de première visite : familles et élèves seulement. */}
+        {(profile.role === "parent" || profile.role === "student") && (
+          <OnboardingTour
+            role={profile.role}
+            userId={profile.id}
+            accountCreatedAt={profile.created_at}
+          />
+        )}
       </div>
     </div>
   );

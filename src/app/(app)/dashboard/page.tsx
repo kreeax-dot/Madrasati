@@ -432,7 +432,10 @@ export default async function DashboardPage() {
 
       {/* Trois chiffres sur une ligne. Le rouge n'apparaît que s'il y a
           vraiment des impayés : c'est la marge, réservée à l'urgent. */}
-      <section className="card grid grid-cols-3 divide-x divide-trait rtl:divide-x-reverse">
+      <section
+        data-tour="stats"
+        className="card grid grid-cols-3 divide-x divide-trait rtl:divide-x-reverse"
+      >
         <Stat value={firstStat.value} label={firstStat.label} />
         <Stat
           value={pendingPayments ?? 0}
@@ -445,7 +448,7 @@ export default async function DashboardPage() {
       {alerts && <AlertsPanel alerts={alerts} />}
 
       {isStudent && todaySlots.length > 0 && (
-        <section>
+        <section data-tour="today">
           <div className="mb-2 flex items-baseline justify-between">
             <h2 className="section-heading">{st("today.title")}</h2>
             <Link href="/schedule" className="text-xs font-medium text-bleu">
@@ -463,7 +466,7 @@ export default async function DashboardPage() {
       )}
 
       {children.length > 0 && (
-        <section>
+        <section data-tour="today">
           <h2 className="section-heading mb-2">{st("today.title")}</h2>
           <div className="space-y-3">
             {children.map((c) => (

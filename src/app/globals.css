@@ -61,7 +61,7 @@ body {
   }
 
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-seyes focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
   }
   /* Bouton principal : bleu, à plat. */
   .btn-primary {

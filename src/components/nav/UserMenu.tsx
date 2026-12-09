@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Globe, X } from "lucide-react";
+import { Compass, Globe, X } from "lucide-react";
+import { startTour } from "@/components/onboarding/OnboardingTour";
 import { LogoutButton } from "./LogoutButton";
 import { initials } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
@@ -65,6 +66,7 @@ export function UserMenu({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
+        data-tour="profile"
         className="flex h-9 w-9 items-center justify-center rounded-md bg-bleu text-[13px] font-semibold text-white active:bg-brand-800"
         aria-label="Profil"
       >
@@ -145,6 +147,21 @@ export function UserMenu({
               </div>
             </div>
             <div className="p-2">
+              {/* Le guide de première visite peut être revu à tout moment
+                  par les familles et les élèves, à qui il s'adresse. */}
+              {(role === "parent" || role === "student") && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    startTour();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-texte transition hover:bg-slate-50"
+                >
+                  <Compass className="h-4 w-4 text-encre" strokeWidth={1.6} />
+                  {t("tour.replay")}
+                </button>
+              )}
               <LogoutButton variant="menu" />
             </div>
           </div>

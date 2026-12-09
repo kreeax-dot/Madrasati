@@ -55,7 +55,7 @@ export function Stat({
 /** « Mes accès » : le titre, le nombre de modules, la grille. */
 export function ModulesGrid({ tiles }: { tiles: FeatureKey[] }) {
   return (
-    <section>
+    <section data-tour="modules">
       <div className="mb-2 flex items-baseline justify-between">
         <h2 className="section-heading">{st("dashboard.quickAccess")}</h2>
         <span className="text-xs text-texte-2">

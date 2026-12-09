@@ -3,10 +3,8 @@
 import { Logo } from "@/components/brand/Logo";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import {
   AlertCircle,
-  ArrowLeft,
   KeyRound,
   Loader2,
   LogIn,
@@ -268,12 +266,10 @@ function LoginInner() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col px-6 pt-6 pb-8 safe-top safe-bottom">
-      <Link
-        href="/"
-        className="inline-flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-encre"
-      >
-        <ArrowLeft className="h-[18px] w-[18px] rtl:rotate-180" strokeWidth={1.6} />
-      </Link>
+      {/* Le choix de la langue, dès le premier écran : un parent qui ne lit
+          pas le français doit pouvoir avancer sans aide. Chaque option est
+          écrite dans SA langue, pour être reconnue sans savoir lire l'autre. */}
+      <LoginLanguageSwitch />
 
       {/* La page de cahier : lignes Séyès et marge rouge. C'est l'un des
           rares endroits où la charte autorise le papier ligné. */}
@@ -682,6 +678,41 @@ function ForgotPasswordSection({
       >
         {t("auth.backToLogin")}
       </button>
+    </div>
+  );
+}
+
+function LoginLanguageSwitch() {
+  const { locale, setLocale } = useTranslation();
+  const options = [
+    { value: "fr" as const, label: "Français" },
+    { value: "ar" as const, label: "العربية" },
+  ];
+  return (
+    <div className="flex justify-end">
+      <div
+        role="group"
+        aria-label="Langue · اللغة"
+        className="inline-flex overflow-hidden rounded-md border border-trait bg-white text-sm font-medium"
+      >
+        {options.map((o, i) => {
+          const active = locale === o.value;
+          return (
+            <button
+              key={o.value}
+              type="button"
+              lang={o.value}
+              aria-pressed={active}
+              onClick={() => setLocale(o.value)}
+              className={`px-3.5 py-1.5 transition ${i > 0 ? "border-s border-trait" : ""} ${
+                active ? "bg-encre text-white" : "text-texte-2 hover:text-encre"
+              }`}
+            >
+              {o.label}
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }

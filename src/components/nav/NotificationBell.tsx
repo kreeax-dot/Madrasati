@@ -258,6 +258,7 @@ export function NotificationBell({
       <button
         type="button"
         onClick={() => setOpen(true)}
+        data-tour="bell"
         className="relative flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-encre active:bg-slate-50"
         aria-label={t("notif.title")}
         aria-haspopup="dialog"

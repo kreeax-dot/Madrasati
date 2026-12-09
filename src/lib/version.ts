@@ -2,6 +2,16 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v41 — L'application s'ouvre directement sur la connexion : la page
+//         d'accueil publique (accroche, « douleurs », liste de modules) est
+//         retirée, « / » renvoie vers /login. Choix Français / العربية en
+//         haut de la connexion, chaque option écrite dans sa langue.
+//         GUIDE DE PREMIÈRE VISITE pour les parents et les élèves : l'écran
+//         s'assombrit, un projecteur éclaire chaque élément (chiffres,
+//         journée, modules, onglets, notifications, compte) avec une fiche
+//         explicative. Automatique pour un compte de moins de 30 jours, une
+//         seule fois par téléphone ; « Revoir le guide » dans le menu du
+//         compte. Aucune donnée en base.
 //   v40 — NOUVELLE IDENTITÉ VISUELLE, « le cahier ». Logo de Nour (carré
 //         encre, marge rouge, « m »), police IBM Plex Sans + Plex Sans
 //         Arabic, papier #FAF8F3, encre #1E3A7B, bleu #2747D9 pour les
@@ -338,7 +348,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v40";
+export const APP_VERSION = "v41";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

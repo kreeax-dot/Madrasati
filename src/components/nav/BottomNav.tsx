@@ -48,6 +48,7 @@ export function BottomNav({ role }: { role: UserRole }) {
                   active ? "text-encre" : "text-texte-2 active:text-encre",
                 )}
                 aria-current={active ? "page" : undefined}
+                data-tour={`nav:${href}`}
               >
                 {/* Le trait de marge au-dessus de l'onglet actif. */}
                 <span
