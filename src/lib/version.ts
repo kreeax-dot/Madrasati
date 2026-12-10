@@ -2,6 +2,13 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v42 — Annonces ciblées : au-dessus du titre, « Destinataires » — toute
+//         l'école (par défaut) ou une classe. Une annonce de classe n'est
+//         lue que par ses élèves et leurs parents (policy réécrite, avec la
+//         clause directeur qualifiée — la v12 laissait tout membre de
+//         l'école tout lire). Le directeur peut supprimer une annonce de sa
+//         liste, avec confirmation ; la suppression est bornée à son école.
+//         Migration v22 à appliquer.
 //   v41 — L'application s'ouvre directement sur la connexion : la page
 //         d'accueil publique (accroche, « douleurs », liste de modules) est
 //         retirée, « / » renvoie vers /login. Choix Français / العربية en
@@ -348,7 +355,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v41";
+export const APP_VERSION = "v42";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

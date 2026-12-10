@@ -2011,20 +2011,49 @@ export async function createAnnouncement(
     if (!title) return { ok: false, error: "Titre requis.", step };
     if (!body) return { ok: false, error: "Contenu requis.", step };
 
+    // Destinataire : vide = toute l'école (le choix par défaut), sinon une
+    // classe. On vérifie qu'elle appartient bien à l'école : l'identifiant
+    // vient du formulaire, et l'écriture passe par la clé de service.
+    step = "target";
+    const classId = String(formData.get("class_id") ?? "").trim() || null;
+    if (classId) {
+      const { data: cls } = await adminWriter()
+        .from("classes")
+        .select("id")
+        .eq("id", classId)
+        .eq("school_id", profile.school_id)
+        .maybeSingle();
+      if (!cls) return { ok: false, error: "Classe introuvable.", step };
+    }
+
     step = "insert";
+    const row: Record<string, unknown> = {
+      school_id: profile.school_id,
+      title,
+      body,
+      created_by: profile.id,
+    };
+    // La colonne n'est écrite que si une classe est choisie : une annonce
+    // pour toute l'école reste possible tant que la v22 n'est pas appliquée.
+    if (classId) row.class_id = classId;
+
     const { data, error } = await adminWriter()
       .from("announcements")
-      .insert({
-        school_id: profile.school_id,
-        title,
-        body,
-        created_by: profile.id,
-      })
+      .insert(row)
       .select("id")
       .single();
 
     if (error) {
       const pgCode = (error as any).code;
+      if (classId && (pgCode === "PGRST204" || pgCode === "42703")) {
+        return {
+          ok: false,
+          error:
+            "Envoi par classe indisponible : appliquez supabase/migration_v22.sql dans Supabase.",
+          step,
+          details: { code: pgCode },
+        };
+      }
       if (pgCode === "PGRST205") {
         return {
           ok: false,
@@ -2063,14 +2092,19 @@ export async function deleteAnnouncement(
   id: string,
 ): Promise<{ ok: boolean; error?: string }> {
   try {
-    await requireRole(["director"]);
+    // L'écriture passe par la clé de service, qui ignore la RLS : sans le
+    // filtre sur l'école, un directeur pourrait effacer l'annonce d'une
+    // autre école en connaissant son identifiant.
+    const schoolId = await getSchoolId();
     if (!id) return { ok: false, error: "ID requis" };
     const { error } = await adminWriter()
       .from("announcements")
       .delete()
-      .eq("id", id);
+      .eq("id", id)
+      .eq("school_id", schoolId);
     if (error) return { ok: false, error: error.message };
     revalidatePath("/announcements");
+    revalidatePath("/dashboard");
     return { ok: true };
   } catch (err: any) {
     return { ok: false, error: err?.message ?? "Erreur" };

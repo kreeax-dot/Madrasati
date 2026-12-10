@@ -6,7 +6,12 @@ import { AlertTriangle, Loader2, Megaphone, Plus, Send, X } from "lucide-react";
 import { createAnnouncement } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
-export function AnnouncementComposer() {
+export function AnnouncementComposer({
+  classes = [],
+}: {
+  /** Classes de l'école, pour cibler une annonce. */
+  classes?: { id: string; name: string }[];
+}) {
   const router = useRouter();
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -58,7 +63,7 @@ export function AnnouncementComposer() {
             onClick={close}
             className="fixed inset-0 z-40 bg-slate-900/40"
           />
-          <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-3xl bg-white p-5 pb-8 shadow-card safe-bottom">
+          <div className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-md max-h-[92dvh] overflow-y-auto rounded-t-xl border border-trait bg-white p-5 pb-8 shadow-pop safe-bottom">
             <div className="mx-auto mb-4 h-1.5 w-10 rounded-full bg-slate-200" />
             <div className="mb-4 flex items-start justify-between">
               <div className="flex items-center gap-3">
@@ -77,7 +82,7 @@ export function AnnouncementComposer() {
               <button
                 type="button"
                 onClick={close}
-                className="flex h-9 w-9 items-center justify-center rounded-xl bg-slate-100 text-slate-600"
+                className="flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-texte-2"
                 aria-label={t("common.close")}
               >
                 <X className="h-4 w-4" />
@@ -85,6 +90,34 @@ export function AnnouncementComposer() {
             </div>
 
             <form onSubmit={onSubmit} className="space-y-3">
+              {/* Destinataires : toute l'école par défaut. Une annonce de
+                  classe n'est vue que par ses élèves et leurs parents. */}
+              <div>
+                <label className="label" htmlFor="announcement-target">
+                  {t("announcement.audience")}
+                </label>
+                <select
+                  id="announcement-target"
+                  name="class_id"
+                  defaultValue=""
+                  className="input"
+                >
+                  <option value="">{t("announcement.wholeSchool")}</option>
+                  {classes.length > 0 && (
+                    <optgroup label={t("announcement.oneClass")}>
+                      {classes.map((c) => (
+                        <option key={c.id} value={c.id}>
+                          {c.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                </select>
+                <p className="mt-1.5 text-xs text-texte-2">
+                  {t("announcement.audienceHint")}
+                </p>
+              </div>
+
               <div>
                 <label className="label">
                   {t("page.announcements.fieldTitle")}

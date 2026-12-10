@@ -307,7 +307,7 @@ export const fr = {
   // announcements
   "page.announcements.title": "Annonces",
   "page.announcements.subtitle.director": "Diffusion",
-  "page.announcements.subtitle.user": "À l'attention de tous",
+  "page.announcements.subtitle.user": "De votre école",
   "page.announcements.empty": "Aucune annonce pour le moment.",
   "page.announcements.newCta": "Nouvelle annonce",
   "page.announcements.composeTitle": "Nouvelle annonce",
@@ -519,6 +519,12 @@ export const fr = {
   "tour.profile.body": "Changez la langue (français ou arabe), revoyez ce guide ou déconnectez-vous.",
   "tour.end.title": "Vous êtes prêt",
   "tour.end.body": "Bonne utilisation ! Ce guide reste disponible dans le menu de votre compte.",
+  // ── Annonces ciblées (v22) ────────────────────────────────────────────────
+  "announcement.audience": "Destinataires",
+  "announcement.wholeSchool": "Toute l'école",
+  "announcement.oneClass": "Une classe",
+  "announcement.audienceHint": "Une annonce de classe n'est vue que par ses élèves et leurs parents.",
+  "announcement.deleteConfirm": "Supprimer cette annonce ? Elle disparaîtra aussi pour les familles.",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -790,7 +796,7 @@ export const ar: Partial<Dictionary> = {
   // announcements
   "page.announcements.title": "الإعلانات",
   "page.announcements.subtitle.director": "النشر",
-  "page.announcements.subtitle.user": "لكافة التلاميذ",
+  "page.announcements.subtitle.user": "من مدرستك",
   "page.announcements.empty": "لا توجد إعلانات حاليًا.",
   "page.announcements.newCta": "إعلان جديد",
   "page.announcements.composeTitle": "إعلان جديد",
@@ -1036,6 +1042,12 @@ export const ar: Partial<Dictionary> = {
   "tour.profile.body": "غيّر اللغة (الفرنسية أو العربية)، أعد عرض هذا الدليل أو سجّل الخروج.",
   "tour.end.title": "أنت جاهز",
   "tour.end.body": "استخدامًا موفّقًا! يبقى هذا الدليل متاحًا في قائمة حسابك.",
+  // ── Annonces ciblées (v22) ────────────────────────────────────────────────
+  "announcement.audience": "المرسَل إليهم",
+  "announcement.wholeSchool": "كل المدرسة",
+  "announcement.oneClass": "قسم واحد",
+  "announcement.audienceHint": "إعلان القسم لا يراه إلا تلاميذه وأولياؤهم.",
+  "announcement.deleteConfirm": "حذف هذا الإعلان؟ سيختفي أيضًا لدى العائلات.",
 };
 
 export type Locale = "fr" | "ar";

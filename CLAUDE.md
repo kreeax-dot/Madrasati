@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v41** (see `src/lib/version.ts` for the changelog).
+- Current version: **v42** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -108,6 +108,7 @@ without a restart.
 | v19 | Cloisonnement des familles : students/payments/absences_select |
 | v20 | grades — notes sur 20, trimestres, coefficients + RLS |
 | v21 | rôle teacher, teacher_schools / _assignments / _codes, activity_log |
+| v22 | announcements.class_id (annonce de classe) + announcements_select qualifiée |
 
 (v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
@@ -214,7 +215,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   + compte parent distincts, `false` = un seul compte partagé.
 - **Messaging** (chat-thread model) → `/messages` list +
   `/messages/[partnerId]` thread + `sendMessageInThread` action
-- **Announcements** (school-wide) → `/announcements` + `createAnnouncement`
+- **Announcements** → `/announcements` + `createAnnouncement`. `class_id`
+  NULL = toute l'école (défaut), sinon une classe : seuls ses élèves et leurs
+  parents la lisent (RLS v22). `deleteAnnouncement` borné à l'école.
 - **Student management** → `/students`, `/students/[id]`, with
   `StudentDangerZone` component for disable/delete
 - **Notes et bulletins** → table `grades` (v20), helpers dans
