@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { getStaffScope } from "@/lib/teaching";
@@ -133,7 +133,7 @@ export default async function AbsencesPage({
                   {a.students?.full_name ?? "—"}
                 </p>
                 <p className="truncate text-xs text-slate-500">
-                  {formatDate(a.date)} · {a.reason ?? st("page.absences.noReason")}
+                  {formatDate(a.date, getServerLocale())} · {a.reason ?? st("page.absences.noReason")}
                 </p>
               </div>
               {a.justified ? (

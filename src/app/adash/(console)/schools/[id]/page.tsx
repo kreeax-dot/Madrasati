@@ -4,6 +4,8 @@ import { ArrowLeft, Mail, UserCog } from "lucide-react";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { FeatureToggles } from "@/components/admin/FeatureToggles";
+import { LanguageSettings } from "@/components/admin/LanguageSettings";
+import { schoolLanguages } from "@/lib/school-languages";
 import { CreateDirectorForm } from "@/components/admin/CreateDirectorForm";
 import { ActiveToggle } from "@/components/admin/ActiveToggle";
 import { DeleteSchoolButton } from "@/components/admin/DeleteSchoolButton";
@@ -58,6 +60,7 @@ export default async function SchoolDetailPage({
     ...DEFAULT_FEATURES,
     ...((school as any).features ?? {}),
   };
+  const langs = schoolLanguages((school as any).features);
   const isActive =
     (school as any).is_active === false ? false : true;
 
@@ -90,6 +93,15 @@ export default async function SchoolDetailPage({
           Fonctionnalités activées
         </h2>
         <FeatureToggles schoolId={(school as any).id} initial={features} />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-slate-700">Langues</h2>
+        <LanguageSettings
+          schoolId={(school as any).id}
+          initialEnabled={langs.enabled}
+          initialDefault={langs.defaultLocale}
+        />
       </section>
 
       <section>

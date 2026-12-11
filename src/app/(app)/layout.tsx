@@ -6,7 +6,9 @@ import { signOut } from "@/app/actions/auth";
 import { BottomNav } from "@/components/nav/BottomNav";
 import { SideNav } from "@/components/nav/SideNav";
 import { AppHeader } from "@/components/nav/AppHeader";
-import { st } from "@/lib/i18n/server";
+import { st, hasChosenLocale } from "@/lib/i18n/server";
+import { schoolLanguages } from "@/lib/school-languages";
+import { LocaleGuard } from "@/components/i18n/LocaleGuard";
 import { schoolsOfTeacher } from "@/lib/teaching";
 import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
@@ -46,6 +48,8 @@ export default async function AppLayout({
             ? st("role.teacher")
             : st("role.super_admin");
 
+  const langs = schoolLanguages(school.features);
+
   // Un vacataire qui sert deux écoles choisit celle qu'il consulte.
   const teacherSchools =
     profile.role === "teacher" ? await schoolsOfTeacher(profile.id) : [];
@@ -63,6 +67,13 @@ export default async function AppLayout({
   return (
     <div className="min-h-dvh bg-papier lg:flex">
       {/* `no-print` : à l'impression d'un reçu, la navigation disparaît. */}
+      {/* Langues de l'école : retire une langue désactivée, applique la
+          langue par défaut à qui n'a rien choisi. */}
+      <LocaleGuard
+        enabled={langs.enabled}
+        defaultLocale={langs.defaultLocale}
+        chosen={hasChosenLocale()}
+      />
       <div className="no-print">
         <SideNav
           role={profile.role}

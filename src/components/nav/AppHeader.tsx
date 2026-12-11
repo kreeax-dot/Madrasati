@@ -6,6 +6,7 @@ import { fetchNotifications } from "@/lib/notifications";
 import { APP_BUILD_LABEL } from "@/lib/version";
 import { st } from "@/lib/i18n/server";
 import { LogoMark } from "@/components/brand/Logo";
+import { schoolLanguages } from "@/lib/school-languages";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";
 
@@ -94,7 +95,12 @@ export async function AppHeader() {
 
         <div className="flex shrink-0 items-center gap-2 lg:ml-auto">
           <NotificationBell items={notifications} userId={userId} />
-          <UserMenu fullName={profile.full_name} email={email} role={profile.role} />
+          <UserMenu
+            fullName={profile.full_name}
+            email={email}
+            role={profile.role}
+            languages={schoolLanguages(school?.features).enabled}
+          />
         </div>
       </div>
     </div>

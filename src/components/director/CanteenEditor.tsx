@@ -1,5 +1,6 @@
 "use client";
 
+import { localeTag } from "@/lib/i18n/locales";
 import { useState, useTransition } from "react";
 import { Loader2, UtensilsCrossed } from "lucide-react";
 import { upsertCanteenMenu } from "@/app/actions/canteen";
@@ -38,7 +39,7 @@ export function CanteenEditor({
             {t("canteen.weekOf")}
           </p>
           <p className="text-sm font-semibold text-slate-900">
-            {new Date(weekStart).toLocaleDateString(locale === "ar" ? "ar-DZ" : "fr-DZ", {
+            {new Date(weekStart).toLocaleDateString(localeTag(locale), {
               day: "2-digit",
               month: "long",
               year: "numeric",

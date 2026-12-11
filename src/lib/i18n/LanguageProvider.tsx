@@ -13,14 +13,28 @@ import {
   type DictionaryKey,
   type Locale,
 } from "./dictionary";
+import { dirOf, isLocale } from "./locales";
 
 const STORAGE_KEY = "madrasati:locale";
 const COOKIE_NAME = "madrasati_locale";
+/** Posé quand la personne choisit elle-même sa langue (voir server.ts). */
+const CHOSEN_COOKIE = "madrasati_locale_chosen";
+const CHOSEN_KEY = "madrasati:locale-chosen";
+const YEAR = 60 * 60 * 24 * 365;
 
 function setLocaleCookie(locale: Locale) {
   try {
     // 1 year, root path, lax SameSite so it travels with normal navigation.
-    document.cookie = `${COOKIE_NAME}=${locale}; path=/; max-age=${60 * 60 * 24 * 365}; samesite=lax`;
+    document.cookie = `${COOKIE_NAME}=${locale}; path=/; max-age=${YEAR}; samesite=lax`;
+  } catch {
+    /* ignore */
+  }
+}
+
+function markChosen() {
+  try {
+    document.cookie = `${CHOSEN_COOKIE}=1; path=/; max-age=${YEAR}; samesite=lax`;
+    localStorage.setItem(CHOSEN_KEY, "1");
   } catch {
     /* ignore */
   }
@@ -28,7 +42,11 @@ function setLocaleCookie(locale: Locale) {
 
 type Ctx = {
   locale: Locale;
-  setLocale: (l: Locale) => void;
+  /**
+   * `explicit: false` = changement imposé par l'école (langue retirée, ou
+   * langue par défaut). Il ne compte pas comme un choix de la personne.
+   */
+  setLocale: (l: Locale, opts?: { explicit?: boolean }) => void;
   t: (k: DictionaryKey) => string;
   dir: "ltr" | "rtl";
 };
@@ -62,7 +80,7 @@ export function LanguageProvider({
   useEffect(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved === "fr" || saved === "ar") {
+      if (isLocale(saved)) {
         if (saved !== initialLocale) setLocaleState(saved);
         setLocaleCookie(saved);
       } else {
@@ -78,10 +96,11 @@ export function LanguageProvider({
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute("lang", locale);
-    root.setAttribute("dir", locale === "ar" ? "rtl" : "ltr");
+    root.setAttribute("dir", dirOf(locale));
   }, [locale]);
 
-  const setLocale = useCallback((l: Locale) => {
+  const setLocale = useCallback((l: Locale, opts?: { explicit?: boolean }) => {
+    if (opts?.explicit !== false) markChosen();
     setLocaleState(l);
     try {
       localStorage.setItem(STORAGE_KEY, l);
@@ -107,7 +126,7 @@ export function LanguageProvider({
     locale,
     setLocale,
     t: (k: DictionaryKey) => translate(locale, k),
-    dir: locale === "ar" ? "rtl" : "ltr",
+    dir: dirOf(locale),
   };
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
@@ -122,7 +141,7 @@ export function useTranslation() {
       locale: DEFAULT_LOCALE,
       setLocale: () => {},
       t: (k: DictionaryKey) => translate(DEFAULT_LOCALE, k),
-      dir: DEFAULT_LOCALE === "ar" ? ("rtl" as const) : ("ltr" as const),
+      dir: dirOf(DEFAULT_LOCALE),
     };
   }
   return ctx;

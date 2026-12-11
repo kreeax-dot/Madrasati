@@ -1,3 +1,5 @@
+import { localeTag } from "@/lib/i18n/locales";
+import { getServerLocale } from "@/lib/i18n/server";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Lock } from "lucide-react";
@@ -127,7 +129,7 @@ export default async function MessageThreadPage({
                       mine ? "text-white/70" : "text-slate-400"
                     }`}
                   >
-                    {new Date(m.created_at).toLocaleTimeString("fr-FR", {
+                    {new Date(m.created_at).toLocaleTimeString(localeTag(getServerLocale()), {
                       hour: "2-digit",
                       minute: "2-digit",
                     })}

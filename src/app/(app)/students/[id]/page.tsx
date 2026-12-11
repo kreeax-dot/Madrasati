@@ -14,7 +14,7 @@ import { StudentQuickActions } from "@/components/director/StudentQuickActions";
 import { StudentAvatarEditor } from "@/components/director/StudentAvatarEditor";
 import { StudentDangerZone } from "@/components/director/StudentDangerZone";
 import { ParentAccessCard } from "@/components/director/ParentAccessCard";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { getCurrentSchool } from "@/lib/school";
 
 export default async function StudentDetailPage({
@@ -191,7 +191,7 @@ export default async function StudentDetailPage({
           </h1>
           <p className="text-xs text-slate-500">
             {(student as any).classes?.name ?? st("student.noClassShort")}
-            {student.date_of_birth ? ` · ${formatDate(student.date_of_birth)}` : ""}
+            {student.date_of_birth ? ` · ${formatDate(student.date_of_birth, getServerLocale())}` : ""}
           </p>
         </div>
       </header>
@@ -277,7 +277,7 @@ export default async function StudentDetailPage({
                     {p.description}
                   </p>
                   <p className="text-xs text-slate-500">
-                    Échéance {formatDate(p.due_date)}
+                    Échéance {formatDate(p.due_date, getServerLocale())}
                   </p>
                 </div>
                 <div className="text-right">
@@ -307,7 +307,7 @@ export default async function StudentDetailPage({
               <li key={a.id} className="flex items-center justify-between p-3">
                 <div>
                   <p className="text-sm font-medium text-slate-900">
-                    {formatDate(a.date)}
+                    {formatDate(a.date, getServerLocale())}
                   </p>
                   <p className="text-xs text-slate-500">
                     {a.reason ?? st("page.absences.noReason")}
@@ -348,7 +348,7 @@ export default async function StudentDetailPage({
                     {r.reason ?? "Rattrapage"}
                   </p>
                   <p className="text-xs text-slate-500">
-                    {formatDate(r.session_date)}
+                    {formatDate(r.session_date, getServerLocale())}
                   </p>
                 </div>
                 <span className="badge-blue shrink-0">

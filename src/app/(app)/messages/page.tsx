@@ -1,7 +1,8 @@
+import { timeAgo } from "@/lib/time-ago";
 import Link from "next/link";
 import { MessagesSquare, ChevronRight, Inbox } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
@@ -151,7 +152,7 @@ export default async function MessagesPage() {
                         {partnerName}
                       </p>
                       <span className="shrink-0 text-[11px] text-slate-400">
-                        {timeAgo(m.created_at)}
+                        {timeAgo(m.created_at, getServerLocale())}
                       </span>
                     </div>
                     <p
@@ -184,15 +185,3 @@ export default async function MessagesPage() {
   );
 }
 
-function timeAgo(iso: string) {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diff < 60) return "à l'instant";
-  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
-  if (diff < 604800) return `il y a ${Math.floor(diff / 86400)} j`;
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}

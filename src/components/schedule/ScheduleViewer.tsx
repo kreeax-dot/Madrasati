@@ -1,5 +1,6 @@
 "use client";
 
+import { localeTag } from "@/lib/i18n/locales";
 import { useEffect, useMemo, useState } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
@@ -154,7 +155,7 @@ export function ScheduleViewer({
     return () => clearInterval(id);
   }, []);
 
-  const dateLocale = locale === "ar" ? "ar-DZ" : "fr-FR";
+  const dateLocale = localeTag(locale);
 
   /** Dimanche de la semaine affichée — premier jour de la semaine scolaire. */
   const weekStart = useMemo(() => {

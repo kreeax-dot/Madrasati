@@ -426,3 +426,61 @@ export async function adminGenerateParentCode(
     return actionCatch(err, "adminGenerateParentCode");
   }
 }
+
+/**
+ * Langues d'une école : lesquelles sont proposées, laquelle par défaut.
+ *
+ * Écrites dans `schools.features` en FUSIONNANT avec l'existant : les
+ * modules activés vivent dans le même objet, et les écraser couperait les
+ * paiements d'une école parce qu'on a retiré l'anglais.
+ */
+export async function adminSetSchoolLanguages(
+  schoolId: string,
+  enabled: string[],
+  defaultLocale: string,
+): Promise<ActionResult> {
+  try {
+    await requireSuperAdmin();
+    if (!schoolId) return actionError("École requise.", "validate");
+
+    const { LOCALES, isLocale } = await import("@/lib/i18n/locales");
+    // On ne garde que des langues connues, dans l'ordre de référence.
+    const langs = LOCALES.filter((l) => enabled.includes(l));
+    if (langs.length === 0) {
+      return actionError("Gardez au moins une langue.", "validate");
+    }
+    if (!isLocale(defaultLocale) || !langs.includes(defaultLocale)) {
+      return actionError(
+        "La langue par défaut doit faire partie des langues proposées.",
+        "validate",
+      );
+    }
+
+    const admin = createAdminClient();
+    const { data: school, error: readErr } = await admin
+      .from("schools")
+      .select("features")
+      .eq("id", schoolId)
+      .maybeSingle();
+    if (readErr) return actionError(readErr.message, "read");
+    if (!school) return actionError("École introuvable.", "read");
+
+    const features = {
+      ...(((school as any).features ?? {}) as Record<string, unknown>),
+      languages: langs,
+      defaultLanguage: defaultLocale,
+    };
+    const { error } = await admin
+      .from("schools")
+      .update({ features })
+      .eq("id", schoolId);
+    if (error) return actionError(error.message, "update");
+
+    revalidatePath(`/adash/schools/${schoolId}`);
+    // Les pages de l'école relisent la langue au prochain chargement.
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "adminSetSchoolLanguages");
+  }
+}

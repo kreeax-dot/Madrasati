@@ -1,5 +1,6 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
+import { localeTag, type Locale } from "@/lib/i18n/locales";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
@@ -13,13 +14,14 @@ export function formatCurrency(amount: number, currency = "DZD") {
   }).format(amount);
 }
 
-export function formatDate(value: string | Date) {
+export function formatDate(value: string | Date, locale: Locale = "fr") {
   const d = typeof value === "string" ? new Date(value) : value;
-  return new Intl.DateTimeFormat("fr-FR", {
+  return new Intl.DateTimeFormat(localeTag(locale), {
     day: "2-digit",
     month: "short",
     year: "numeric",
-  }).format(d);
+    numberingSystem: "latn",
+  } as Intl.DateTimeFormatOptions).format(d);
 }
 
 export function initials(name: string) {

@@ -16,7 +16,7 @@ import {
   ChildTodayCard,
   type ChildToday,
 } from "@/components/parent/ChildTodayCard";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { algiersNow } from "@/lib/week";
 import { SubjectLabel } from "@/components/ui/SubjectDot";
 import { TodayTimeline } from "@/components/schedule/TodayTimeline";
@@ -496,7 +496,7 @@ export default async function DashboardPage() {
                       {h.title}
                     </p>
                   </div>
-                  <span className="badge-neutral shrink-0">{formatDate(h.due_date)}</span>
+                  <span className="badge-neutral shrink-0">{formatDate(h.due_date, getServerLocale())}</span>
                 </div>
               </li>
             ))}

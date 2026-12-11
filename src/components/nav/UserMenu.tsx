@@ -8,15 +8,19 @@ import { LogoutButton } from "./LogoutButton";
 import { initials } from "@/lib/utils";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { UserRole } from "@/types/database";
+import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
 
 export function UserMenu({
   fullName,
   email,
   role,
+  languages = [...LOCALES],
 }: {
   fullName: string;
   email: string;
   role: UserRole;
+  /** Langues proposées par l'école de la personne. */
+  languages?: Locale[];
 }) {
   const { locale, setLocale, t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -116,36 +120,34 @@ export function UserMenu({
                 <X className="h-4 w-4" />
               </button>
             </div>
-            <div className="border-b border-slate-100 p-3">
-              <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                <Globe className="h-3 w-3" />
-                {t("lang.label")}
-              </p>
-              <div className="grid grid-cols-2 gap-1 rounded-xl bg-slate-100 p-1">
-                <button
-                  type="button"
-                  onClick={() => setLocale("fr")}
-                  className={`rounded-lg py-1.5 text-sm font-medium transition ${
-                    locale === "fr"
-                      ? "bg-white text-slate-900 shadow-soft"
-                      : "text-slate-500"
-                  }`}
+            {/* Une seule langue proposée par l'école : rien à choisir. */}
+            {languages.length > 1 && (
+              <div className="border-b border-trait p-3">
+                <p className="mb-2 inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-texte-2">
+                  <Globe className="h-3 w-3" />
+                  {t("lang.label")}
+                </p>
+                <div
+                  className="grid gap-1 rounded-md border border-trait bg-white p-1"
+                  style={{ gridTemplateColumns: `repeat(${languages.length}, minmax(0, 1fr))` }}
                 >
-                  {t("lang.french")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLocale("ar")}
-                  className={`rounded-lg py-1.5 text-sm font-medium transition ${
-                    locale === "ar"
-                      ? "bg-white text-slate-900 shadow-soft"
-                      : "text-slate-500"
-                  }`}
-                >
-                  {t("lang.arabic")}
-                </button>
+                  {languages.map((l) => (
+                    <button
+                      key={l}
+                      type="button"
+                      lang={l}
+                      onClick={() => setLocale(l)}
+                      aria-pressed={locale === l}
+                      className={`rounded py-1.5 text-sm font-medium transition ${
+                        locale === l ? "bg-encre text-white" : "text-texte-2 hover:text-encre"
+                      }`}
+                    >
+                      {LOCALE_LABELS[l]}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
             <div className="p-2">
               {/* Le guide de première visite peut être revu à tout moment
                   par les familles et les élèves, à qui il s'adresse. */}

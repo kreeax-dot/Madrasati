@@ -1,5 +1,6 @@
 "use client";
 
+import { timeAgo } from "@/lib/time-ago";
 import { useState, useTransition } from "react";
 import {
   AlertTriangle,
@@ -28,20 +29,9 @@ type Msg = {
   canReply?: boolean;
 };
 
-function timeAgo(iso: string) {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diff < 60) return "à l'instant";
-  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
-  if (diff < 604800) return `il y a ${Math.floor(diff / 86400)} j`;
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function MessagesInbox({ messages }: { messages: Msg[] }) {
+  const { locale } = useTranslation();
   const [open, setOpen] = useState<string | null>(null);
   const [optimisticRead, setOptimisticRead] = useState<Set<string>>(new Set());
   const [, startReadTransition] = useTransition();
@@ -92,7 +82,7 @@ export function MessagesInbox({ messages }: { messages: Msg[] }) {
                     {senderName}
                   </p>
                   <span className="shrink-0 text-[11px] text-slate-400">
-                    {timeAgo(m.created_at)}
+                    {timeAgo(m.created_at, locale)}
                   </span>
                 </div>
                 <p

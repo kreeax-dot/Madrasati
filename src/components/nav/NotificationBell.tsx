@@ -1,5 +1,6 @@
 "use client";
 
+import { timeAgo } from "@/lib/time-ago";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { Bell, Inbox, Loader2, X } from "lucide-react";
@@ -10,18 +11,6 @@ import type { NotifItem } from "@/lib/notifications";
 
 const STORAGE_PREFIX = "madrasati:notif:lastSeen:";
 
-function timeAgo(iso: string) {
-  const diff = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
-  if (diff < 60) return "à l'instant";
-  if (diff < 3600) return `il y a ${Math.floor(diff / 60)} min`;
-  if (diff < 86400) return `il y a ${Math.floor(diff / 3600)} h`;
-  if (diff < 604800) return `il y a ${Math.floor(diff / 86400)} j`;
-  return new Date(iso).toLocaleDateString("fr-FR", {
-    day: "2-digit",
-    month: "short",
-    year: "numeric",
-  });
-}
 
 export function NotificationBell({
   items,
@@ -30,7 +19,7 @@ export function NotificationBell({
   items: NotifItem[];
   userId: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [lastSeen, setLastSeen] = useState<string>("");
@@ -213,7 +202,7 @@ export function NotificationBell({
                             {n.title}
                           </p>
                           <span className="shrink-0 text-[11px] text-slate-400">
-                            {timeAgo(n.timestamp)}
+                            {timeAgo(n.timestamp, locale)}
                           </span>
                         </div>
                         {n.body && (

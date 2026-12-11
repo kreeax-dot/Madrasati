@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { amountInWords } from "@/lib/amount-words";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { PrintButton } from "@/components/payments/PrintButton";
 
 /**
@@ -137,7 +137,7 @@ export default async function ReceiptPage({
             <Field label={st("common.description")} value={payment.description} />
             <Field
               label={isPaid ? st("receipt.paidOn") : st("page.payments.dueOn")}
-              value={formatDate(isPaid && payment.paid_at ? payment.paid_at : payment.due_date)}
+              value={formatDate(isPaid && payment.paid_at ? payment.paid_at : payment.due_date, getServerLocale())}
             />
             {isPaid && (
               <Field label={st("receipt.method")} value={methodLabel} />
@@ -171,7 +171,7 @@ export default async function ReceiptPage({
         {/* Pied : signature */}
         <footer className="flex items-end justify-between gap-6 border-t border-slate-200 p-5 pt-8">
           <p className="text-[10px] text-slate-400">
-            {formatDate(new Date())}
+            {formatDate(new Date(), getServerLocale())}
           </p>
           <div className="text-center">
             <div className="h-10 w-40 border-b border-slate-300" />

@@ -1,3 +1,4 @@
+import { localeTag } from "@/lib/i18n/locales";
 import Link from "next/link";
 import { features, type FeatureKey } from "@/lib/features";
 import { getServerLocale, st } from "@/lib/i18n/server";
@@ -9,7 +10,7 @@ import { getServerLocale, st } from "@/lib/i18n/server";
 /** « Mardi 8 décembre » puis « Bonjour Sami ». */
 export function Greeting({ name }: { name: string }) {
   const locale = getServerLocale();
-  const date = new Date().toLocaleDateString(locale === "ar" ? "ar-DZ" : "fr-FR", {
+  const date = new Date().toLocaleDateString(localeTag(locale), {
     weekday: "long",
     day: "numeric",
     month: "long",

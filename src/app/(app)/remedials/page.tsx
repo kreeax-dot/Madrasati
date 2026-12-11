@@ -1,5 +1,5 @@
 import { Repeat } from "lucide-react";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
@@ -109,7 +109,7 @@ function Shell({
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-texte-2">
-                    {formatDate(r.session_date)}
+                    {formatDate(r.session_date, getServerLocale())}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">
                     {r.reason ?? "Rattrapage"}

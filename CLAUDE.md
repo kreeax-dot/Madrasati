@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v42** (see `src/lib/version.ts` for the changelog).
+- Current version: **v43** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -160,7 +160,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   cause the exact bugs we've chased for weeks.
 - Use `st()` (server-side) or `useTranslation()` (client) for every
   visible string. Dictionary is in `src/lib/i18n/dictionary.ts`.
-  FR + AR, RTL auto-applied via `<html dir>`.
+  FR + AR + EN (`lib/i18n/en.ts`), RTL auto-applied via `<html dir>`.
+  Toute nouvelle clé s'ajoute dans LES TROIS (une clé absente retombe sur
+  le français). Dates : `formatDate(v, locale)`, `localeTag()`, `timeAgo()`.
 - For media uploads, use the user-scoped client when possible; upload is
   always best-effort (wrap in try/catch, swallow, log). Never block the
   primary action on a storage failure.
@@ -291,7 +293,14 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   état porté par l'URL (`?page=`, `?status=`)
 - **Password reset** → 3-step OTP flow in `/login` → "Mot de passe oublié"
 - **Student signup via code** → 2-step OTP flow (form → OTP verify)
-- **i18n toggle** → `LanguageToggle` in header (FR ↔ AR)
+- **Langues par école** (v43) → `schools.features.languages` (proposées) et
+  `features.defaultLanguage`, lues par `lib/school-languages.ts`, réglées par
+  le super-admin sur `/adash/schools/[id]` (`LanguageSettings`,
+  `adminSetSchoolLanguages`). Absentes = les trois, français par défaut.
+  `LocaleGuard` dans `(app)/layout` applique la langue par défaut à qui n'a
+  pas CHOISI (cookie `madrasati_locale_chosen`) et chasse une langue retirée.
+  `updateSchoolFeatures` FUSIONNE avec l'existant — ne jamais réécrire
+  `features` en entier, les langues y vivent aussi.
 - **PWA update** → `public/sw.js` nuclear-reset on version change,
   `PWARegister` auto-reload, `/force-update` escape hatch for stuck users
 - **Console super-admin** → `/adash` (anciennement `/admin`), avec son PROPRE

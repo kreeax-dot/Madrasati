@@ -1,6 +1,8 @@
 "use client";
 
 import { Logo } from "@/components/brand/Logo";
+import { LOCALES, LOCALE_LABELS } from "@/lib/i18n/locales";
+import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import {
@@ -34,11 +36,9 @@ type SignupStep = "code" | "form";
 type CodeKind = "student" | "parent" | "director" | "teacher";
 type ForgotStep = "email" | "otp" | "password" | "done";
 
-const ERROR_MESSAGES: Record<string, string> = {
-  no_profile:
-    "Votre compte n'est pas configuré. Contactez le directeur de votre école.",
-  no_school:
-    "Votre compte n'est associé à aucune école. Contactez votre directeur.",
+const ERROR_MESSAGES: Record<string, DictionaryKey> = {
+  no_profile: "auth.errNoProfile",
+  no_school: "auth.errNoSchool",
 };
 
 export default function LoginPage() {
@@ -86,7 +86,7 @@ function LoginInner() {
   // Surface server-side errors that arrived via ?e=…
   useEffect(() => {
     const e = searchParams.get("e");
-    if (e && ERROR_MESSAGES[e]) setError(ERROR_MESSAGES[e]);
+    if (e && ERROR_MESSAGES[e]) setError(t(ERROR_MESSAGES[e]));
   }, [searchParams]);
 
   /**
@@ -334,7 +334,7 @@ function LoginInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="input"
-              placeholder="vous@exemple.com"
+              placeholder={t("auth.emailPlaceholder")}
             />
           </div>
           <div>
@@ -470,7 +470,7 @@ function LoginInner() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="input disabled:bg-slate-100 disabled:text-slate-500"
-              placeholder="vous@exemple.com"
+              placeholder={t("auth.emailPlaceholder")}
               /* Code directeur : l'adresse vient de l'école, la changer ici
                  ferait diverger le compte du code émis. */
               disabled={codeEmailLocked}
@@ -594,7 +594,7 @@ function ForgotPasswordSection({
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className="input"
-              placeholder="vous@exemple.com"
+              placeholder={t("auth.emailPlaceholder")}
             />
           </div>
           {error && <ErrorBox>{error}</ErrorBox>}
@@ -684,10 +684,9 @@ function ForgotPasswordSection({
 
 function LoginLanguageSwitch() {
   const { locale, setLocale } = useTranslation();
-  const options = [
-    { value: "fr" as const, label: "Français" },
-    { value: "ar" as const, label: "العربية" },
-  ];
+  // L'école n'est pas encore connue : les trois langues sont proposées. Une
+  // fois connecté, seules celles de l'école restent (voir LocaleGuard).
+  const options = LOCALES.map((value) => ({ value, label: LOCALE_LABELS[value] }));
   return (
     <div className="flex justify-end">
       <div
@@ -704,7 +703,7 @@ function LoginLanguageSwitch() {
               lang={o.value}
               aria-pressed={active}
               onClick={() => setLocale(o.value)}
-              className={`px-3.5 py-1.5 transition ${i > 0 ? "border-s border-trait" : ""} ${
+              className={`px-3 py-1.5 transition ${i > 0 ? "border-s border-trait" : ""} ${
                 active ? "bg-encre text-white" : "text-texte-2 hover:text-encre"
               }`}
             >

@@ -61,9 +61,24 @@ export async function updateSchoolFeatures(
   await requireRole(["super_admin"]);
   if (!schoolId) throw new Error("École requise");
   const admin = createAdminClient();
+  // Fusion avec l'existant : `features` porte aussi les langues de l'école
+  // (réglées à part). Écrire l'objet tel que l'écran l'a chargé effacerait
+  // un changement de langue fait entre-temps.
+  const { data: current } = await admin
+    .from("schools")
+    .select("features")
+    .eq("id", schoolId)
+    .maybeSingle();
+  const booleans = Object.fromEntries(
+    Object.entries(features).filter(([, v]) => typeof v === "boolean"),
+  );
+  const merged = {
+    ...(((current as any)?.features ?? {}) as Record<string, unknown>),
+    ...booleans,
+  };
   const { error } = await admin
     .from("schools")
-    .update({ features })
+    .update({ features: merged })
     .eq("id", schoolId);
   if (error) {
     if (error.message?.toLowerCase().includes("does not exist")) {

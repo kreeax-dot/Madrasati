@@ -30,7 +30,7 @@ export function ExamEditor({
   /** Date du jour calculée côté serveur — voir ExamPlanner. */
   todayIso: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [open, setOpen] = useState(false);
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
@@ -173,7 +173,7 @@ export function ExamEditor({
                     {h.subject} · {h.classes?.name ?? ""}
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-slate-900">
-                    {formatDate(h.exam_date)}
+                    {formatDate(h.exam_date, locale)}
                   </p>
                   {h.description && (
                     <p className="mt-1 text-sm text-slate-600">{h.description}</p>

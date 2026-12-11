@@ -28,7 +28,7 @@ export function HomeworkEditor({
   subjectsByClass?: Record<string, string[]>;
   homework: Hw[];
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [open, setOpen] = useState(false);
   const [classId, setClassId] = useState(classes[0]?.id ?? "");
   const [pending, startTransition] = useTransition();
@@ -158,7 +158,7 @@ export function HomeworkEditor({
                     <p className="mt-1 text-sm text-slate-600">{h.description}</p>
                   )}
                   <p className="mt-2 text-xs text-slate-400">
-                    {t("homework.dueOn")} {formatDate(h.due_date)}
+                    {t("homework.dueOn")} {formatDate(h.due_date, locale)}
                   </p>
                 </div>
                 <button

@@ -1,5 +1,5 @@
 import { Check, Clock, Wallet } from "lucide-react";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
@@ -177,7 +177,7 @@ export default async function PaymentsPage({
           </p>
           <p className="mt-2 text-sm text-texte">{next.description}</p>
           <p className="mt-1 text-xs font-semibold text-marge">
-            {st("page.payments.payBefore")} {formatDate(next.due_date)}
+            {st("page.payments.payBefore")} {formatDate(next.due_date, getServerLocale())}
           </p>
         </div>
       ) : (
@@ -264,8 +264,8 @@ function PaymentRow({
         <p className="mt-0.5 truncate text-xs text-slate-500">
           {payment.students?.full_name ?? "—"} ·{" "}
           {historic && payment.paid_at
-            ? `${st("page.payments.paidOn")} ${formatDate(payment.paid_at)}`
-            : `${st("page.payments.dueOn")} ${formatDate(payment.due_date)}`}
+            ? `${st("page.payments.paidOn")} ${formatDate(payment.paid_at, getServerLocale())}`
+            : `${st("page.payments.dueOn")} ${formatDate(payment.due_date, getServerLocale())}`}
         </p>
       </div>
       <div className="text-right">

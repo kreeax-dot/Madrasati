@@ -3,7 +3,7 @@ import { TopBar } from "@/components/nav/TopBar";
 import { Realtime } from "@/components/Realtime";
 import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
-import { st } from "@/lib/i18n/server";
+import { st, getServerLocale } from "@/lib/i18n/server";
 import { formatDate } from "@/lib/utils";
 import { AnnouncementComposer } from "@/components/announcements/AnnouncementComposer";
 import { AnnouncementDeleteButton } from "@/components/announcements/AnnouncementDeleteButton";
@@ -118,7 +118,7 @@ export default async function AnnouncementsPage() {
                         {a.title}
                       </p>
                       <span className="shrink-0 text-[11px] text-texte-2">
-                        {formatDate(a.created_at)}
+                        {formatDate(a.created_at, getServerLocale())}
                       </span>
                     </div>
                     {/* À qui elle s'adresse : une classe, ou toute l'école. */}

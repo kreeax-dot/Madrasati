@@ -47,7 +47,7 @@ export function PaymentsExplorer({
   /** Filtre de statut appliqué côté serveur, via l'URL. */
   statusFilter?: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   // Le filtre de statut est passé en URL pour qu'il porte sur TOUTE la base
   // et pas seulement sur les 100 lignes chargées. La recherche texte, elle,
   // reste locale à la page affichée — c'est signalé à l'utilisateur.
@@ -204,7 +204,7 @@ export function PaymentsExplorer({
                     {p.description}
                   </p>
                   <p className="truncate text-xs text-slate-500">
-                    {p.students?.full_name ?? "—"} · {formatDate(p.due_date)}
+                    {p.students?.full_name ?? "—"} · {formatDate(p.due_date, locale)}
                   </p>
                 </div>
                 <div className="text-right">

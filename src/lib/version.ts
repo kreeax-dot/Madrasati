@@ -2,6 +2,15 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v43 — ANGLAIS, troisième langue (dictionnaire complet, `lib/i18n/en.ts`).
+//         Langues PAR ÉCOLE, réglées par le super-admin sur la fiche de
+//         l'école : lesquelles sont proposées (au moins une) et laquelle par
+//         défaut. Rangées dans `schools.features` — pas de migration.
+//         `LocaleGuard` applique la langue par défaut à qui n'a rien choisi
+//         et retire une langue désactivée ; la connexion propose les trois
+//         (l'école n'est pas encore connue). Dates et « il y a 5 min »
+//         suivent la langue. Les réglages de modules fusionnent désormais
+//         avec l'existant au lieu d'écraser l'objet.
 //   v42 — Annonces ciblées : au-dessus du titre, « Destinataires » — toute
 //         l'école (par défaut) ou une classe. Une annonce de classe n'est
 //         lue que par ses élèves et leurs parents (policy réécrite, avec la
@@ -355,7 +364,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v42";
+export const APP_VERSION = "v43";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

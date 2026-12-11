@@ -1,5 +1,6 @@
 "use client";
 
+import { localeTag } from "@/lib/i18n/locales";
 import { useEffect, useMemo, useState } from "react";
 import { Check } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
@@ -118,7 +119,7 @@ export function HomeworkList({
   const dateLabel = (iso: string) => {
     const [y, m, d] = iso.split("-").map(Number);
     return new Date(y, m - 1, d, 12)
-      .toLocaleDateString(locale === "ar" ? "ar-DZ" : "fr-FR", {
+      .toLocaleDateString(localeTag(locale), {
         weekday: "short",
         day: "numeric",
         month: "short",

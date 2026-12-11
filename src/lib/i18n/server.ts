@@ -5,6 +5,7 @@ import {
   t as translate,
   type DictionaryKey,
 } from "./dictionary";
+import { dirOf, isLocale } from "./locales";
 
 export const LOCALE_COOKIE = "madrasati_locale";
 
@@ -20,9 +21,7 @@ export const LOCALE_COOKIE = "madrasati_locale";
 export function getServerLocale(): Locale {
   try {
     const v = cookies().get(LOCALE_COOKIE)?.value;
-    if (v === "fr") return "fr";
-    if (v === "ar") return "ar";
-    return DEFAULT_LOCALE;
+    return isLocale(v) ? v : DEFAULT_LOCALE;
   } catch {
     return DEFAULT_LOCALE;
   }
@@ -34,5 +33,18 @@ export function st(key: DictionaryKey): string {
 }
 
 export function serverDir(): "ltr" | "rtl" {
-  return getServerLocale() === "ar" ? "rtl" : "ltr";
+  return dirOf(getServerLocale());
+}
+
+/**
+ * Vrai si la personne a CHOISI sa langue elle-même (sélecteur de la
+ * connexion ou du menu). Sinon, la langue par défaut de l'école s'applique.
+ */
+export const LOCALE_CHOSEN_COOKIE = "madrasati_locale_chosen";
+export function hasChosenLocale(): boolean {
+  try {
+    return cookies().get(LOCALE_CHOSEN_COOKIE)?.value === "1";
+  } catch {
+    return false;
+  }
 }

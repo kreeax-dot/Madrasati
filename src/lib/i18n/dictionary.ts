@@ -311,8 +311,7 @@ export const fr = {
   "page.announcements.empty": "Aucune annonce pour le moment.",
   "page.announcements.newCta": "Nouvelle annonce",
   "page.announcements.composeTitle": "Nouvelle annonce",
-  "page.announcements.composeHint":
-    "Envoyée à TOUS les élèves et parents de l'école.",
+  "page.announcements.composeHint": "À toute l'école, ou à une seule classe.",
   "page.announcements.fieldTitle": "Titre",
   "page.announcements.fieldBody": "Contenu",
   "page.announcements.titlePlaceholder": "Réunion parents-professeurs",
@@ -516,7 +515,7 @@ export const fr = {
   "tour.bell.title": "Les notifications",
   "tour.bell.body": "Une annonce, un nouveau devoir, un message : tout arrive ici. Le chiffre indique ce que vous n'avez pas encore vu.",
   "tour.profile.title": "Votre compte",
-  "tour.profile.body": "Changez la langue (français ou arabe), revoyez ce guide ou déconnectez-vous.",
+  "tour.profile.body": "Changez la langue, revoyez ce guide ou déconnectez-vous.",
   "tour.end.title": "Vous êtes prêt",
   "tour.end.body": "Bonne utilisation ! Ce guide reste disponible dans le menu de votre compte.",
   // ── Annonces ciblées (v22) ────────────────────────────────────────────────
@@ -525,6 +524,23 @@ export const fr = {
   "announcement.oneClass": "Une classe",
   "announcement.audienceHint": "Une annonce de classe n'est vue que par ses élèves et leurs parents.",
   "announcement.deleteConfirm": "Supprimer cette annonce ? Elle disparaîtra aussi pour les familles.",
+  "lang.english": "English",
+  "langs.title": "Langues",
+  "langs.hint": "Langues proposées aux utilisateurs de cette école. La langue par défaut s'applique à qui n'en a pas choisi.",
+  "langs.enabled": "Proposée",
+  "langs.default": "Par défaut",
+  "langs.saved": "Langues enregistrées.",
+  "langs.atLeastOne": "Gardez au moins une langue.",
+  "exam.prevWeek": "Semaine précédente",
+  "exam.nextWeekNav": "Semaine suivante",
+  "exam.thisWeek": "Cette semaine",
+  "exam.nextWeek": "Semaine prochaine",
+  "exam.countOne": "examen",
+  "exam.countMany": "examens",
+  "exam.noneThatWeek": "Aucun examen cette semaine-là.",
+  "auth.emailPlaceholder": "vous@exemple.com",
+  "auth.errNoProfile": "Votre compte n'est pas configuré. Contactez le directeur de votre école.",
+  "auth.errNoSchool": "Votre compte n'est associé à aucune école. Contactez votre directeur.",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -800,8 +816,7 @@ export const ar: Partial<Dictionary> = {
   "page.announcements.empty": "لا توجد إعلانات حاليًا.",
   "page.announcements.newCta": "إعلان جديد",
   "page.announcements.composeTitle": "إعلان جديد",
-  "page.announcements.composeHint":
-    "يُرسل إلى جميع تلاميذ المدرسة وأوليائهم.",
+  "page.announcements.composeHint": "إلى كل المدرسة أو إلى قسم واحد.",
   "page.announcements.fieldTitle": "العنوان",
   "page.announcements.fieldBody": "المحتوى",
   "page.announcements.titlePlaceholder": "اجتماع الأولياء",
@@ -1039,7 +1054,7 @@ export const ar: Partial<Dictionary> = {
   "tour.bell.title": "الإشعارات",
   "tour.bell.body": "إعلان، واجب جديد، رسالة: كل شيء يصل هنا. الرقم يدل على ما لم تطّلع عليه بعد.",
   "tour.profile.title": "حسابك",
-  "tour.profile.body": "غيّر اللغة (الفرنسية أو العربية)، أعد عرض هذا الدليل أو سجّل الخروج.",
+  "tour.profile.body": "غيّر اللغة، أعد عرض هذا الدليل أو سجّل الخروج.",
   "tour.end.title": "أنت جاهز",
   "tour.end.body": "استخدامًا موفّقًا! يبقى هذا الدليل متاحًا في قائمة حسابك.",
   // ── Annonces ciblées (v22) ────────────────────────────────────────────────
@@ -1048,9 +1063,28 @@ export const ar: Partial<Dictionary> = {
   "announcement.oneClass": "قسم واحد",
   "announcement.audienceHint": "إعلان القسم لا يراه إلا تلاميذه وأولياؤهم.",
   "announcement.deleteConfirm": "حذف هذا الإعلان؟ سيختفي أيضًا لدى العائلات.",
+  "lang.english": "English",
+  "langs.title": "اللغات",
+  "langs.hint": "اللغات المتاحة لمستخدمي هذه المدرسة. تُطبَّق اللغة الافتراضية على من لم يختر لغة.",
+  "langs.enabled": "متاحة",
+  "langs.default": "افتراضية",
+  "langs.saved": "تم حفظ اللغات.",
+  "langs.atLeastOne": "احتفظ بلغة واحدة على الأقل.",
+  "exam.prevWeek": "الأسبوع السابق",
+  "exam.nextWeekNav": "الأسبوع التالي",
+  "exam.thisWeek": "هذا الأسبوع",
+  "exam.nextWeek": "الأسبوع القادم",
+  "exam.countOne": "امتحان",
+  "exam.countMany": "امتحانات",
+  "exam.noneThatWeek": "لا توجد امتحانات في هذا الأسبوع.",
+  "auth.emailPlaceholder": "you@example.com",
+  "auth.errNoProfile": "حسابك غير مُهيّأ. تواصل مع مدير مدرستك.",
+  "auth.errNoSchool": "حسابك غير مرتبط بأي مدرسة. تواصل مع مديرك.",
 };
 
-export type Locale = "fr" | "ar";
+import { en } from "./en";
+import type { Locale } from "./locales";
+export type { Locale } from "./locales";
 
 /**
  * Langue par défaut de l'application — UN SEUL ENDROIT À CHANGER.
@@ -1068,5 +1102,6 @@ export const DEFAULT_LOCALE: Locale = "fr";
 
 export function t(locale: Locale, key: DictionaryKey): string {
   if (locale === "ar") return ar[key] ?? fr[key];
+  if (locale === "en") return en[key] ?? fr[key];
   return fr[key];
 }

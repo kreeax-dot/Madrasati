@@ -1,5 +1,6 @@
 "use client";
 
+import { localeTag } from "@/lib/i18n/locales";
 import { useMemo, useState } from "react";
 import { CalendarRange, ChevronLeft, ChevronRight } from "lucide-react";
 import { SubjectDot } from "@/components/ui/SubjectDot";
@@ -63,7 +64,7 @@ export function ExamPlanner({
   /** Date du jour au format YYYY-MM-DD, calculée côté serveur. */
   todayIso: string;
 }) {
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [weekOffset, setWeekOffset] = useState(0);
 
   const weekStart = useMemo(() => {
@@ -89,11 +90,11 @@ export function ExamPlanner({
 
   const total = columns.reduce((n, c) => n + c.items.length, 0);
 
-  const label = `${weekStart.toLocaleDateString("fr-FR", {
+  const label = `${weekStart.toLocaleDateString(localeTag(locale), {
     day: "numeric",
     month: "short",
   })} → ${new Date(weekStart.getTime() + 4 * 86400000).toLocaleDateString(
-    "fr-FR",
+    localeTag(locale),
     { day: "numeric", month: "short" },
   )}`;
 
@@ -104,7 +105,7 @@ export function ExamPlanner({
           type="button"
           onClick={() => setWeekOffset((v) => v - 1)}
           className="btn-ghost px-3 py-2"
-          aria-label="Semaine précédente"
+          aria-label={t("exam.prevWeek")}
         >
           <ChevronLeft className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -113,10 +114,10 @@ export function ExamPlanner({
           <p className="truncate text-sm font-semibold text-slate-900">{label}</p>
           <p className="text-[11px] text-slate-400">
             {weekOffset === 0
-              ? "Cette semaine"
+              ? t("exam.thisWeek")
               : weekOffset === 1
-                ? "Semaine prochaine"
-                : `${total} examen${total > 1 ? "s" : ""}`}
+                ? t("exam.nextWeek")
+                : `${total} ${t(total > 1 ? "exam.countMany" : "exam.countOne")}`}
           </p>
         </div>
 
@@ -124,7 +125,7 @@ export function ExamPlanner({
           type="button"
           onClick={() => setWeekOffset((v) => v + 1)}
           className="btn-ghost px-3 py-2"
-          aria-label="Semaine suivante"
+          aria-label={t("exam.nextWeekNav")}
         >
           <ChevronRight className="h-4 w-4 rtl:rotate-180" />
         </button>
@@ -150,7 +151,7 @@ export function ExamPlanner({
                     {t(DAY_KEYS[day])}
                   </p>
                   <p className="text-[11px] text-texte-2">
-                    {date.toLocaleDateString("fr-FR", {
+                    {date.toLocaleDateString(localeTag(locale), {
                       day: "numeric",
                       month: "short",
                     })}
@@ -192,7 +193,7 @@ export function ExamPlanner({
       {total === 0 && (
         <p className="flex items-center justify-center gap-2 text-center text-xs text-slate-400">
           <CalendarRange className="h-3.5 w-3.5" />
-          Aucun examen cette semaine-là.
+          {t("exam.noneThatWeek")}
         </p>
       )}
     </div>
