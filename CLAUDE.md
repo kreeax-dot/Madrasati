@@ -27,7 +27,9 @@ Charte de Nour, dessinée avec Claude Design. Tout nouvel écran la respecte.
   24 px minimum. L'icône du store (papier ligné) est `public/brand/app-icon.png`.
 - **Couleurs** : encre `#1E3A7B` (titres, actif), bleu `#2747D9` (boutons,
   liens), marge `#D2432F` **seulement l'urgent** (impayé, retard, examen),
-  Séyès `#DCE5F3` (sélection, en cours), papier `#FAF8F3`, trait `#E6E1D6`.
+  Séyès `#DCE5F3` (sélection, en cours), fond `#FAFAFA` (classe `papier`), trait `#E4E4E7`. Gris NEUTRES (v44) :
+  le fond crème faisait « interface générée par IA ». Le beige `#F5F1E9`
+  n'existe plus que dans le papier ligné et le logo.
   Classes Tailwind : `encre`, `bleu`, `marge`, `marge-bg`, `seyes`, `papier`,
   `trait`, `texte`, `texte-2`. Les échelles `slate`, `brand` et `red` sont
   REDÉFINIES dans `tailwind.config.ts` sur ces valeurs.

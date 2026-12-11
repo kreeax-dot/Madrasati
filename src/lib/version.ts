@@ -2,6 +2,9 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v44 — Fond de page gris très clair (#FAFAFA) au lieu du beige, et gris
+//         chauds remplacés par des gris neutres (traits, textes). Le beige
+//         reste dans le papier ligné de la connexion et dans le logo.
 //   v43 — ANGLAIS, troisième langue (dictionnaire complet, `lib/i18n/en.ts`).
 //         Langues PAR ÉCOLE, réglées par le super-admin sur la fiche de
 //         l'école : lesquelles sont proposées (au moins une) et laquelle par
@@ -364,7 +367,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v43";
+export const APP_VERSION = "v44";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

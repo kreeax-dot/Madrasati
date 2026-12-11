@@ -12,8 +12,9 @@ import type { Config } from "tailwindcss";
  *
  * Plutôt que de réécrire 650 classes `slate-*` et 120 classes `brand-*`, on
  * redéfinit les ÉCHELLES elles-mêmes :
- *   • `slate` devient une gamme de gris chauds, du papier (#FAF8F3) au texte
- *     (#1C1C1A), en passant par le trait (#E6E1D6) ;
+ *   • `slate` devient une gamme de gris NEUTRES, du fond (#FAFAFA) au texte
+ *     (#1C1C1E), en passant par le trait (#E4E4E7) — v44 : les gris chauds
+ *     donnaient un air de « projet généré par IA » ;
  *   • `brand` devient la gamme du bleu — 600 = bleu des boutons, 800 = encre ;
  *   • `red` se cale sur la marge (#D2432F).
  * Chaque écran change donc d'un coup, et de façon cohérente : un composant
@@ -37,10 +38,10 @@ const config: Config = {
         bleu: "#2747D9",
         marge: { DEFAULT: "#D2432F", bg: "#FBE9E5" },
         seyes: "#DCE5F3",
-        papier: "#FAF8F3",
+        papier: "#FAFAFA",
         carte: "#FFFFFF",
-        trait: "#E6E1D6",
-        texte: { DEFAULT: "#1C1C1A", 2: "#6B6860" },
+        trait: "#E4E4E7",
+        texte: { DEFAULT: "#1C1C1E", 2: "#6B6B72" },
 
         // ── Bleu : 600 = boutons et liens, 800 = encre (titres, actif) ─────
         brand: {
@@ -56,19 +57,19 @@ const config: Config = {
           900: "#182F63",
         },
 
-        // ── Gris chauds : 50 = papier, 200 = trait, 500 = texte-2, 900 = texte
+        // ── Gris neutres : 50 = fond discret, 200 = trait, 500 = texte-2, 900 = texte
         slate: {
-          50: "#FAF8F3",
-          100: "#F3F0E8",
-          200: "#E6E1D6",
-          300: "#D3CDBF",
-          400: "#A09B90",
-          500: "#6B6860",
-          600: "#57544D",
-          700: "#3F3D38",
-          800: "#2A2926",
-          900: "#1C1C1A",
-          950: "#121211",
+          50: "#F7F7F8",
+          100: "#F1F1F3",
+          200: "#E4E4E7",
+          300: "#D1D1D6",
+          400: "#A1A1AA",
+          500: "#6B6B72",
+          600: "#55555C",
+          700: "#3F3F46",
+          800: "#2A2A2E",
+          900: "#1C1C1E",
+          950: "#121214",
         },
 
         // ── Rouge : la marge. Seulement l'urgent — impayé, retard, examen. ──
