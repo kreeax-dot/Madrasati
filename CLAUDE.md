@@ -112,6 +112,7 @@ without a restart.
 | v21 | rôle teacher, teacher_schools / _assignments / _codes, activity_log |
 | v22 | announcements.class_id (annonce de classe) + announcements_select qualifiée |
 | v23 | photos_select qualifiée : chaque famille ne voit que ses photos |
+| v24 | storage : plus de policy de lecture ouverte (on ne liste plus les fichiers) |
 
 (v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
