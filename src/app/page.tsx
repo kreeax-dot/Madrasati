@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Facebook, Instagram } from "lucide-react";
+import { ArrowRight, Facebook, Instagram, SlidersHorizontal } from "lucide-react";
+import { FACEBOOK_URL, INSTAGRAM_URL } from "@/lib/site";
 import { st } from "@/lib/i18n/server";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { features, type FeatureKey } from "@/lib/features";
@@ -31,18 +32,38 @@ export function generateMetadata(): Metadata {
   };
 }
 
-const INSTAGRAM = "https://www.instagram.com/madrasati.dz";
-const FACEBOOK = "https://www.facebook.com/madrasati.dz";
+const INSTAGRAM = INSTAGRAM_URL;
+const FACEBOOK = FACEBOOK_URL;
 
-const FEATURES: { key: FeatureKey; body: DictionaryKey }[] = [
-  { key: "schedule", body: "site.f.schedule" },
-  { key: "homework", body: "site.f.homework" },
-  { key: "grades", body: "site.f.grades" },
-  { key: "absences", body: "site.f.absences" },
-  { key: "messages", body: "site.f.messages" },
-  { key: "payments", body: "site.f.payments" },
-  { key: "canteen", body: "site.f.canteen" },
-  { key: "teachers", body: "site.f.teachers" },
+/**
+ * Les fonctionnalités, rangées en trois thèmes plutôt qu'en une longue
+ * grille de cartes identiques : on lit trois idées, pas neuf vignettes.
+ */
+const GROUPS: { title: DictionaryKey; items: { key: FeatureKey; body: DictionaryKey }[] }[] = [
+  {
+    title: "site.g.daily",
+    items: [
+      { key: "schedule", body: "site.f.schedule" },
+      { key: "absences", body: "site.f.absences" },
+      { key: "canteen", body: "site.f.canteen" },
+    ],
+  },
+  {
+    title: "site.g.school",
+    items: [
+      { key: "homework", body: "site.f.homework" },
+      { key: "grades", body: "site.f.grades" },
+      { key: "teachers", body: "site.f.teachers" },
+    ],
+  },
+  {
+    title: "site.g.family",
+    items: [
+      { key: "messages", body: "site.f.messages" },
+      { key: "photos", body: "site.f.photos" },
+      { key: "payments", body: "site.f.payments" },
+    ],
+  },
 ];
 
 const WHO: { title: DictionaryKey; body: DictionaryKey }[] = [
@@ -87,10 +108,10 @@ export default function HomePage() {
               {st("site.lead")}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <a href="#contact" className="btn-primary">
+              <Link href="/demo" className="btn-primary">
                 {st("site.ctaDemo")}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.8} />
-              </a>
+              </Link>
               <Link href="/login" className="btn-secondary">
                 {st("site.signin")}
               </Link>
@@ -103,24 +124,55 @@ export default function HomePage() {
 
         {/* ── Ce que fait l'application ─────────────────────────────── */}
         <section className="border-t border-trait bg-white">
-          <div className="mx-auto w-full max-w-5xl px-5 py-14 lg:px-8">
-            <h2 className="text-[26px] font-semibold leading-tight text-encre">
-              {st("site.featuresTitle")}
-            </h2>
-            <ul className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-              {FEATURES.map(({ key, body }) => {
-                const Icon = features[key].icon;
-                return (
-                  <li key={key} className="rounded-xl border border-trait p-4">
-                    <Icon className="h-5 w-5 text-encre" strokeWidth={1.6} aria-hidden />
-                    <h3 className="mt-3 text-[15px] font-semibold text-texte">
-                      {st(features[key].labelKey)}
-                    </h3>
-                    <p className="mt-1 text-sm leading-relaxed text-texte-2">{st(body)}</p>
-                  </li>
-                );
-              })}
-            </ul>
+          <div className="mx-auto w-full max-w-5xl px-5 py-16 lg:px-8">
+            <div className="mx-auto max-w-2xl text-center">
+              <h2 className="text-[28px] font-semibold leading-tight text-encre sm:text-[32px]">
+                {st("site.featuresTitle")}
+              </h2>
+              <p className="mt-3 text-[15px] leading-relaxed text-texte-2">
+                {st("site.featuresLead")}
+              </p>
+            </div>
+
+            <div className="mt-10 grid gap-4 lg:grid-cols-3">
+              {GROUPS.map((g, gi) => (
+                <section key={g.title} className="rounded-xl border border-trait bg-papier p-5">
+                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-texte-2">
+                    <span className="flex h-6 w-6 items-center justify-center rounded bg-encre text-[11px] text-white">
+                      {gi + 1}
+                    </span>
+                    {st(g.title)}
+                  </p>
+                  <ul className="mt-4 space-y-4">
+                    {g.items.map(({ key, body }) => {
+                      const Icon = features[key].icon;
+                      return (
+                        <li key={key} className="flex gap-3">
+                          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-seyes text-encre">
+                            <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
+                          </span>
+                          <div className="min-w-0">
+                            <h3 className="text-[15px] font-semibold text-texte">
+                              {st(features[key].labelKey)}
+                            </h3>
+                            <p className="mt-0.5 text-sm leading-relaxed text-texte-2">{st(body)}</p>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </section>
+              ))}
+            </div>
+
+            {/* Tout est modulable : dit une fois, clairement. */}
+            <div className="mx-auto mt-8 flex max-w-3xl flex-col items-center gap-3 rounded-xl border border-encre/20 bg-seyes/50 px-6 py-6 text-center">
+              <SlidersHorizontal className="h-6 w-6 text-encre" strokeWidth={1.6} aria-hidden />
+              <h3 className="text-[19px] font-semibold text-encre">{st("site.modularTitle")}</h3>
+              <p className="max-w-2xl text-[15px] leading-relaxed text-texte">
+                {st("site.modularBody")}
+              </p>
+            </div>
           </div>
         </section>
 
@@ -162,16 +214,30 @@ export default function HomePage() {
         </section>
 
         {/* ── Contact ───────────────────────────────────────────────── */}
+        {/*
+          Les textes reposent SUR les lignes du cahier : le papier est ligné
+          tous les 28 px, chaque texte occupe des lignes de 28 px, et un petit
+          décalage vertical pose la ligne de base du texte sur le trait.
+        */}
         <section id="contact" className="mx-auto w-full max-w-5xl scroll-mt-6 px-5 py-14 lg:px-8">
-          <div className="paper-ruled rounded-xl border border-trait pb-8 pe-6 ps-14 pt-8 sm:pe-10">
-            <h2 className="text-[26px] font-semibold leading-tight text-encre">
+          <div className="paper-ruled rounded-xl border border-trait pb-7 pe-6 ps-14 pt-7 sm:pe-10">
+            <h2 className="relative top-[6px] text-[22px] font-semibold leading-[28px] text-encre sm:text-[24px]">
               {st("site.contactTitle")}
             </h2>
-            <p className="mt-2 max-w-xl text-[15px] leading-relaxed text-texte">
+            <p className="relative top-[8px] max-w-xl text-[15px] leading-[28px] text-texte">
               {st("site.contactBody")}
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
-              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="btn-primary">
+            <div className="mt-[28px] flex min-h-[56px] flex-wrap items-center gap-3">
+              <Link href="/demo" className="btn-primary">
+                {st("site.ctaDemo")}
+                <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.8} />
+              </Link>
+            </div>
+            <p className="relative top-[8px] mt-[28px] text-[15px] leading-[28px] text-texte">
+              {st("site.contactSocial")}
+            </p>
+            <div className="flex min-h-[56px] flex-wrap items-center gap-3">
+              <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                 <Instagram className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 Instagram · madrasati.dz
               </a>

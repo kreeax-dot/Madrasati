@@ -50,6 +50,8 @@ export async function updateSession(request: NextRequest) {
   const isAuthPage = pathname.startsWith("/login") || isConsoleLogin;
   const isPublic =
     pathname === "/" ||
+    // Site public : demande de démonstration.
+    pathname === "/demo" ||
     // Échappatoire PWA : un client coincé sur un vieux service worker doit
     // pouvoir l'atteindre même sans session valide.
     pathname.startsWith("/force-update") ||

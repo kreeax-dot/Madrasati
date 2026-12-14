@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v46** (see `src/lib/version.ts` for the changelog).
+- Current version: **v47** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -113,6 +113,7 @@ without a restart.
 | v22 | announcements.class_id (annonce de classe) + announcements_select qualifiée |
 | v23 | photos_select qualifiée : chaque famille ne voit que ses photos |
 | v24 | storage : plus de policy de lecture ouverte (on ne liste plus les fichiers) |
+| v25 | demo_requests — demandes de démonstration du site public |
 
 (v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
@@ -236,6 +237,11 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Appel de classe** → `recordAttendance` + `AttendanceRoll` sur `/absences`.
   L'action REMPLACE l'appel du jour pour la classe (suppression puis
   réinsertion), donc refaire l'appel corrige au lieu de dupliquer.
+- **Demandes de démo** (v47) → `/demo` (public, `DemoForm`) →
+  `submitDemoRequest` (`actions/demo.ts`) → table `demo_requests` (v25) →
+  console `/adash/demandes`. Email via Resend seulement si `RESEND_API_KEY`
+  et `DEMO_NOTIFY_EMAIL` existent sur Vercel ; l'adresse de réception n'est
+  JAMAIS écrite dans le code. Réseaux de Madrasati : `lib/site.ts`.
 - **Site public et entrée de l'app** (v45) → `/` est le site public
   (`src/app/page.tsx`, textes `site.*` dans les trois langues) ; un compte
   connecté qui y arrive est envoyé sur `/dashboard` par le middleware.

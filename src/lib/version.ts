@@ -2,6 +2,14 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v47 — DEMANDE DE DÉMO : page /demo (formulaire + réseaux à côté),
+//         enregistrée dans `demo_requests` (migration v25), visible dans la
+//         console (/adash/demandes, statut nouvelle / contactée / traitée),
+//         email de prévenance via Resend si RESEND_API_KEY et
+//         DEMO_NOTIFY_EMAIL sont posés sur Vercel. Champ piège anti-robots,
+//         une demande par contact toutes les dix minutes.
+//         Site : fonctionnalités regroupées en trois thèmes, encadré « Tout
+//         s'adapte à votre école », contact posé sur les lignes du cahier.
 //   v46 — Erreurs de connexion traduites (« Invalid login credentials »
 //         devient « Email ou mot de passe incorrect. »), jamais le message
 //         brut. PHOTOS : la lecture laissait chaque famille voir toutes les
@@ -383,7 +391,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v46";
+export const APP_VERSION = "v47";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

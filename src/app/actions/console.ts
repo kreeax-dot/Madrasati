@@ -567,3 +567,26 @@ export async function adminSetSchoolBranding(
     return actionCatch(err, "adminSetSchoolBranding");
   }
 }
+
+/** Change le statut d'une demande de démonstration (v25). */
+export async function adminSetDemoStatus(
+  id: string,
+  status: "new" | "contacted" | "done",
+): Promise<ActionResult> {
+  try {
+    await requireSuperAdmin();
+    if (!id || !["new", "contacted", "done"].includes(status)) {
+      return actionError("Demande ou statut invalide.", "validate");
+    }
+    const { error } = await createAdminClient()
+      .from("demo_requests")
+      .update({ status })
+      .eq("id", id);
+    if (error) return actionError(error.message, "update");
+    revalidatePath("/adash/demandes");
+    revalidatePath("/adash");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "adminSetDemoStatus");
+  }
+}

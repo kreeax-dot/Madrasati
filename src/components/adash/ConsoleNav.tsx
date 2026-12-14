@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   GraduationCap,
+  Inbox,
   LayoutDashboard,
   School as SchoolIcon,
   UserCheck,
@@ -12,6 +13,7 @@ import {
 
 const ITEMS = [
   { href: "/adash", label: "Vue d'ensemble", icon: LayoutDashboard, exact: true },
+  { href: "/adash/demandes", label: "Demandes de démo", icon: Inbox },
   { href: "/adash/schools", label: "Écoles", icon: SchoolIcon },
   { href: "/adash/students", label: "Élèves", icon: GraduationCap },
   { href: "/adash/teachers", label: "Enseignants", icon: UserCheck },
