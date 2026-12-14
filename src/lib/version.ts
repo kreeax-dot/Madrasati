@@ -2,6 +2,10 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v48 — Site : titres des trois groupes de fonctionnalités en vrais
+//         titres séparés par un trait, phrase d'introduction explicite,
+//         ligne « en trois langues » retirée ; contact légèrement au-dessus
+//         des lignes du cahier, espace avant les boutons sur téléphone.
 //   v47 — DEMANDE DE DÉMO : page /demo (formulaire + réseaux à côté),
 //         enregistrée dans `demo_requests` (migration v25), visible dans la
 //         console (/adash/demandes, statut nouvelle / contactée / traitée),
@@ -391,7 +395,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v47";
+export const APP_VERSION = "v48";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

@@ -630,7 +630,7 @@ export const en: Partial<Record<DictionaryKey, string>> = {
   "demo.socialTitle": "Or message us directly",
   "demo.socialBody": "We also reply on Facebook and Instagram.",
   "demo.back": "Back to the site",
-  "site.featuresLead": "One app for daily life, schooling and the link with families.",
+  "site.featuresLead": "Here are Madrasati's features, grouped into three themes: everything your school needs, in one app.",
   "site.g.daily": "Daily life",
   "site.g.school": "Schooling",
   "site.g.family": "The link with families",

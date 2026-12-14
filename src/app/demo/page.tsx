@@ -46,10 +46,10 @@ export default function DemoPage() {
 
           {/* Textes posés sur les lignes du cahier (grille de 28 px). */}
           <aside className="paper-ruled rounded-xl border border-trait pb-7 pe-5 ps-12 pt-7">
-            <h2 className="relative top-[7px] text-[17px] font-semibold leading-[28px] text-encre">
+            <h2 className="relative top-[3px] text-[17px] font-semibold leading-[28px] text-encre">
               {st("demo.socialTitle")}
             </h2>
-            <p className="relative top-[8px] text-[15px] leading-[28px] text-texte">{st("demo.socialBody")}</p>
+            <p className="relative top-[4px] text-[15px] leading-[28px] text-texte">{st("demo.socialBody")}</p>
             <div className="mt-[28px] flex flex-col gap-4">
               <a href={INSTAGRAM_URL} target="_blank" rel="noopener noreferrer" className="btn-primary justify-start">
                 <Instagram className="h-4 w-4" strokeWidth={1.8} aria-hidden />

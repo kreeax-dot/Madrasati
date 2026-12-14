@@ -116,7 +116,6 @@ export default function HomePage() {
                 {st("site.signin")}
               </Link>
             </div>
-            <p className="mt-4 text-xs text-texte-2">{st("site.languagesNote")}</p>
           </div>
 
           <AppPreview />
@@ -137,13 +136,16 @@ export default function HomePage() {
             <div className="mt-10 grid gap-4 lg:grid-cols-3">
               {GROUPS.map((g, gi) => (
                 <section key={g.title} className="rounded-xl border border-trait bg-papier p-5">
-                  <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.08em] text-texte-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded bg-encre text-[11px] text-white">
+                  {/* Un vrai titre de groupe, séparé de ses fonctionnalités par
+                      un trait : sur téléphone, les trois blocs s'empilent et
+                      doivent se distinguer d'un coup d'œil. */}
+                  <h3 className="flex items-center gap-3 border-b border-trait pb-4 text-[17px] font-semibold text-encre">
+                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-encre text-sm text-white">
                       {gi + 1}
                     </span>
                     {st(g.title)}
-                  </p>
-                  <ul className="mt-4 space-y-4">
+                  </h3>
+                  <ul className="mt-5 space-y-5">
                     {g.items.map(({ key, body }) => {
                       const Icon = features[key].icon;
                       return (
@@ -152,9 +154,9 @@ export default function HomePage() {
                             <Icon className="h-5 w-5" strokeWidth={1.6} aria-hidden />
                           </span>
                           <div className="min-w-0">
-                            <h3 className="text-[15px] font-semibold text-texte">
+                            <h4 className="text-[15px] font-semibold text-texte">
                               {st(features[key].labelKey)}
-                            </h3>
+                            </h4>
                             <p className="mt-0.5 text-sm leading-relaxed text-texte-2">{st(body)}</p>
                           </div>
                         </li>
@@ -221,10 +223,10 @@ export default function HomePage() {
         */}
         <section id="contact" className="mx-auto w-full max-w-5xl scroll-mt-6 px-5 py-14 lg:px-8">
           <div className="paper-ruled rounded-xl border border-trait pb-7 pe-6 ps-14 pt-7 sm:pe-10">
-            <h2 className="relative top-[6px] text-[22px] font-semibold leading-[28px] text-encre sm:text-[24px]">
+            <h2 className="relative top-[2px] text-[22px] font-semibold leading-[28px] text-encre sm:text-[24px]">
               {st("site.contactTitle")}
             </h2>
-            <p className="relative top-[8px] max-w-xl text-[15px] leading-[28px] text-texte">
+            <p className="relative top-[4px] max-w-xl text-[15px] leading-[28px] text-texte">
               {st("site.contactBody")}
             </p>
             <div className="mt-[28px] flex min-h-[56px] flex-wrap items-center gap-3">
@@ -233,10 +235,12 @@ export default function HomePage() {
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.8} />
               </Link>
             </div>
-            <p className="relative top-[8px] mt-[28px] text-[15px] leading-[28px] text-texte">
+            <p className="relative top-[4px] mt-[28px] text-[15px] leading-[28px] text-texte">
               {st("site.contactSocial")}
             </p>
-            <div className="flex min-h-[56px] flex-wrap items-center gap-3">
+            {/* Écart franc avant les boutons : sur téléphone, la phrase passe
+                sur deux lignes et venait toucher le bouton Instagram. */}
+            <div className="mt-4 flex min-h-[56px] flex-wrap items-center gap-3">
               <a href={INSTAGRAM} target="_blank" rel="noopener noreferrer" className="btn-secondary">
                 <Instagram className="h-4 w-4" strokeWidth={1.8} aria-hidden />
                 Instagram · madrasati.dz
