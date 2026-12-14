@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { UtensilsCrossed } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
@@ -14,6 +15,7 @@ const DAY_KEYS = ["day.0", "day.1", "day.2", "day.3", "day.4", "day.5", "day.6"]
 
 export default async function CanteenPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
+  await requireModule("canteen");
   const supabase = createClient();
 
   // Semaine ancrée sur le DIMANCHE : c'est le premier jour de la semaine

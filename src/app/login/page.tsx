@@ -2,6 +2,7 @@
 
 import { Logo } from "@/components/brand/Logo";
 import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
+import { authErrorKey } from "@/lib/i18n/auth-errors";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -52,6 +53,11 @@ export default function LoginPage() {
 function LoginInner() {
   const { t } = useTranslation();
   const router = useRouter();
+  /** Toute erreur montrée passe par ici : traduite, jamais brute. */
+  const fail = (raw?: string | null) => {
+    if (raw) console.warn("[auth]", raw);
+    setError(t(authErrorKey(raw)));
+  };
   const searchParams = useSearchParams();
   const supabase = createClient();
   const [mode, setMode] = useState<Mode>("login");
@@ -105,7 +111,7 @@ function LoginInner() {
     if (!data) {
       // Session created but no profile — abnormal. Sign out and surface error.
       await supabase.auth.signOut();
-      setError(ERROR_MESSAGES.no_profile);
+      setError(t(ERROR_MESSAGES.no_profile));
       return;
     }
 
@@ -130,7 +136,7 @@ function LoginInner() {
     });
     if (error || !data.user) {
       setLoading(false);
-      setError(error?.message ?? "Identifiants invalides");
+      fail(error?.message);
       return;
     }
     await postLoginRedirect(data.user.id);
@@ -145,7 +151,7 @@ function LoginInner() {
     const result = await lookupCode(code);
     setLoading(false);
     if (!result.ok) {
-      setError(result.error);
+      fail(result.error);
       return;
     }
     setCodeKind(result.kind);
@@ -171,7 +177,7 @@ function LoginInner() {
     setError(null);
 
     if (password !== passwordConfirm) {
-      setError("Les deux mots de passe diffèrent.");
+      setError(t("auth.err.passwordMismatch"));
       return;
     }
 
@@ -186,7 +192,7 @@ function LoginInner() {
     const result = await redeemCode(fd);
     if (!result.ok) {
       setLoading(false);
-      setError(result.error);
+      fail(result.error);
       return;
     }
 
@@ -196,7 +202,7 @@ function LoginInner() {
     });
     if (signin.error || !signin.data.user) {
       setLoading(false);
-      setError(signin.error?.message ?? "Connexion échouée");
+      fail(signin.error?.message);
       return;
     }
     await postLoginRedirect(signin.data.user.id);
@@ -211,7 +217,7 @@ function LoginInner() {
     const res = await requestPasswordResetOtp(forgotEmail);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error);
+      fail(res.error);
       return;
     }
     setForgotToken("");
@@ -225,12 +231,10 @@ function LoginInner() {
     const res = await verifyPasswordResetOtp(forgotEmail, forgotToken);
     setLoading(false);
     if (!res.ok) {
-      // Surface raw Supabase message inline so we can diagnose persistent
-      // "expired" errors. The user-facing message stays first.
-      const debug = res.rawMessage
-        ? ` — [${res.supabaseCode ?? "?"}] ${res.rawMessage}`
-        : "";
-      setError(res.error + debug);
+      // Le message brut de Supabase part dans la console, pas à l'écran :
+      // le site est public, un parent n'a pas à lire « [otp_expired] ».
+      if (res.rawMessage) console.warn("[auth]", res.supabaseCode, res.rawMessage);
+      fail(res.error);
       return;
     }
     setForgotNewPassword("");
@@ -244,7 +248,7 @@ function LoginInner() {
     const res = await setNewPasswordAfterReset(forgotNewPassword);
     setLoading(false);
     if (!res.ok) {
-      setError(res.error);
+      fail(res.error);
       return;
     }
     setForgotStep("done");

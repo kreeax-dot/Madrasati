@@ -20,7 +20,7 @@ import { st, getServerLocale } from "@/lib/i18n/server";
 import { algiersNow } from "@/lib/week";
 import { SubjectLabel } from "@/components/ui/SubjectDot";
 import { TodayTimeline } from "@/components/schedule/TodayTimeline";
-import { Greeting, ModulesGrid, Stat } from "@/components/dashboard/parts";
+import { Greeting, ModulesGrid, SchoolFollow, Stat } from "@/components/dashboard/parts";
 import { getStaffScope } from "@/lib/teaching";
 import { NoClasses } from "@/components/teacher/NoClasses";
 
@@ -69,6 +69,8 @@ export default async function DashboardPage() {
         )}
 
         <ModulesGrid tiles={teacherTiles} />
+
+        <SchoolFollow />
       </div>
     );
   }
@@ -224,15 +226,9 @@ export default async function DashboardPage() {
     "payments",
     "messages",
   ];
-  const alwaysOn = new Set<FeatureKey>([
-    "homework",
-    "canteen",
-    "exams",
-    "remedials",
-    "photos",
-    "announcements",
-    "teachers",
-  ]);
+  // Tous les modules se règlent par école (préréglage crèche, v46) : seul
+  // l'écran des enseignants n'en dépend pas.
+  const alwaysOn = new Set<FeatureKey>(["teachers"]);
   const tiles = (isDirector ? directorTiles : userTiles).filter(
     (k) => enabled[k] !== false || alwaysOn.has(k),
   );
@@ -534,6 +530,7 @@ export default async function DashboardPage() {
           </div>
         </section>
       )}
+      <SchoolFollow />
     </div>
   );
 }

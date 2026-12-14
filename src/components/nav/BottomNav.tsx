@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
+import { MODULE_BY_HREF, type ModuleKey } from "@/lib/modules";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { bottomItemsFor } from "./nav-items";
 import type { UserRole } from "@/types/database";
@@ -25,10 +26,19 @@ const SHORT: Partial<Record<DictionaryKey, DictionaryKey>> = {
  * d'ordinateur, une barre collée en bas de la fenêtre est loin du regard et
  * loin de la souris, et elle limite la navigation à cinq entrées.
  */
-export function BottomNav({ role }: { role: UserRole }) {
+export function BottomNav({
+  role,
+  disabled = [],
+}: {
+  role: UserRole;
+  disabled?: ModuleKey[];
+}) {
   const pathname = usePathname();
   const { t } = useTranslation();
-  const items = bottomItemsFor(role);
+  // Un module coupé pour l'école (crèche…) n'apparaît pas dans le menu.
+  const items = bottomItemsFor(role).filter(
+    (i) => !(MODULE_BY_HREF[i.href] && disabled.includes(MODULE_BY_HREF[i.href])),
+  );
 
   return (
     <nav className="fixed inset-x-0 bottom-0 z-30 mx-auto w-full max-w-md border-t border-trait bg-white safe-bottom lg:hidden">

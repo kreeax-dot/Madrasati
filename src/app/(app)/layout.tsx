@@ -8,6 +8,7 @@ import { SideNav } from "@/components/nav/SideNav";
 import { AppHeader } from "@/components/nav/AppHeader";
 import { st, hasChosenLocale } from "@/lib/i18n/server";
 import { schoolLanguages } from "@/lib/school-languages";
+import { disabledModules } from "@/lib/modules";
 import { LocaleGuard } from "@/components/i18n/LocaleGuard";
 import { schoolsOfTeacher } from "@/lib/teaching";
 import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
@@ -49,6 +50,7 @@ export default async function AppLayout({
             : st("role.super_admin");
 
   const langs = schoolLanguages(school.features);
+  const offModules = disabledModules(school.features);
 
   // Un vacataire qui sert deux écoles choisit celle qu'il consulte.
   const teacherSchools =
@@ -77,6 +79,8 @@ export default async function AppLayout({
       <div className="no-print">
         <SideNav
           role={profile.role}
+          disabled={offModules}
+          logoUrl={school.logo_url ?? null}
           schoolName={school.name}
           roleLabel={roleLabel}
         />
@@ -93,7 +97,7 @@ export default async function AppLayout({
           {children}
         </main>
         <div className="no-print">
-          <BottomNav role={profile.role} />
+          <BottomNav role={profile.role} disabled={offModules} />
         </div>
         {/* Guide de première visite : familles et élèves seulement. */}
         {(profile.role === "parent" || profile.role === "student") && (

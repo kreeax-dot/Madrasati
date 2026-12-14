@@ -484,3 +484,86 @@ export async function adminSetSchoolLanguages(
     return actionCatch(err, "adminSetSchoolLanguages");
   }
 }
+
+/**
+ * Logo et réseaux sociaux d'une école (v46).
+ *
+ * Le logo va dans le bucket `photos` (public, comme les photos de classe),
+ * sous le dossier de l'école ; son adresse dans `schools.logo_url`. Les
+ * réseaux vont dans `features.socials`, FUSIONNÉS avec le reste de
+ * `features` (modules, langues). Un champ vidé retire le lien ; « retirer le
+ * logo » remet celui de Madrasati.
+ */
+export async function adminSetSchoolBranding(
+  formData: FormData,
+): Promise<ActionResult> {
+  try {
+    await requireSuperAdmin();
+    const schoolId = clean(formData, "school_id");
+    if (!schoolId) return actionError("École requise.", "validate");
+
+    const { cleanUrl, SOCIAL_KEYS } = await import("@/lib/school-branding");
+    const admin = createAdminClient();
+
+    const { data: school, error: readErr } = await admin
+      .from("schools")
+      .select("features, logo_url")
+      .eq("id", schoolId)
+      .maybeSingle();
+    if (readErr) return actionError(readErr.message, "read");
+    if (!school) return actionError("École introuvable.", "read");
+
+    // Réseaux : une adresse illisible est refusée, plutôt qu'enregistrée et
+    // affichée comme un lien cassé.
+    const socials: Record<string, string> = {};
+    for (const k of SOCIAL_KEYS) {
+      const raw = clean(formData, k);
+      if (!raw) continue;
+      const url = cleanUrl(raw);
+      if (!url) return actionError(`Adresse ${k} invalide : « ${raw} ».`, "validate");
+      socials[k] = url;
+    }
+
+    const update: Record<string, unknown> = {
+      features: {
+        ...(((school as any).features ?? {}) as Record<string, unknown>),
+        socials,
+      },
+    };
+
+    // Logo : nouveau fichier, ou retrait.
+    const file = formData.get("logo") as File | null;
+    if (formData.get("remove_logo") === "1") {
+      update.logo_url = null;
+    } else if (file && typeof file === "object" && file.size > 0) {
+      if (!/^image\/(png|jpe?g|webp|svg\+xml)$/i.test(file.type)) {
+        return actionError("Logo : PNG, JPG, WEBP ou SVG.", "validate");
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        return actionError("Logo trop lourd (2 Mo maximum).", "validate");
+      }
+      const ext =
+        file.type === "image/svg+xml"
+          ? "svg"
+          : file.type.split("/")[1].replace("jpeg", "jpg");
+      const key = `${schoolId}/logo-${randomBytes(6).toString("hex")}.${ext}`;
+      const { error: upErr } = await admin.storage
+        .from("photos")
+        .upload(key, Buffer.from(await file.arrayBuffer()), {
+          contentType: file.type,
+          upsert: false,
+        });
+      if (upErr) return actionError(`Téléversement : ${upErr.message}`, "upload");
+      update.logo_url = admin.storage.from("photos").getPublicUrl(key).data.publicUrl;
+    }
+
+    const { error } = await admin.from("schools").update(update).eq("id", schoolId);
+    if (error) return actionError(error.message, "update");
+
+    revalidatePath(`/adash/schools/${schoolId}`);
+    revalidatePath("/", "layout");
+    return { ok: true };
+  } catch (err) {
+    return actionCatch(err, "adminSetSchoolBranding");
+  }
+}

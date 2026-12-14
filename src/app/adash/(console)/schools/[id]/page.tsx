@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { requireRole } from "@/lib/auth";
 import { FeatureToggles } from "@/components/admin/FeatureToggles";
 import { LanguageSettings } from "@/components/admin/LanguageSettings";
+import { SchoolBrandingForm } from "@/components/admin/SchoolBrandingForm";
+import { schoolSocials } from "@/lib/school-branding";
 import { schoolLanguages } from "@/lib/school-languages";
 import { CreateDirectorForm } from "@/components/admin/CreateDirectorForm";
 import { ActiveToggle } from "@/components/admin/ActiveToggle";
@@ -93,6 +95,17 @@ export default async function SchoolDetailPage({
           Fonctionnalités activées
         </h2>
         <FeatureToggles schoolId={(school as any).id} initial={features} />
+      </section>
+
+      <section>
+        <h2 className="mb-3 text-sm font-semibold text-slate-700">
+          Logo et réseaux sociaux
+        </h2>
+        <SchoolBrandingForm
+          schoolId={(school as any).id}
+          logoUrl={(school as any).logo_url ?? null}
+          socials={schoolSocials((school as any).features)}
+        />
       </section>
 
       <section>

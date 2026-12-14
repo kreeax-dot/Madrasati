@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import Link from "next/link";
 import { ClipboardList } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
@@ -21,6 +22,7 @@ export default async function AbsencesPage({
   searchParams?: { page?: string };
 }) {
   const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
+  await requireModule("absences");
   const supabase = createClient();
   const isDirector = profile.role === "director";
   const teacher = profile.role === "teacher" ? await getStaffScope() : null;

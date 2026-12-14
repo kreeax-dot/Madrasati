@@ -2,6 +2,16 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v46 — Erreurs de connexion traduites (« Invalid login credentials »
+//         devient « Email ou mot de passe incorrect. »), jamais le message
+//         brut. PHOTOS : la lecture laissait chaque famille voir toutes les
+//         photos de l'école — migration v23 (directeur : tout ; photo de
+//         classe : cette classe ; photo individuelle : cet élève et ses
+//         parents) ; l'envoi vérifie que la classe / l'élève est de l'école.
+//         MODULES PAR ÉCOLE + préréglage Crèche (sans devoirs, notes,
+//         examens, rattrapages ; un compte par famille) : tuiles, menus et
+//         pages suivent. LOGO ET RÉSEAUX de l'école, réglés dans la console :
+//         logo en haut à gauche, réseaux au toucher et en bas de l'accueil.
 //   v45 — SITE PUBLIC à la racine : promesse, modules, à qui ça sert,
 //         comment on démarre, contact (Instagram / Facebook madrasati.dz),
 //         en FR / AR / EN. L'aperçu du téléphone est fait des vrais
@@ -373,7 +383,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v45";
+export const APP_VERSION = "v46";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

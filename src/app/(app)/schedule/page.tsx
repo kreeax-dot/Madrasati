@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { CalendarRange } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
@@ -17,6 +18,7 @@ export default async function SchedulePage({
   searchParams?: { child?: string };
 }) {
   const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
+  await requireModule("schedule");
   const supabase = createClient();
 
   // Une seule vague : les trois lectures partent ensemble.

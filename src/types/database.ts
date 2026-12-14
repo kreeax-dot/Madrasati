@@ -62,6 +62,17 @@ export interface SchoolFeatures {
    * voient la même scolarité sans partager un mot de passe.
    */
   secondParent: boolean;
+  /**
+   * Modules scolaires (v46). Absents = allumés. Une crèche les coupe : elle
+   * n'a ni notes, ni examens, ni devoirs, ni rattrapages.
+   */
+  homework?: boolean;
+  grades?: boolean;
+  exams?: boolean;
+  remedials?: boolean;
+  canteen?: boolean;
+  photos?: boolean;
+  announcements?: boolean;
 }
 
 export interface School {

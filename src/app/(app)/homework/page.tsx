@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { BookOpen } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
 import { st } from "@/lib/i18n/server";
@@ -13,6 +14,7 @@ import { Realtime } from "@/components/Realtime";
 
 export default async function HomeworkPage() {
   const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
+  await requireModule("homework");
   const supabase = createClient();
 
   // Un enseignant ne voit que les classes de son école active qui lui sont

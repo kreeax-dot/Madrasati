@@ -4,12 +4,21 @@ import { useState, useTransition } from "react";
 import { AlertTriangle, Loader2 } from "lucide-react";
 import type { SchoolFeatures } from "@/types/database";
 import { saveFeaturesAction } from "@/app/actions/admin-client";
+import { PRESETS } from "@/lib/modules";
 
+// Console super-admin : réservée à l'opérateur, en français.
 const labels: Record<keyof SchoolFeatures, string> = {
-  payments: "Paiements",
-  messages: "Messages",
-  absences: "Absences",
   schedule: "Emploi du temps",
+  homework: "Devoirs",
+  grades: "Notes et bulletins",
+  exams: "Examens",
+  remedials: "Rattrapages",
+  absences: "Absences et appel",
+  canteen: "Cantine",
+  photos: "Photos",
+  announcements: "Annonces",
+  messages: "Messages",
+  payments: "Paiements",
   parentAccounts: "Comptes parents séparés",
   secondParent: "Deux comptes parents par élève",
 };
@@ -33,9 +42,11 @@ export function FeatureToggles({
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function toggle(key: keyof SchoolFeatures) {
+  /** Un réglage absent vaut « allumé » (voir lib/modules.ts). */
+  const isOn = (key: keyof SchoolFeatures) => features[key] !== false;
+
+  function save(next: SchoolFeatures) {
     const previous = features;
-    const next = { ...features, [key]: !features[key] };
     setFeatures(next);
     setError(null);
     startTransition(async () => {
@@ -48,8 +59,39 @@ export function FeatureToggles({
     });
   }
 
+  function toggle(key: keyof SchoolFeatures) {
+    save({ ...features, [key]: !isOn(key) });
+  }
+
+  /** Préréglage : coupe ou rallume d'un coup les modules scolaires. */
+  function applyPreset(kind: "creche" | "ecole") {
+    save({ ...features, ...PRESETS[kind] } as SchoolFeatures);
+  }
+
   return (
     <div className="space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs text-texte-2">Préréglage :</span>
+        <button
+          type="button"
+          onClick={() => applyPreset("creche")}
+          disabled={pending}
+          className="btn-ghost px-3 py-1.5 text-xs"
+        >
+          Crèche
+        </button>
+        <button
+          type="button"
+          onClick={() => applyPreset("ecole")}
+          disabled={pending}
+          className="btn-ghost px-3 py-1.5 text-xs"
+        >
+          École
+        </button>
+        <span className="text-xs text-texte-2">
+          Crèche : sans devoirs, notes, examens ni rattrapages, et un seul compte par famille.
+        </span>
+      </div>
       <ul className="card divide-y divide-slate-100">
         {(Object.keys(labels) as (keyof SchoolFeatures)[]).map((key) => (
           <li key={key} className="flex items-start justify-between gap-4 p-4">
@@ -69,14 +111,14 @@ export function FeatureToggles({
               disabled={pending}
               /* `shrink-0` : l'explication sous le libellé ne doit pas
                  comprimer l'interrupteur. */
-              aria-pressed={!!features[key]}
+              aria-pressed={isOn(key)}
               className={`relative mt-0.5 h-7 w-12 shrink-0 rounded-full transition ${
-                features[key] ? "bg-brand-600" : "bg-slate-200"
+                isOn(key) ? "bg-brand-600" : "bg-slate-200"
               } ${pending ? "opacity-50" : ""}`}
             >
               <span
                 className={`absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-all ${
-                  features[key] ? "left-[22px]" : "left-0.5"
+                  isOn(key) ? "left-[22px]" : "left-0.5"
                 }`}
               />
             </button>

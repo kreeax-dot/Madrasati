@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LogoMark } from "@/components/brand/Logo";
+import { SchoolMark } from "@/components/school/SchoolMark";
 import { cn } from "@/lib/utils";
+import { MODULE_BY_HREF, type ModuleKey } from "@/lib/modules";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { sideItemsFor } from "./nav-items";
 import type { UserRole } from "@/types/database";
@@ -18,21 +19,28 @@ import type { UserRole } from "@/types/database";
  */
 export function SideNav({
   role,
+  disabled = [],
+  logoUrl = null,
   schoolName,
   roleLabel,
 }: {
   role: UserRole;
+  disabled?: ModuleKey[];
+  logoUrl?: string | null;
   schoolName: string;
   roleLabel: string;
 }) {
   const pathname = usePathname();
   const { t } = useTranslation();
-  const items = sideItemsFor(role);
+  // Un module coupé pour l'école (crèche…) n'apparaît pas dans le menu.
+  const items = sideItemsFor(role).filter(
+    (i) => !(MODULE_BY_HREF[i.href] && disabled.includes(MODULE_BY_HREF[i.href])),
+  );
 
   return (
     <aside className="hidden shrink-0 border-e border-trait bg-white lg:sticky lg:top-0 lg:block lg:h-dvh lg:w-60 lg:overflow-y-auto">
       <Link href="/dashboard" className="flex items-center gap-2.5 px-4 py-5">
-        <LogoMark size={36} />
+        <SchoolMark logoUrl={logoUrl} size={36} />
         <div className="min-w-0">
           <p className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-texte-2">
             {roleLabel}

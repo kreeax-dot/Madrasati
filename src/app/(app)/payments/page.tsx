@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { Check, Clock, Wallet } from "lucide-react";
 import { st, getServerLocale } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
@@ -17,6 +18,7 @@ export default async function PaymentsPage({
   searchParams?: { page?: string; status?: string };
 }) {
   const { profile } = await requireRole(["director", "parent", "student"]);
+  await requireModule("payments");
   const supabase = createClient();
   const isDirectorView = profile.role === "director";
 

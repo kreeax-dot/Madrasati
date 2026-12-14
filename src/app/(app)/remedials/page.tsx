@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { Repeat } from "lucide-react";
 import { st, getServerLocale } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
@@ -10,6 +11,7 @@ import { RemedialCreator } from "@/components/director/RemedialCreator";
 
 export default async function RemedialsPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
+  await requireModule("remedials");
   const supabase = createClient();
 
   // Build the remedials query — no embedded join to dodge FK ambiguity.

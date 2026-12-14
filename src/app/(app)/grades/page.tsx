@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { GraduationCap } from "lucide-react";
 import { st } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
@@ -18,6 +19,7 @@ export default async function GradesPage({
   searchParams?: { term?: string; child?: string };
 }) {
   const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
+  await requireModule("grades");
   const supabase = createClient();
 
   const term = [1, 2, 3].includes(Number(searchParams?.term))

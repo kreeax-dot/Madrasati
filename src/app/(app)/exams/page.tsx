@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { GraduationCap, BookOpenCheck } from "lucide-react";
 import { st } from "@/lib/i18n/server";
 import { TopBar } from "@/components/nav/TopBar";
@@ -12,6 +13,7 @@ import { ExamPlanner } from "@/components/exams/ExamPlanner";
 
 export default async function ExamsPage() {
   const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
+  await requireModule("exams");
   const supabase = createClient();
 
   // Un enseignant ne voit que les classes de son école active qui lui sont

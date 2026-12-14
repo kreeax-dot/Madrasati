@@ -1,6 +1,10 @@
 import { localeTag } from "@/lib/i18n/locales";
 import Link from "next/link";
 import { features, type FeatureKey } from "@/lib/features";
+import { getCurrentSchool } from "@/lib/school";
+import { hasSocials, schoolSocials } from "@/lib/school-branding";
+import { SchoolMark } from "@/components/school/SchoolMark";
+import { SocialLinks } from "@/components/school/SocialLinks";
 import { getServerLocale, st } from "@/lib/i18n/server";
 
 /*
@@ -92,3 +96,26 @@ export function FeatureTile({ feature }: { feature: FeatureKey }) {
   );
 }
 
+
+/**
+ * « Suivre l'école » en bas de l'accueil, pour tous les rôles : les
+ * enseignants comme les familles retrouvent les réseaux de leur école.
+ * Rien ne s'affiche tant que l'école n'en a pas donné.
+ */
+export async function SchoolFollow() {
+  const school = await getCurrentSchool();
+  const socials = schoolSocials(school?.features);
+  if (!school || !hasSocials(socials)) return null;
+  return (
+    <section className="card flex flex-col gap-3 p-4">
+      <div className="flex items-center gap-3">
+        <SchoolMark logoUrl={school.logo_url} size={36} />
+        <div className="min-w-0">
+          <p className="truncate text-[15px] font-semibold text-texte">{school.name}</p>
+          <p className="text-xs text-texte-2">{st("school.follow")}</p>
+        </div>
+      </div>
+      <SocialLinks socials={socials} websiteLabel={st("school.website")} />
+    </section>
+  );
+}

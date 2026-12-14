@@ -1719,6 +1719,29 @@ export async function uploadPhoto(formData: FormData): Promise<ActionResult> {
       return actionError("Élève requis", "validate");
     }
 
+    // La classe ou l'élève vient du formulaire, et l'écriture passe par la
+    // clé de service : on vérifie qu'il appartient bien à l'école. Sans ça,
+    // une photo pourrait être rattachée à la classe d'un autre
+    // établissement — et montrée à ses familles.
+    if (scope === "class" && classId) {
+      const { data: c } = await admin
+        .from("classes")
+        .select("id")
+        .eq("id", classId)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!c) return actionError("Classe introuvable", "validate");
+    }
+    if (scope === "individual" && studentId) {
+      const { data: st } = await admin
+        .from("students")
+        .select("id")
+        .eq("id", studentId)
+        .eq("school_id", schoolId)
+        .maybeSingle();
+      if (!st) return actionError("Élève introuvable", "validate");
+    }
+
     const url = await uploadToBucket(admin, "photos", schoolId, file);
 
     const { error } = await admin.from("photos").insert({

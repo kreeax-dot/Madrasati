@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { Megaphone } from "lucide-react";
 import { TopBar } from "@/components/nav/TopBar";
 import { Realtime } from "@/components/Realtime";
@@ -10,6 +11,7 @@ import { AnnouncementDeleteButton } from "@/components/announcements/Announcemen
 
 export default async function AnnouncementsPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
+  await requireModule("announcements");
   const supabase = createClient();
   const isDirector = profile.role === "director";
 

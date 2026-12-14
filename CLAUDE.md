@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v45** (see `src/lib/version.ts` for the changelog).
+- Current version: **v46** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -111,6 +111,7 @@ without a restart.
 | v20 | grades — notes sur 20, trimestres, coefficients + RLS |
 | v21 | rôle teacher, teacher_schools / _assignments / _codes, activity_log |
 | v22 | announcements.class_id (annonce de classe) + announcements_select qualifiée |
+| v23 | photos_select qualifiée : chaque famille ne voit que ses photos |
 
 (v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
@@ -298,6 +299,17 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   état porté par l'URL (`?page=`, `?status=`)
 - **Password reset** → 3-step OTP flow in `/login` → "Mot de passe oublié"
 - **Student signup via code** → 2-step OTP flow (form → OTP verify)
+- **Modules par école** (v46) → `lib/modules.ts` : un module absent des
+  `features` est ALLUMÉ. Préréglage Crèche / École dans la console
+  (`FeatureToggles`). Une page de module appelle `requireModule()`
+  (`lib/school.ts`) ; menus et tuiles filtrent via `disabledModules()`.
+- **Logo et réseaux de l'école** (v46) → `schools.logo_url` (bucket `photos`)
+  et `features.socials`, réglés dans la console (`SchoolBrandingForm`,
+  `adminSetSchoolBranding`). Lus par `lib/school-branding.ts` (https seulement).
+  Logo en haut à gauche (`SchoolMark`), réseaux au toucher
+  (`SchoolIdentityButton`, portail) et en bas de l'accueil (`SchoolFollow`).
+- **Erreurs de connexion** → `lib/i18n/auth-errors.ts` : tout message
+  d'erreur de `/login` passe par `authErrorKey()`, jamais le texte brut.
 - **Langues par école** (v43) → `schools.features.languages` (proposées) et
   `features.defaultLanguage`, lues par `lib/school-languages.ts`, réglées par
   le super-admin sur `/adash/schools/[id]` (`LanguageSettings`,

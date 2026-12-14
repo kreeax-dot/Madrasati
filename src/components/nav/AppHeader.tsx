@@ -5,7 +5,9 @@ import { getCurrentSchool } from "@/lib/school";
 import { fetchNotifications } from "@/lib/notifications";
 import { APP_BUILD_LABEL } from "@/lib/version";
 import { st } from "@/lib/i18n/server";
-import { LogoMark } from "@/components/brand/Logo";
+import { SchoolMark } from "@/components/school/SchoolMark";
+import { SchoolIdentityButton } from "@/components/school/SchoolIdentityButton";
+import { schoolSocials, hasSocials } from "@/lib/school-branding";
 import { schoolLanguages } from "@/lib/school-languages";
 import { NotificationBell } from "./NotificationBell";
 import { UserMenu } from "./UserMenu";
@@ -38,6 +40,19 @@ export async function AppHeader() {
   const h = headers();
   const pathname =
     h.get("x-next-pathname") ?? h.get("x-pathname") ?? h.get("referer") ?? "";
+  // Logo de l'école (sinon celui de Madrasati) ; s'il y a des réseaux, le
+  // toucher les ouvre.
+  const socials = schoolSocials(school?.features);
+  const withSocials = hasSocials(socials);
+  const logoUrl = school?.logo_url ?? null;
+  const mark = withSocials ? (
+    <SchoolIdentityButton
+      logoUrl={logoUrl}
+      schoolName={school?.name ?? "Madrasati"}
+      socials={socials}
+    />
+  ) : null;
+
   const isDashboard =
     pathname.endsWith("/dashboard") || pathname === "/" || pathname === "";
 
@@ -66,9 +81,13 @@ export async function AppHeader() {
             latérale : la répéter ici ne ferait que doubler l'information. */}
         <div className="min-w-0 lg:hidden">
           {isDashboard ? (
-            <Link href="/dashboard" className="flex min-w-0 items-center gap-2.5">
-              <LogoMark size={32} />
-              <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {mark ?? (
+                <Link href="/dashboard" aria-label="Accueil">
+                  <SchoolMark logoUrl={logoUrl} size={32} />
+                </Link>
+              )}
+              <Link href="/dashboard" className="min-w-0">
                 <p className="text-[10px] font-semibold uppercase leading-none tracking-[0.08em] text-texte-2">
                   {subtitle}
                 </p>
@@ -83,13 +102,16 @@ export async function AppHeader() {
                     </span>
                   )}
                 </p>
-              </div>
-            </Link>
+              </Link>
+            </div>
           ) : (
-            // Autres pages : le symbole seul, qui ramène à l'accueil.
-            <Link href="/dashboard" aria-label="Accueil" className="block">
-              <LogoMark size={32} />
-            </Link>
+            // Autres pages : le symbole seul — il ramène à l'accueil, ou ouvre
+            // les réseaux de l'école si elle en a.
+            mark ?? (
+              <Link href="/dashboard" aria-label="Accueil" className="block">
+                <SchoolMark logoUrl={logoUrl} size={32} />
+              </Link>
+            )
           )}
         </div>
 

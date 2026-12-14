@@ -1,3 +1,4 @@
+import { requireModule } from "@/lib/school";
 import { timeAgo } from "@/lib/time-ago";
 import Link from "next/link";
 import { MessagesSquare, ChevronRight, Inbox } from "lucide-react";
@@ -19,6 +20,7 @@ import { MessageComposer } from "@/components/messages/MessageComposer";
  */
 export default async function MessagesPage() {
   const { profile } = await requireRole(["director", "parent", "student"]);
+  await requireModule("messages");
   const supabase = createClient();
 
   // Pull every message the current user can see (RLS already restricts
