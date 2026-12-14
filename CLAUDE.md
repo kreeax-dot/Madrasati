@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v43** (see `src/lib/version.ts` for the changelog).
+- Current version: **v45** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -234,9 +234,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Appel de classe** → `recordAttendance` + `AttendanceRoll` sur `/absences`.
   L'action REMPLACE l'appel du jour pour la classe (suppression puis
   réinsertion), donc refaire l'appel corrige au lieu de dupliquer.
-- **Entrée de l'app** → `/` redirige vers `/login` (plus de page d'accueil
-  publique, v41). Le manifeste démarre sur `/login`. Choix FR / AR en haut de
-  la connexion (`LoginLanguageSwitch`).
+- **Site public et entrée de l'app** (v45) → `/` est le site public
+  (`src/app/page.tsx`, textes `site.*` dans les trois langues) ; un compte
+  connecté qui y arrive est envoyé sur `/dashboard` par le middleware.
+  `/connect` et `/app` redirigent vers `/login` (`next.config.mjs`) : c'est
+  l'adresse à donner aux familles. Le manifeste démarre sur `/login`.
+  Sélecteur de langue commun : `components/i18n/LanguageSwitch.tsx`.
 - **Guide de première visite** → `components/onboarding/OnboardingTour.tsx`,
   monté dans `(app)/layout` pour parents et élèves. Cibles = attributs
   `data-tour` (`stats`, `today`, `modules`, `nav:/href`, `bell`, `profile`) ;

@@ -1,7 +1,7 @@
 "use client";
 
 import { Logo } from "@/components/brand/Logo";
-import { LOCALES, LOCALE_LABELS } from "@/lib/i18n/locales";
+import { LanguageSwitch } from "@/components/i18n/LanguageSwitch";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { Suspense, useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -269,7 +269,9 @@ function LoginInner() {
       {/* Le choix de la langue, dès le premier écran : un parent qui ne lit
           pas le français doit pouvoir avancer sans aide. Chaque option est
           écrite dans SA langue, pour être reconnue sans savoir lire l'autre. */}
-      <LoginLanguageSwitch />
+      <div className="flex justify-end">
+        <LanguageSwitch />
+      </div>
 
       {/* La page de cahier : lignes Séyès et marge rouge. C'est l'un des
           rares endroits où la charte autorise le papier ligné. */}
@@ -678,40 +680,6 @@ function ForgotPasswordSection({
       >
         {t("auth.backToLogin")}
       </button>
-    </div>
-  );
-}
-
-function LoginLanguageSwitch() {
-  const { locale, setLocale } = useTranslation();
-  // L'école n'est pas encore connue : les trois langues sont proposées. Une
-  // fois connecté, seules celles de l'école restent (voir LocaleGuard).
-  const options = LOCALES.map((value) => ({ value, label: LOCALE_LABELS[value] }));
-  return (
-    <div className="flex justify-end">
-      <div
-        role="group"
-        aria-label="Langue · اللغة"
-        className="inline-flex overflow-hidden rounded-md border border-trait bg-white text-sm font-medium"
-      >
-        {options.map((o, i) => {
-          const active = locale === o.value;
-          return (
-            <button
-              key={o.value}
-              type="button"
-              lang={o.value}
-              aria-pressed={active}
-              onClick={() => setLocale(o.value)}
-              className={`px-3 py-1.5 transition ${i > 0 ? "border-s border-trait" : ""} ${
-                active ? "bg-encre text-white" : "text-texte-2 hover:text-encre"
-              }`}
-            >
-              {o.label}
-            </button>
-          );
-        })}
-      </div>
     </div>
   );
 }

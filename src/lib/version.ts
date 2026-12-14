@@ -2,6 +2,12 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v45 — SITE PUBLIC à la racine : promesse, modules, à qui ça sert,
+//         comment on démarre, contact (Instagram / Facebook madrasati.dz),
+//         en FR / AR / EN. L'aperçu du téléphone est fait des vrais
+//         composants de l'app. `/connect` et `/app` mènent à la connexion ;
+//         un compte connecté qui arrive sur `/` va sur son accueil. Le
+//         sélecteur de langue est devenu un composant commun.
 //   v44 — Fond de page gris très clair (#FAFAFA) au lieu du beige, et gris
 //         chauds remplacés par des gris neutres (traits, textes). Le beige
 //         reste dans le papier ligné de la connexion et dans le logo.
@@ -367,7 +373,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v44";
+export const APP_VERSION = "v45";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

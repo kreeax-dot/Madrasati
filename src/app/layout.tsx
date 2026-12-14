@@ -25,8 +25,8 @@ import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
 
 export const metadata: Metadata = {
-  title: "Madrasati — School Manager",
-  description: "Simple school management for parents, students, and staff.",
+  title: "Madrasati",
+  description: "L'application de communication pour les écoles.",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,

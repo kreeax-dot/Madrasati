@@ -64,6 +64,14 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
+  // Le site public est pour les visiteurs. Un compte connecté qui tape
+  // l'adresse du site retrouve directement son école.
+  if (user && pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/dashboard";
+    return NextResponse.redirect(url);
+  }
+
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();
     // Depuis le portail console, on renvoie vers la console ; son layout

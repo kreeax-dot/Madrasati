@@ -15,6 +15,14 @@ const nextConfig = {
       bodySizeLimit: "8mb",
     },
   },
+  // Adresse courte de l'application, à imprimer sur les codes remis aux
+  // familles et à donner aux écoles : le site public est à la racine.
+  async redirects() {
+    return [
+      { source: "/connect", destination: "/login", permanent: false },
+      { source: "/app", destination: "/login", permanent: false },
+    ];
+  },
   async headers() {
     return [
       {
