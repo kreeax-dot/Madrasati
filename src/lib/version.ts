@@ -2,6 +2,10 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v49 — ESSAI GRATUIT au lieu de « demander une démonstration » : bouton
+//         « Essayer gratuitement », mention « Installation offerte, sans
+//         engagement » sous le bouton, page /demo devenue « Essai gratuit »
+//         (même formulaire, mêmes demandes dans la console).
 //   v48 — Site : titres des trois groupes de fonctionnalités en vrais
 //         titres séparés par un trait, phrase d'introduction explicite,
 //         ligne « en trois langues » retirée ; contact légèrement au-dessus
@@ -395,7 +399,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v48";
+export const APP_VERSION = "v49";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

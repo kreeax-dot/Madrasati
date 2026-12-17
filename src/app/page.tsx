@@ -116,6 +116,7 @@ export default function HomePage() {
                 {st("site.signin")}
               </Link>
             </div>
+            <p className="mt-3 text-sm text-texte-2">{st("site.trialNote")}</p>
           </div>
 
           <AppPreview />
