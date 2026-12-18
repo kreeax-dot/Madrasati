@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v48** (see `src/lib/version.ts` for the changelog).
+- Current version: **v50** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -243,8 +243,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   et `DEMO_NOTIFY_EMAIL` existent sur Vercel ; l'adresse de réception n'est
   JAMAIS écrite dans le code. Réseaux de Madrasati : `lib/site.ts`.
 - **Site public et entrée de l'app** (v45) → `/` est le site public
-  (`src/app/page.tsx`, textes `site.*` dans les trois langues) ; un compte
-  connecté qui y arrive est envoyé sur `/dashboard` par le middleware.
+  (`src/app/page.tsx`, textes `site.*` dans les trois langues). Depuis la
+  v50 un compte connecté y a accès aussi : « Se connecter » devient « Mon
+  espace » (→ `/dashboard`, qui renvoie le super-admin sur `/adash`).
   `/connect` et `/app` redirigent vers `/login` (`next.config.mjs`) : c'est
   l'adresse à donner aux familles. Le manifeste démarre sur `/login`.
   Sélecteur de langue commun : `components/i18n/LanguageSwitch.tsx`.
@@ -336,13 +337,17 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   L'URL discrète ne protège rien seule : la sécurité reste la garde de rôle
   serveur + RLS.
 - **École de démonstration garnie** → `node scripts/seed-school.mjs
-  --school="Mera School" --wipe` remplit une école EXISTANTE (classes, élèves,
-  emploi du temps complet, devoirs, examens, échéances, absences, annonces,
-  menus, rattrapages, photos, conversations) sans créer, modifier ni supprimer
-  le moindre compte. Les élèves rattachés à un compte sont conservés et
-  replacés dans une classe garnie. Les photos sont des SVG générés et
-  téléversés dans le bucket `photos` — on ne met pas la photo d'enfants
-  inconnus dans une démonstration commerciale. Les conversations se nouent
+  --school="École Les Amandiers" --wipe` remplit une école EXISTANTE (classes,
+  élèves, emploi du temps complet, devoirs, examens, échéances, absences,
+  annonces, menus, rattrapages, photos, conversations) sans créer, modifier ni
+  supprimer le moindre compte. L'école de test s'appelait « Mera School » :
+  renommée « École Les Amandiers » (nom fictif) parce qu'une vraie Mera School
+  existe. L'élève vedette (`--star`, défaut « Lina Saïdi », `--gender=m` pour un garçon, compte
+  élève de tournage) est placé en 4ème année A, et tout ce qu'il voit se répond :
+  absence d'hier ↔ message de la direction, composition passée ↔ seule note de
+  composition, aucun impayé. Les dates partent du jour du lancement : relancer
+  la veille d'un tournage. Les classes sont réutilisées (les
+  `teacher_assignments` y sont accrochées). Les conversations se nouent
   avec les comptes déjà présents, jamais avec des comptes inventés.
 - **Planning des examens** → `src/components/exams/ExamPlanner.tsx`, même
   grille que l'emploi du temps. La date de référence est passée en prop depuis

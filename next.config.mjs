@@ -19,7 +19,9 @@ const nextConfig = {
   // familles et à donner aux écoles : le site public est à la racine.
   async redirects() {
     return [
-      { source: "/connect", destination: "/login", permanent: false },
+      // /connect ouvre directement l'onglet « J'ai un code » : c'est
+      // l'adresse de l'affiche parents et de son QR code.
+      { source: "/connect", destination: "/login?mode=code", permanent: false },
       { source: "/app", destination: "/login", permanent: false },
     ];
   },

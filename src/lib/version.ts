@@ -2,6 +2,11 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v50 — Le site reste visible une fois connecté : madrasatidz.com ne
+//         renvoie plus vers l'application ; « Se connecter » devient
+//         « Mon espace » (icône profil) et mène à l'accueil du compte.
+//         /connect (affiche parents, QR code) ouvre directement l'onglet
+//         « J'ai un code » de /login.
 //   v49 — ESSAI GRATUIT au lieu de « demander une démonstration » : bouton
 //         « Essayer gratuitement », mention « Installation offerte, sans
 //         engagement » sous le bouton, page /demo devenue « Essai gratuit »
@@ -399,7 +404,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v49";
+export const APP_VERSION = "v50";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

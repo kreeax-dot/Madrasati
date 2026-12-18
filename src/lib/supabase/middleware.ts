@@ -66,13 +66,10 @@ export async function updateSession(request: NextRequest) {
     return NextResponse.redirect(url);
   }
 
-  // Le site public est pour les visiteurs. Un compte connecté qui tape
-  // l'adresse du site retrouve directement son école.
-  if (user && pathname === "/") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/dashboard";
-    return NextResponse.redirect(url);
-  }
+  // Le site public reste ouvert aux comptes connectés : ils y voient un
+  // bouton « Mon espace » vers l'application au lieu de « Se connecter ».
+  // L'application installée, elle, démarre sur /login (manifeste) et
+  // retombe donc directement sur l'accueil de l'école.
 
   if (user && isAuthPage) {
     const url = request.nextUrl.clone();

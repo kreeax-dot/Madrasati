@@ -541,6 +541,7 @@ export const en: Partial<Record<DictionaryKey, string>> = {
   "site.metaTitle": "Madrasati — the communication app for schools",
   "site.metaDescription": "Timetable, homework, grades, absences, payments and messages: the school, its teachers and families in one place. For private schools and nurseries in Algeria.",
   "site.signin": "Sign in",
+  "site.mySpace": "My space",
   "site.eyebrow": "The communication app for schools",
   "site.title": "The school and its families, in one place.",
   "site.lead": "Timetable, homework, grades, absences, payments, messages: Madrasati brings school life together in one app, for the administration, teachers, parents and students.",

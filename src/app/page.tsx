@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Facebook, Instagram, SlidersHorizontal } from "lucide-react";
+import { ArrowRight, Facebook, Instagram, SlidersHorizontal, UserRound } from "lucide-react";
+import { createClient } from "@/lib/supabase/server";
 import { FACEBOOK_URL, INSTAGRAM_URL } from "@/lib/site";
 import { st } from "@/lib/i18n/server";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
@@ -21,8 +22,9 @@ import { TodayTimeline } from "@/components/schedule/TodayTimeline";
  * (accueil, journée, modules) avec des données d'exemple : il ne peut pas
  * dater comme une capture d'écran, et il suit la charte d'office.
  *
- * Les comptes connectés ne voient jamais cette page : le middleware les
- * envoie sur leur accueil. L'application installée démarre sur /login.
+ * Un compte connecté voit aussi cette page, avec « Mon espace » (vers
+ * /dashboard, qui renvoie le super-admin sur /adash) à la place de « Se
+ * connecter ». L'application installée démarre sur /login.
  */
 
 export function generateMetadata(): Metadata {
@@ -75,7 +77,20 @@ const WHO: { title: DictionaryKey; body: DictionaryKey }[] = [
 
 const STEPS: DictionaryKey[] = ["site.how1", "site.how2", "site.how3"];
 
-export default function HomePage() {
+export default async function HomePage() {
+  // Seule question posée à la base : y a-t-il une session ? Aucune donnée
+  // du compte n'est lue ici.
+  let signedIn = false;
+  try {
+    const { data } = await createClient().auth.getUser();
+    signedIn = !!data.user;
+  } catch {
+    signedIn = false;
+  }
+  const account = signedIn
+    ? { href: "/dashboard", label: st("site.mySpace") }
+    : { href: "/login", label: st("site.signin") };
+
   return (
     <div className="min-h-dvh bg-papier text-texte">
       {/* ── En-tête ─────────────────────────────────────────────────── */}
@@ -85,8 +100,9 @@ export default function HomePage() {
         </Link>
         <div className="flex items-center gap-2">
           <LanguageSwitch className="hidden sm:inline-flex" />
-          <Link href="/login" className="btn-primary px-3.5 py-2">
-            {st("site.signin")}
+          <Link href={account.href} className="btn-primary px-3.5 py-2">
+            {signedIn && <UserRound className="h-4 w-4" strokeWidth={1.6} aria-hidden />}
+            {account.label}
           </Link>
         </div>
         <div className="flex w-full justify-end sm:hidden">
@@ -112,8 +128,8 @@ export default function HomePage() {
                 {st("site.ctaDemo")}
                 <ArrowRight className="h-4 w-4 rtl:rotate-180" strokeWidth={1.8} />
               </Link>
-              <Link href="/login" className="btn-secondary">
-                {st("site.signin")}
+              <Link href={account.href} className="btn-secondary">
+                {account.label}
               </Link>
             </div>
             <p className="mt-3 text-sm text-texte-2">{st("site.trialNote")}</p>
@@ -261,8 +277,8 @@ export default function HomePage() {
             <LogoMark size={24} />
             © {new Date().getFullYear()} Madrasati · {st("site.footer")}
           </span>
-          <Link href="/login" className="font-medium text-bleu hover:underline">
-            {st("site.signin")}
+          <Link href={account.href} className="font-medium text-bleu hover:underline">
+            {account.label}
           </Link>
         </div>
       </footer>

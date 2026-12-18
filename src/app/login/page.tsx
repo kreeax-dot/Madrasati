@@ -60,7 +60,11 @@ function LoginInner() {
   };
   const searchParams = useSearchParams();
   const supabase = createClient();
-  const [mode, setMode] = useState<Mode>("login");
+  // /connect (affiche, QR code, codes remis aux familles) arrive avec
+  // ?mode=code : la famille tombe directement sur « J'ai un code ».
+  const [mode, setMode] = useState<Mode>(() =>
+    searchParams.get("mode") === "code" ? "code" : "login",
+  );
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
