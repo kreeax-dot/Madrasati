@@ -407,7 +407,8 @@ export function SiteMotion() {
         0,
       )
         .from($(".loader-margin"), { scaleY: 0, transformOrigin: "50% 0%", duration: 1.1, ease: "power3.inOut" }, 0.1)
-        .fromTo(mark, { clipPath: "inset(100% 0% 0% 0%)" }, { clipPath: "inset(0% 0% 0% 0%)", duration: 0.9 }, 0.35)
+        // Le masque descend 12 % sous le carré : à 0 %, il coupait la tranche.
+        .fromTo(mark, { clipPath: "inset(100% 0% -12% 0%)" }, { clipPath: "inset(0% 0% -12% 0%)", duration: 0.9 }, 0.35)
         .from(trait, { scaleY: 0, transformOrigin: "50% 0%", duration: 0.7, ease: "power3.inOut" }, 0.6)
         .from(m, { yPercent: 130, duration: 0.8 }, 0.7)
         .from(chars, { yPercent: 110, duration: 0.8, stagger: 0.035 }, 0.75)
