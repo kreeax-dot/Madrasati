@@ -192,9 +192,10 @@ export function NotificationBell({
                       className="flex w-full items-start gap-3 px-5 py-3.5 text-left active:bg-slate-50"
                     >
                       <div
-                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-trait bg-white text-encre"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
+                        style={{ color: f.color, backgroundColor: `color-mix(in srgb, ${f.color} 13%, white)` }}
                       >
-                        <Icon className="h-4 w-4" strokeWidth={1.6} />
+                        <Icon className="h-4 w-4" strokeWidth={1.8} />
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">

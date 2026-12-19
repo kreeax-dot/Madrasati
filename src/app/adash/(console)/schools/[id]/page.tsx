@@ -79,7 +79,7 @@ export default async function SchoolDetailPage({
         <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
           École
         </p>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="page-title">
           {(school as any).name}
         </h1>
         <p className="mt-1 text-sm text-slate-500">

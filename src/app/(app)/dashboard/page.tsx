@@ -18,7 +18,7 @@ import {
 } from "@/components/parent/ChildTodayCard";
 import { st, getServerLocale } from "@/lib/i18n/server";
 import { algiersNow } from "@/lib/week";
-import { SubjectLabel } from "@/components/ui/SubjectDot";
+import { subjectColor } from "@/lib/subject-color";
 import { TodayTimeline } from "@/components/schedule/TodayTimeline";
 import { Greeting, ModulesGrid, SchoolFollow, Stat } from "@/components/dashboard/parts";
 import { getStaffScope } from "@/lib/teaching";
@@ -428,10 +428,7 @@ export default async function DashboardPage() {
 
       {/* Trois chiffres sur une ligne. Le rouge n'apparaît que s'il y a
           vraiment des impayés : c'est la marge, réservée à l'urgent. */}
-      <section
-        data-tour="stats"
-        className="card grid grid-cols-3 divide-x divide-trait rtl:divide-x-reverse"
-      >
+      <section data-tour="stats" className="grid grid-cols-3 gap-2">
         <Stat value={firstStat.value} label={firstStat.label} />
         <Stat
           value={pendingPayments ?? 0}
@@ -484,15 +481,24 @@ export default async function DashboardPage() {
           </div>
           <ul className="space-y-2">
             {hwList.map((h: any) => (
-              <li key={h.id} className="card px-4 py-3">
-                <div className="flex items-start justify-between gap-3">
+              <li
+                key={h.id}
+                className="card relative overflow-hidden px-4 py-3 ps-5"
+              >
+                {/* Liseré de la couleur de la matière, comme sur le site. */}
+                <span
+                  aria-hidden
+                  className="absolute inset-y-0 start-0 w-1"
+                  style={{ backgroundColor: subjectColor(h.subject) }}
+                />
+                <div className="flex items-center justify-between gap-3">
                   <div className="min-w-0">
-                    <SubjectLabel subject={h.subject} />
-                    <p className="mt-1 truncate text-[15px] font-semibold text-texte">
-                      {h.title}
-                    </p>
+                    <p className="truncate text-sm font-bold text-texte">{h.subject}</p>
+                    <p className="truncate text-[13px] text-texte-2">{h.title}</p>
                   </div>
-                  <span className="badge-neutral shrink-0">{formatDate(h.due_date, getServerLocale())}</span>
+                  <span className="shrink-0 text-xs font-semibold tabular-nums text-texte-2">
+                    {formatDate(h.due_date, getServerLocale())}
+                  </span>
                 </div>
               </li>
             ))}

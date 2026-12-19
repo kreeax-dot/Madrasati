@@ -186,7 +186,7 @@ export default async function StudentDetailPage({
           <p className="text-xs font-medium uppercase tracking-wide text-slate-400">
             {st("role.student")}
           </p>
-          <h1 className="text-xl font-bold tracking-tight truncate">
+          <h1 className="truncate font-display text-[22px] font-extrabold leading-tight text-encre">
             {student.full_name}
           </h1>
           <p className="text-xs text-slate-500">

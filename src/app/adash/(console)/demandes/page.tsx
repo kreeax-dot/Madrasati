@@ -33,7 +33,7 @@ export default async function DemoRequestsPage() {
     <div className="space-y-5">
       <div>
         <p className="text-xs font-semibold uppercase tracking-[0.08em] text-texte-2">Site public</p>
-        <h1 className="mt-1 text-[26px] font-semibold text-encre">Demandes de démo</h1>
+        <h1 className="page-title mt-1">Demandes de démo</h1>
         <p className="mt-1 text-sm text-texte-2">
           {rows.length} demande{rows.length > 1 ? "s" : ""} · {fresh} nouvelle{fresh > 1 ? "s" : ""}
         </p>

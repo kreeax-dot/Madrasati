@@ -2,6 +2,11 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v51 — NOUVEAU SITE et nouvelle D.A : la page d'accueil est la maquette
+//         « Madrasati 2 » (animations GSAP/Lenis, trois langues, écrans de
+//         l'école de démo, vraies photos) ; l'application prend la même
+//         D.A : papier chaud, boutons autocollant, titres en Nunito,
+//         crayons des matières alignés sur le site.
 //   v50 — Le site reste visible une fois connecté : madrasatidz.com ne
 //         renvoie plus vers l'application ; « Se connecter » devient
 //         « Mon espace » (icône profil) et mène à l'accueil du compte.
@@ -404,7 +409,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v50";
+export const APP_VERSION = "v51";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

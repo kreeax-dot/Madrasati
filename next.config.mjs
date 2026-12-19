@@ -49,13 +49,21 @@ const nextConfig = {
           { key: "Service-Worker-Allowed", value: "/" },
         ],
       },
-      {
-        // Content-addressable build artifacts are safe to cache forever.
-        source: "/_next/static/:path*",
-        headers: [
-          { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
-        ],
-      },
+      // Content-addressable build artifacts are safe to cache forever — in
+      // PRODUCTION only. In `next dev` the files keep the same name
+      // (app/page.js) from one edit to the next: cached for a year, the
+      // browser kept running an old page and every new client component
+      // failed with « reading 'call' ».
+      ...(process.env.NODE_ENV === "production"
+        ? [
+            {
+              source: "/_next/static/:path*",
+              headers: [
+                { key: "Cache-Control", value: "public, max-age=31536000, immutable" },
+              ],
+            },
+          ]
+        : []),
     ];
   },
 };

@@ -25,13 +25,18 @@ export function Greeting({ name }: { name: string }) {
   return (
     <section>
       <p className="text-sm text-texte-2 first-letter:uppercase">{date}</p>
-      <h1 className="mt-1 truncate text-[26px] font-semibold leading-tight text-encre">
+      <h1 className="page-title mt-1 truncate">
         {st("dashboard.greeting")} {first}
       </h1>
     </section>
   );
 }
 
+/**
+ * Un chiffre de l'accueil, en petite carte autocollant (v51, comme les
+ * pastilles « Devoirs · Examen · Messages » des écrans du site). Le rouge
+ * n'apparaît que pour l'urgent.
+ */
 export function Stat({
   label,
   value,
@@ -42,15 +47,24 @@ export function Stat({
   urgent?: boolean;
 }) {
   return (
-    <div className="px-4 py-3">
+    <div
+      className={`rounded-xl border-[1.5px] px-3 py-3 text-center ${
+        urgent ? "border-[#F4CFC7] bg-marge-bg" : "border-trait bg-white"
+      }`}
+      style={{ boxShadow: `0 2px 0 ${urgent ? "#F4CFC7" : "var(--trait)"}` }}
+    >
       <p
-        className={`text-[26px] font-semibold leading-none tabular-nums ${
+        className={`font-display text-[28px] font-extrabold leading-none tabular-nums ${
           urgent ? "text-marge" : "text-encre"
         }`}
       >
         {value}
       </p>
-      <p className="mt-1.5 truncate text-xs text-texte-2 first-letter:lowercase">
+      <p
+        className={`mt-1.5 truncate text-xs first-letter:uppercase ${
+          urgent ? "font-semibold text-marge" : "text-texte-2"
+        }`}
+      >
         {label}
       </p>
     </div>
@@ -77,8 +91,10 @@ export function ModulesGrid({ tiles }: { tiles: FeatureKey[] }) {
 }
 
 /**
- * Tuile de module : blanche, l'icône en trait encre, le nom dessous.
- * Rien d'autre — la tuile se reconnaît à son icône, pas à sa couleur.
+ * Tuile de module (v51) : carte autocollant, l'icône dans un carré teinté
+ * de la couleur du module — comme les modules du site public. La couleur
+ * aide à retrouver un module d'un coup d'œil, l'icône et le nom restent
+ * ce qui le désigne.
  */
 export function FeatureTile({ feature }: { feature: FeatureKey }) {
   const f = features[feature];
@@ -86,10 +102,15 @@ export function FeatureTile({ feature }: { feature: FeatureKey }) {
   return (
     <Link
       href={f.href}
-      className="card card-hover flex min-h-[88px] flex-col gap-2.5 p-3"
+      className="card card-hover flex min-h-[96px] flex-col gap-2.5 p-3"
     >
-      <Icon className="h-5 w-5 text-encre" strokeWidth={1.6} />
-      <span className="text-[13px] font-medium leading-tight text-texte">
+      <span
+        className="grid h-10 w-10 place-items-center rounded-lg"
+        style={{ color: f.color, backgroundColor: `color-mix(in srgb, ${f.color} 13%, white)` }}
+      >
+        <Icon className="h-5 w-5" strokeWidth={1.8} />
+      </span>
+      <span className="text-[13px] font-bold leading-tight text-texte">
         {st(f.labelKey)}
       </span>
     </Link>

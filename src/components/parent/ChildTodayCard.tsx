@@ -51,7 +51,8 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
   if (child.canteen) {
     rows.push({
       icon: <UtensilsCrossed className="h-4 w-4" strokeWidth={1.6} />,
-      tone: "border border-trait bg-white text-encre",
+      // v51 : les couleurs des modules (cantine orange, devoirs jaune).
+      tone: "bg-[#FDEFDD] text-[#C96A0B]",
       text: child.canteen,
     });
   }
@@ -59,7 +60,7 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
   if (child.nextHomework) {
     rows.push({
       icon: <BookOpen className="h-4 w-4" strokeWidth={1.6} />,
-      tone: "border border-trait bg-white text-encre",
+      tone: "bg-[#FBF1D2] text-[#A67A00]",
       text: `${child.nextHomework.subject} — ${child.nextHomework.title}`,
     });
   }
@@ -80,7 +81,7 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold text-slate-900">
+          <p className="truncate font-display text-[17px] font-extrabold text-encre">
             {child.fullName}
           </p>
           <p className="truncate text-xs text-slate-500">
@@ -93,11 +94,11 @@ export function ChildTodayCard({ child }: { child: ChildToday }) {
         {rows.map((r, i) => (
           <li key={i} className="flex items-center gap-3 px-4 py-2.5">
             <span
-              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded ${r.tone}`}
+              className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${r.tone}`}
             >
               {r.icon}
             </span>
-            <span className="min-w-0 flex-1 truncate text-xs text-slate-700">
+            <span className="min-w-0 flex-1 truncate text-[13px] font-medium text-slate-700">
               {r.text}
             </span>
           </li>

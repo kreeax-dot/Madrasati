@@ -34,7 +34,7 @@ export default function DemoPage() {
           <ArrowLeft className="h-4 w-4 rtl:rotate-180" strokeWidth={1.8} />
           {st("demo.back")}
         </Link>
-        <h1 className="mt-4 text-[30px] font-semibold leading-tight text-encre sm:text-[36px]">
+        <h1 className="page-title mt-4 text-[32px] sm:text-[40px]">
           {st("demo.title")}
         </h1>
         <p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-slate-700">

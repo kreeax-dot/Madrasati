@@ -1,4 +1,4 @@
-import { SubjectDot } from "@/components/ui/SubjectDot";
+import { subjectColor } from "@/lib/subject-color";
 import { cn } from "@/lib/utils";
 
 export type TimelineSlot = {
@@ -53,16 +53,19 @@ export function TodayTimeline({
     rows.push({ kind: "slot", slot: s });
   });
 
+  // v51 : une carte par cours, avec le liseré de la couleur de la matière,
+  // comme l'écran d'accueil montré sur le site public.
   return (
-    <ul className="card divide-y divide-trait overflow-hidden">
+    <ul className="space-y-2">
       {rows.map((r, i) => {
         if (r.kind === "pause") {
           return (
-            <li key={`p${i}`} className="flex items-stretch bg-slate-50">
-              <span className="w-14 shrink-0 border-e border-trait px-3 py-2 text-[11px] tabular-nums text-slate-400">
-                {hh(r.from)}
-              </span>
-              <span className="px-3 py-2 text-xs text-slate-400">
+            <li
+              key={`p${i}`}
+              className="flex items-center gap-3 rounded-xl border-[1.5px] border-dashed border-trait px-4 py-2 text-xs text-texte-2"
+            >
+              <span className="w-10 shrink-0 tabular-nums">{hh(r.from)}</span>
+              <span>
                 {pauseLabel} · {untilLabel} {hh(r.to)}
               </span>
             </li>
@@ -73,30 +76,45 @@ export function TodayTimeline({
           nowMinutes !== null &&
           nowMinutes >= toMin(s.start_time) &&
           nowMinutes < toMin(s.end_time);
+        const color = subjectColor(s.subject);
         return (
-          <li key={s.id} className={cn("flex items-stretch", live && "bg-seyes")}>
-            <span className="flex w-14 shrink-0 flex-col border-e border-marge/40 px-3 py-2.5 text-[11px] font-semibold leading-snug tabular-nums text-marge">
+          <li
+            key={s.id}
+            className={cn(
+              "relative flex items-center gap-3 overflow-hidden rounded-xl border-[1.5px] py-2.5 pe-3 ps-4",
+              live ? "border-[#C5D2EE] bg-seyes" : "border-trait bg-white",
+            )}
+          >
+            <span aria-hidden className="absolute inset-y-0 start-0 w-1" style={{ backgroundColor: color }} />
+            <span className="flex w-10 shrink-0 flex-col text-[11px] font-semibold leading-snug tabular-nums text-texte-2">
               <span>{hh(s.start_time)}</span>
-              <span className="font-normal opacity-70">{hh(s.end_time)}</span>
+              <span className="font-normal opacity-80">{hh(s.end_time)}</span>
             </span>
-            <span className="flex min-w-0 flex-1 items-center justify-between gap-2 px-3 py-2.5">
-              <span className="min-w-0">
-                <span className="flex items-center gap-2 text-sm font-semibold text-texte">
-                  <SubjectDot subject={s.subject} />
-                  <span className="truncate">{s.subject}</span>
-                </span>
-                {s.teacher && (
-                  <span className="mt-0.5 block truncate ps-4 text-xs text-texte-2">
-                    {s.teacher}
-                  </span>
-                )}
-              </span>
-              {live && (
-                <span className="shrink-0 text-[10px] font-semibold uppercase tracking-[0.08em] text-encre">
-                  {inProgressLabel}
-                </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-bold text-texte">{s.subject}</span>
+              {s.teacher && (
+                <span className="mt-0.5 block truncate text-xs text-texte-2">{s.teacher}</span>
               )}
             </span>
+            {live && (
+              <span className="shrink-0 rounded-[6px] bg-white px-2 py-1 text-[10px] font-bold uppercase tracking-[0.06em] text-bleu">
+                {inProgressLabel}
+              </span>
+            )}
+            {live && (
+              <span aria-hidden className="absolute inset-x-4 bottom-1 h-0.5 overflow-hidden rounded bg-bleu/15">
+                <span
+                  className="block h-full rounded bg-bleu"
+                  style={{
+                    width: `${Math.round(
+                      ((nowMinutes! - toMin(s.start_time)) /
+                        Math.max(1, toMin(s.end_time) - toMin(s.start_time))) *
+                        100,
+                    )}%`,
+                  }}
+                />
+              </span>
+            )}
           </li>
         );
       })}

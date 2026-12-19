@@ -285,7 +285,7 @@ function LoginInner() {
           rares endroits où la charte autorise le papier ligné. */}
       <section className="paper-ruled mt-6 rounded-xl border border-trait pb-6 pe-6 ps-14 pt-7 animate-slide-up">
         <Logo size={44} />
-        <h1 className="mt-6 text-[26px] font-semibold leading-tight text-encre">
+        <h1 className="page-title mt-6">
           {t("auth.welcome")}
         </h1>
         <p className="mt-2 text-sm leading-relaxed text-texte">

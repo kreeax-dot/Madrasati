@@ -13,32 +13,45 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v50** (see `src/lib/version.ts` for the changelog).
+- Current version: **v51** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
 
-## Identité visuelle (v40) — « le cahier »
+## Identité visuelle (v40, reprise en v51) — « le cahier »
 
-Charte de Nour, dessinée avec Claude Design. Tout nouvel écran la respecte.
+Charte de Nour, dessinée avec Claude Design, puis enrichie en v51 par la
+direction artistique du nouveau site (maquette « Madrasati 2 », inspirée de
+Duolingo mais avec NOS couleurs). Tout nouvel écran la respecte.
+
+- **v51, ce qui a changé** : papier CHAUD `#FAF8F3` et traits `#E6E1D6` /
+  `#D3CCBC` (la règle v44 « gris neutres » est abandonnée : Nour a choisi
+  cette D.A) ; boutons « autocollant » (`.btn-*` : 12 px, gras 700, tranche
+  de 3 px dessous qui disparaît à l'appui, casse normale dans l'app) ;
+  titres en **Nunito 800** (`.page-title`, `.section-heading`, classe
+  `font-display`) — jamais pour le texte courant ; cartes cliquables
+  `.card-hover` en autocollant ; `font-bold` vaut de nouveau 700.
+  Les crayons des matières sont ceux du site (`--c-*` de `app/site.css`).
 
 - **Logo** : `components/brand/Logo.tsx` (`LogoMark`, `Logo`), dessiné en
   HTML. Fichiers d'origine dans `public/brand/`. Pas d'ombre, pas de dégradé,
   24 px minimum. L'icône du store (papier ligné) est `public/brand/app-icon.png`.
 - **Couleurs** : encre `#1E3A7B` (titres, actif), bleu `#2747D9` (boutons,
   liens), marge `#D2432F` **seulement l'urgent** (impayé, retard, examen),
-  Séyès `#DCE5F3` (sélection, en cours), fond `#FAFAFA` (classe `papier`), trait `#E4E4E7`. Gris NEUTRES (v44) :
-  le fond crème faisait « interface générée par IA ». Le beige `#F5F1E9`
-  n'existe plus que dans le papier ligné et le logo.
+  Séyès `#DCE5F3` (sélection, en cours), fond `#FAF8F3` (classe `papier`),
+  crème `#F5F1E8` (`creme`), trait `#E6E1D6` (`trait`, foncé `trait-d`).
   Classes Tailwind : `encre`, `bleu`, `marge`, `marge-bg`, `seyes`, `papier`,
   `trait`, `texte`, `texte-2`. Les échelles `slate`, `brand` et `red` sont
   REDÉFINIES dans `tailwind.config.ts` sur ces valeurs.
-- **Police** : IBM Plex Sans + IBM Plex Sans Arabic, EMBARQUÉES via @fontsource
-  (`app/layout.tsx`) — jamais next/font/google : le téléchargement chez Google
-  pendant le build a fait échouer le premier déploiement v40.
-  400 / 500 / 600 — `font-bold` vaut 600. Titre 26/600 encre, section 17/600
-  (`.section-heading`), étiquette 12/600 capitales +0.08em (`.section-title`).
-- **Formes** : boutons 6 px, cartes 8 px (`.card` = blanc + trait, sans ombre).
+- **Police** : IBM Plex Sans + IBM Plex Sans Arabic (texte), Nunito (titres,
+  latin seulement : l'arabe retombe sur Plex Arabic), Plex Mono (codes),
+  EMBARQUÉES via @fontsource (`app/layout.tsx`) — jamais next/font/google : le
+  téléchargement chez Google pendant le build a fait échouer le premier
+  déploiement v40. Titre de page `.page-title` (Nunito 800, 28 px, encre),
+  section `.section-heading` (Nunito 800, 18 px), étiquette 12 capitales
+  +0.08em (`.section-title`).
+- **Formes** : boutons 12 px, champs 10 px, cartes 8 px (`.card` = blanc +
+  trait 1,5 px, sans ombre ; `.card-hover` ajoute la tranche autocollant).
   Jamais de dégradé, de rond décoratif, de flou ni d'ombre colorée. Étiquettes
   rectangulaires (`.badge-*`), pas de pilules.
 - **Icônes** : lucide en trait 1,6, couleur encre ; UNE icône par module
@@ -242,8 +255,18 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   console `/adash/demandes`. Email via Resend seulement si `RESEND_API_KEY`
   et `DEMO_NOTIFY_EMAIL` existent sur Vercel ; l'adresse de réception n'est
   JAMAIS écrite dans le code. Réseaux de Madrasati : `lib/site.ts`.
-- **Site public et entrée de l'app** (v45) → `/` est le site public
-  (`src/app/page.tsx`, textes `site.*` dans les trois langues). Depuis la
+- **Site public et entrée de l'app** (v45, refait en v51) → `/` est le site
+  public : textes `lib/i18n/site-copy.ts` (trois langues, type tiré du
+  français), balisage serveur `components/site/Landing.tsx`, animations
+  `components/site/SiteMotion.tsx` (GSAP + ScrollTrigger + SplitText +
+  Lenis, tout est défait au démontage, intro une fois par session), style
+  `app/site.css` ENTIÈREMENT préfixé `.mz` (il réutilise `.btn`, `.badge`…
+  qui existent dans l'app). Ce CSS est importé par le composant CLIENT
+  SiteMotion, pas par page.tsx : importé par la page serveur, il cassait le
+  chargement des composants client (« reading 'call' »). Écrans d'exemple
+  = école de démo (Lina Saïdi, 4e A, aucun impayé) ; photos dans
+  `public/site/`. Les anciennes clés `site.*` du dictionnaire ne servent
+  plus qu'à /demo. Depuis la
   v50 un compte connecté y a accès aussi : « Se connecter » devient « Mon
   espace » (→ `/dashboard`, qui renvoie le super-admin sur `/adash`).
   `/connect` et `/app` redirigent vers `/login` (`next.config.mjs`) : c'est
@@ -357,6 +380,14 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   complète (24 élèves, 3 classes, emploi du temps, impayés, absences, devoirs,
   menus, annonces) pour ne jamais présenter le produit sur des écrans vides.
   N'agit que sur l'école nommée « École El Amel — Démo ».
+
+## Cache des fichiers `/_next/static`
+
+`next.config.mjs` ne met l'en-tête « immutable, un an » qu'en PRODUCTION
+(noms de fichiers hachés). En `next dev`, les noms ne changent pas
+(`app/page.js`) : avec cet en-tête, le navigateur gardait une vieille page et
+tout nouveau composant client plantait. Si ça arrive encore en local :
+recharger sans cache.
 
 ## Performance
 

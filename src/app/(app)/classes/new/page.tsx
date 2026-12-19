@@ -16,7 +16,7 @@ export default async function NewClassPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">
+        <h1 className="page-title">
           {st("class.new.title")}
         </h1>
         <p className="mt-1 text-sm text-slate-600">{st("class.new.hint")}</p>

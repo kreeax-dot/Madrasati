@@ -38,7 +38,7 @@ export function TopBar({
             {subtitle}
           </p>
         )}
-        <h1 className="mt-1 text-[26px] font-semibold leading-tight text-encre">
+        <h1 className="page-title mt-1">
           {title}
         </h1>
       </div>

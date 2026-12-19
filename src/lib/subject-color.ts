@@ -13,13 +13,16 @@
  *
  * Pas de rouge dans la palette : le rouge est la marge, réservée à l'urgent.
  */
+// v51 : les mêmes crayons que le site public (app/site.css, --c-*), pour
+// qu'une matière ait la même couleur sur le site, dans les vidéos et dans
+// l'application.
 const CRAYONS = [
-  "#E8792B", // orange
-  "#7C4DDB", // violet
+  "#EE8A1F", // orange
+  "#7B4FD6", // violet
   "#2E9E5B", // vert
-  "#12A0B8", // cyan
-  "#D9A21B", // ocre
-  "#C94C9B", // rose
+  "#1597C4", // cyan
+  "#F2B200", // jaune
+  "#E05297", // rose
   "#3B6FD4", // bleu
   "#8A6A4F", // brun
 ] as const;
@@ -40,12 +43,12 @@ function fold(s: string): string {
  * Les autres matières passent par le hachage.
  */
 const KNOWN: [RegExp, string][] = [
-  [/^math/, "#E8792B"],
-  [/^arab|عرب/, "#12A0B8"],
-  [/^fran|^langage|^lecture|^dict/, "#7C4DDB"],
-  [/^angl/, "#C94C9B"],
-  [/^eveil|^scien|^physi|^svt/, "#2E9E5B"],
-  [/^informat/, "#D9A21B"],
+  [/^math/, "#F2B200"],
+  [/^arab|عرب/, "#2E9E5B"],
+  [/^fran|^langage|^lecture|^dict/, "#7B4FD6"],
+  [/^angl/, "#E05297"],
+  [/^eveil|^scien|^physi|^svt/, "#EE8A1F"],
+  [/^informat/, "#1597C4"],
   [/islam|^coran|^quran/, "#3B6FD4"],
   [/^hist|^geo/, "#8A6A4F"],
   [/^tamazi|^amazi/, "#5A9E9A"],

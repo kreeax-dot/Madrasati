@@ -127,7 +127,7 @@ export function AccountsConsole({
     <div className="space-y-5">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+          <h1 className="font-display text-[22px] font-extrabold text-encre">
             Comptes
           </h1>
           <p className="text-sm text-slate-500">

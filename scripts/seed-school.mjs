@@ -1,24 +1,39 @@
 #!/usr/bin/env node
 /**
- * Garnit une école EXISTANTE pour une démonstration crédible.
+ * Garnit une école EXISTANTE pour une démonstration ou un tournage vidéo.
  *
- * Une école vide ne se vend pas : un directeur à qui l'on montre des listes
- * vides doit imaginer le produit au lieu de le voir. Ce script remplit une
- * école réelle — classes, élèves, emploi du temps complet, devoirs, examens,
- * échéances, absences, annonces, menus — avec des données cohérentes entre
- * elles : les devoirs tombent dans les matières de l'emploi du temps, les
- * examens dans la semaine en cours et la suivante, les impayés sur des mois
- * passés.
+ * Une école vide ne se vend pas, une école incohérente non plus : un devoir
+ * de « Math » quand l'emploi du temps dit « Mathématiques », une note de
+ * composition pour un examen qui n'a pas encore eu lieu, cent cinquante
+ * impayés au tableau de bord… le spectateur voit l'erreur avant le produit.
+ * Tout ce que ce script écrit se répond donc d'une section à l'autre :
  *
- *   node scripts/seed-school.mjs --school="Mera School"
- *   node scripts/seed-school.mjs --school="Mera School" --wipe
+ *   - les devoirs, examens et notes tombent dans les matières de
+ *     l'emploi du temps de la classe, avec le même enseignant partout ;
+ *   - une note de composition n'existe que si la composition est passée ;
+ *   - l'élève vedette (`--star`) a une absence justifiée hier, et la
+ *     conversation avec la direction parle de cette absence-là ;
+ *   - les impayés se comptent sur les doigts d'une main, jamais chez la
+ *     vedette.
+ *
+ *   node scripts/seed-school.mjs --school="École Les Amandiers" --wipe
+ *   node scripts/seed-school.mjs --school="Mera School" --rename="École Les Amandiers" --wipe
+ *   node scripts/seed-school.mjs --school="…" --star="Lina Saïdi" --wipe
+ *   (--gender=m pour une vedette garçon : accorde le message d'absence)
+ *
+ * Les dates partent du jour où l'on lance le script : le relancer la veille
+ * d'un tournage remet « aujourd'hui », « demain » et « cette semaine » à
+ * leur place.
  *
  * CE QU'IL NE TOUCHE JAMAIS
  *
  * Aucun compte n'est créé, modifié ni supprimé. Les élèves rattachés à un
- * compte sont conservés tels quels — seule leur classe est réaffectée pour
- * qu'ils voient une scolarité remplie. `--wipe` efface les données
- * pédagogiques de l'école, jamais les profils ni ces élèves-là.
+ * compte sont conservés (seules leur classe et une date de naissance absurde
+ * sont corrigées). Les classes existantes sont réutilisées, pas recréées :
+ * les affectations des enseignants (`teacher_assignments`) y sont accrochées.
+ * `--wipe` efface le CONTENU de l'école : emploi du temps, devoirs, examens,
+ * notes, paiements, absences, annonces, menus, photos, rattrapages, messages,
+ * et les élèves sans compte.
  */
 import { readFileSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
@@ -51,7 +66,12 @@ const args = Object.fromEntries(
     return [k, rest.join("=") || true];
   }),
 );
-const SCHOOL_NAME = args.school ?? "Mera School";
+const SCHOOL_NAME = args.school ?? "École Les Amandiers";
+const STAR_NAME = args.star ?? "Lina Saïdi";
+// Accords du message d'absence : la vedette par défaut est une fille.
+const STAR_GIRL = (args.gender ?? "f") !== "m";
+const STAR_CLASS = "4ème année A";
+const OTHER_ACCOUNTS_CLASS = "5ème année A";
 
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
@@ -59,15 +79,40 @@ const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 const pad = (n) => String(n).padStart(2, "0");
 const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 const addDays = (d, n) => new Date(d.getTime() + n * 86400000);
+const now = new Date();
 const today = new Date(new Date().setHours(12, 0, 0, 0));
 /** Dimanche de la semaine en cours — la semaine scolaire va dimanche→jeudi. */
 const sunday = addDays(today, -today.getDay());
+const isSchoolDay = (d) => d.getDay() !== 5 && d.getDay() !== 6;
+/** n-ième jour de classe après (n > 0) ou avant (n < 0) aujourd'hui. */
+function schoolDays(n) {
+  let d = new Date(today);
+  let left = Math.abs(n);
+  const step = n > 0 ? 1 : -1;
+  while (left > 0) {
+    d = addDays(d, step);
+    if (isSchoolDay(d)) left--;
+  }
+  return d;
+}
+const weekday = (d) => d.toLocaleDateString("fr-FR", { weekday: "long" });
+const dayMonth = (d) =>
+  d.toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+/** Horodatage : `days` jours avant aujourd'hui, à hh:mm. */
+const at = (days, hh, mm = 0) => {
+  const d = addDays(today, -days);
+  d.setHours(hh, mm, 0, 0);
+  return d.toISOString();
+};
+// Un horodatage « aujourd'hui à 9 h » lancé à 7 h serait dans le futur.
+const clampPast = (isoStr) =>
+  new Date(isoStr) > now ? new Date(now.getTime() - 15 * 60000).toISOString() : isoStr;
 
 // ─── vocabulaire ─────────────────────────────────────────────────────────────
 const FIRST_M = [
-  "Amine","Yacine","Rayan","Adem","Ilyes","Anis","Sami","Zakaria","Mehdi","Bilal",
+  "Amine","Yacine","Rayan","Adem","Ilyes","Anis","Zakaria","Mehdi","Bilal",
   "Oussama","Karim","Walid","Imad","Nassim","Riad","Farouk","Tarek","Sofiane","Hamza",
-  "Islam","Younes","Aymen","Ayoub","Idris","Massil","Lounis","Djamel","Reda","Nadir",
+  "Islam","Younes","Aymen","Ayoub","Idris","Massil","Lounis","Djamel","Reda","Nadir","Anes",
 ];
 const FIRST_F = [
   "Lina","Nour","Maya","Sirine","Malak","Wissam","Hiba","Amira","Rania","Selma",
@@ -75,16 +120,11 @@ const FIRST_F = [
   "Kenza","Celia","Thiziri","Manel","Ritadj","Alaa","Assia","Hadil","Maram","Sara",
 ];
 const LAST = [
-  "Benali","Haddad","Cherif","Belkacem","Mansouri","Boukhari","Taleb","Zerrouki",
+  "Haddad","Cherif","Belkacem","Mansouri","Boukhari","Taleb","Zerrouki",
   "Meziane","Ouali","Saadi","Kaci","Larbi","Benchikh","Hamdani","Lounis","Aissaoui",
   "Bouzid","Ferhat","Guerroudj","Khelifi","Messaoudi","Nedjar","Ouaret","Rahmani",
-  "Slimani","Tounsi","Yahiaoui","Zidane","Amrani",
+  "Slimani","Tounsi","Yahiaoui","Zidane","Amrani","Brahimi","Djebbar","Hamidi",
 ];
-const TEACHERS = [
-  "Mme Benatia","M. Larbi","Mme Khelifi","M. Djaballah","Mme Saidi","M. Belhadj",
-  "Mme Hamdani","M. Ouaret","Mme Zeroual","M. Rahmani",
-];
-const ROOMS = ["Salle 1","Salle 2","Salle 3","Salle 4","Salle 5","Salle 6","Préau","Salle info"];
 
 /** Classes d'une école primaire privée algérienne, du préscolaire à la 5e AP. */
 const CLASSES = [
@@ -95,29 +135,36 @@ const CLASSES = [
   { name: "2ème année A",  level: "Primaire",    age: 7,  size: 18 },
   { name: "2ème année B",  level: "Primaire",    age: 7,  size: 16 },
   { name: "3ème année A",  level: "Primaire",    age: 8,  size: 19 },
-  { name: "4ème année A",  level: "Primaire",    age: 9,  size: 17 },
+  { name: "4ème année A",  level: "Primaire",    age: 9,  size: 18 },
   { name: "5ème année A",  level: "Primaire",    age: 10, size: 18 },
 ];
 
-/** Matières par niveau — l'anglais n'arrive qu'en 3e année, comme au réel. */
-const SUBJECTS = {
-  "Préscolaire": ["Éveil","Langage","Graphisme","Motricité","Chant","Jeux éducatifs"],
-  "Primaire": [
-    "Arabe","Français","Mathématiques","Éveil scientifique","Éducation islamique",
-    "Histoire-Géographie","Éducation physique","Dessin","Musique",
-  ],
-};
-const SUBJECTS_SENIOR = ["Anglais","Informatique"];
-
 /**
- * Heures pleines, comme dans la plupart des primaires privées.
- *
- * La grille affiche l'horaire d'un cours UNIQUEMENT quand il ne coïncide
- * pas avec sa ligne. Des créneaux décalés de quinze minutes feraient donc
- * apparaître l'heure dans chaque case, ce qui alourdit la lecture sans rien
- * apprendre. Une école qui travaille en séances de 1 h 15 verra ses horaires
- * s'afficher d'eux-mêmes.
+ * Semaine type. En primaire algérien, l'arabe, les maths, l'éveil, l'histoire
+ * et l'éducation islamique sont enseignés par le même maître ; le français
+ * par un second ; l'anglais (dès la 3e) et les ateliers par des spécialistes.
  */
+const WEEK_PRIMARY = [
+  ["Arabe", "Mathématiques", "Français", "Éducation islamique", "Dessin"],
+  ["Arabe", "Mathématiques", "Français", "Éveil scientifique", "Éducation physique"],
+  ["Mathématiques", "Arabe", "Français", "Histoire-Géographie", "Musique"],
+  ["Arabe", "Mathématiques", "Français", "Éveil scientifique", "Éducation islamique"],
+  ["Mathématiques", "Arabe", "Français", "Éducation physique", "Dessin"],
+];
+const WEEK_SENIOR = [
+  ["Arabe", "Mathématiques", "Français", "Éducation islamique", "Dessin"],
+  ["Arabe", "Mathématiques", "Français", "Éveil scientifique", "Anglais"],
+  ["Mathématiques", "Arabe", "Français", "Histoire-Géographie", "Éducation physique"],
+  ["Arabe", "Mathématiques", "Anglais", "Éveil scientifique", "Informatique"],
+  ["Mathématiques", "Arabe", "Français", "Éducation physique", "Musique"],
+];
+const WEEK_PRESCHOOL = [
+  ["Langage", "Graphisme", "Chant"],
+  ["Éveil", "Langage", "Motricité"],
+  ["Graphisme", "Jeux éducatifs", "Langage"],
+  ["Éveil", "Motricité", "Chant"],
+  ["Langage", "Jeux éducatifs", "Graphisme"],
+];
 const SLOTS = [
   ["08:00", "09:00"],
   ["09:00", "10:00"],
@@ -125,21 +172,45 @@ const SLOTS = [
   ["13:00", "14:00"],
   ["14:00", "15:00"],
 ];
+const ROOM_OF = { "Informatique": "Salle info", "Éducation physique": "Préau" };
+
+const MAITRES = ["Mme Benatia","M. Larbi","Mme Khelifi","Mme Hamdani","M. Ouaret","M. Rahmani","Mme Bouzidi"];
+const FRANCAIS = ["Mme Zeroual","M. Kaddour","Mme Meziane"];
+const EDUCATRICES = ["Mme Saidi","Mme Boudiaf"];
+const SPECIALISTES = {
+  "Anglais": "M. Djaballah",
+  "Informatique": "Mme Taibi",
+  "Éducation physique": "M. Belhadj",
+  "Dessin": "Mme Ait Ali",
+  "Musique": "Mme Ait Ali",
+};
+const MAITRE_SUBJECTS = new Set([
+  "Arabe","Mathématiques","Éveil scientifique","Éducation islamique","Histoire-Géographie",
+]);
+
+const HOMEWORK = {
+  "Arabe": ["Lire le texte de la page 45 et répondre aux questions", "Préparer la dictée"],
+  "Mathématiques": ["Exercices 4 à 7 page 52", "Réviser la table de multiplication par 7", "Problèmes 1 et 2 page 38"],
+  "Français": ["Conjuguer les verbes de la fiche au présent", "Apprendre la poésie « L'hiver »", "Fiche de vocabulaire : les saisons"],
+  "Éveil scientifique": ["Dessiner le cycle de l'eau", "Apprendre la leçon sur les plantes"],
+  "Histoire-Géographie": ["Placer les wilayas côtières sur la carte", "Apprendre la leçon sur le 1er Novembre"],
+  "Éducation islamique": ["Réviser la sourate Al-Asr"],
+  "Anglais": ["Learn the colours, page 12", "Write 5 sentences about your family"],
+  "Langage": ["Apprendre la comptine des jours"],
+  "Graphisme": ["Terminer la fiche des boucles"],
+  "Éveil": ["Apporter une feuille d'arbre pour l'herbier"],
+};
 
 const pick = (arr, i) => arr[Math.abs(i) % arr.length];
+const fail = (what, error) => {
+  console.error(`✗ ${what} : ${error.message}`);
+  process.exit(1);
+};
 
-// ─── aides ───────────────────────────────────────────────────────────────────
 async function insertChunked(table, rows, label) {
-  if (rows.length === 0) return;
-  // PostgREST encaisse de gros lots, mais les découper garde un message
-  // d'erreur exploitable quand une colonne manque.
   for (let i = 0; i < rows.length; i += 200) {
-    const slice = rows.slice(i, i + 200);
-    const { error } = await db.from(table).insert(slice);
-    if (error) {
-      console.error(`✗ ${table} : ${error.message}`);
-      process.exit(1);
-    }
+    const { error } = await db.from(table).insert(rows.slice(i, i + 200));
+    if (error) fail(table, error);
   }
   console.log(`✓ ${rows.length} ${label}`);
 }
@@ -150,280 +221,330 @@ async function main() {
     .select("id, name")
     .eq("name", SCHOOL_NAME)
     .maybeSingle();
-
   if (!school) {
     console.error(`✗ École « ${SCHOOL_NAME} » introuvable.`);
     process.exit(1);
   }
   const schoolId = school.id;
+
+  if (typeof args.rename === "string" && args.rename.trim()) {
+    const { error } = await db
+      .from("schools")
+      .update({ name: args.rename.trim() })
+      .eq("id", schoolId);
+    if (error) fail("renommage", error);
+    console.log(`✓ « ${school.name} » renommée « ${args.rename.trim()} »`);
+    school.name = args.rename.trim();
+  }
   console.log(`École : ${school.name}\n`);
 
-  // ── élèves protégés : ceux qui portent un compte ───────────────────────────
-  const { data: linkedProfiles } = await db
+  // ── comptes de l'école : lus, jamais modifiés ──────────────────────────────
+  const { data: schoolProfiles } = await db
     .from("profiles")
-    .select("student_id, full_name")
-    .not("student_id", "is", null);
-  const protectedIds = new Set(
-    (linkedProfiles ?? []).map((p) => p.student_id).filter(Boolean),
-  );
-  if (protectedIds.size > 0) {
-    console.log(
-      `· ${protectedIds.size} élève(s) rattaché(s) à un compte : conservés`,
-    );
-  }
+    .select("id, full_name, role, student_id")
+    .eq("school_id", schoolId);
+  const profiles = schoolProfiles ?? [];
+  const director = profiles.find((p) => p.role === "director");
+  const protectedIds = new Set(profiles.map((p) => p.student_id).filter(Boolean));
 
-  // ── remise à zéro des données pédagogiques ─────────────────────────────────
+  // ── remise à zéro du contenu ───────────────────────────────────────────────
   if (args.wipe) {
     for (const t of [
-      "schedules","homework","exams","remedials","absences","payments",
-      "announcements","canteen_menus",
+      "schedules","homework","exams","remedials","absences","payments","grades",
+      "announcements","canteen_menus","photos","messages",
     ]) {
-      await db.from(t).delete().eq("school_id", schoolId);
+      const { error } = await db.from(t).delete().eq("school_id", schoolId);
+      if (error && !/could not find the table/i.test(error.message)) fail(`effacement ${t}`, error);
     }
-    // Les élèves sans compte s'en vont ; les autres restent.
-    const { data: all } = await db
-      .from("students")
-      .select("id")
-      .eq("school_id", schoolId);
-    const removable = (all ?? [])
-      .map((s) => s.id)
-      .filter((id) => !protectedIds.has(id));
-    if (removable.length) {
-      await db.from("students").delete().in("id", removable);
+    const { data: all } = await db.from("students").select("id").eq("school_id", schoolId);
+    const removable = (all ?? []).map((s) => s.id).filter((id) => !protectedIds.has(id));
+    for (let i = 0; i < removable.length; i += 100) {
+      const { error } = await db.from("students").delete().in("id", removable.slice(i, i + 100));
+      if (error) fail("effacement des élèves", error);
     }
-
-    // Les photos référencent la classe en ON DELETE SET NULL, et une
-    // contrainte exige qu'une photo vise soit un élève soit une classe :
-    // supprimer une classe photographiée échoue. On retire ces photos
-    // d'abord — ce sont des données de test, pas le sujet de la démo.
-    const { data: oldClasses } = await db
-      .from("classes")
-      .select("id")
-      .eq("school_id", schoolId);
-    const oldIds = (oldClasses ?? []).map((c) => c.id);
-    if (oldIds.length) {
-      await db.from("photos").delete().in("class_id", oldIds);
-    }
-
-    // L'erreur est remontée : une classe résiduelle laisse des élèves sans
-    // classe et un emploi du temps vide, sans rien signaler.
-    const { error: clsDelErr } = await db
-      .from("classes")
-      .delete()
-      .eq("school_id", schoolId);
-    if (clsDelErr) {
-      console.error(`✗ suppression des classes : ${clsDelErr.message}`);
-      process.exit(1);
-    }
-    console.log("✓ données pédagogiques effacées\n");
+    console.log("✓ contenu effacé (comptes et classes conservés)\n");
   }
 
-  // ── 1. classes ─────────────────────────────────────────────────────────────
-  const { data: classRows, error: clsErr } = await db
-    .from("classes")
-    .insert(
-      CLASSES.map((c) => ({ school_id: schoolId, name: c.name, level: c.level })),
-    )
-    .select("id, name");
-  if (clsErr) {
-    console.error(`✗ classes : ${clsErr.message}`);
-    process.exit(1);
+  // ── 1. classes : réutilisées, complétées si besoin ─────────────────────────
+  const { data: existing } = await db.from("classes").select("id, name").eq("school_id", schoolId);
+  const classIdByName = new Map((existing ?? []).map((c) => [c.name, c.id]));
+  const missing = CLASSES.filter((c) => !classIdByName.has(c.name));
+  if (missing.length) {
+    const { data, error } = await db
+      .from("classes")
+      .insert(missing.map((c) => ({ school_id: schoolId, name: c.name, level: c.level })))
+      .select("id, name");
+    if (error) fail("classes", error);
+    data.forEach((c) => classIdByName.set(c.name, c.id));
   }
-  const classIdByName = new Map(classRows.map((c) => [c.name, c.id]));
-  console.log(`✓ ${classRows.length} classes`);
+  console.log(`✓ ${CLASSES.length} classes (${missing.length} créées)`);
 
-  // ── 2. élèves ──────────────────────────────────────────────────────────────
+  // ── 2. élèves à compte : vedette en 4e A, les autres en 5e A ───────────────
+  const { data: kept } = await db
+    .from("students")
+    .select("id, full_name")
+    .eq("school_id", schoolId)
+    .in("id", protectedIds.size ? Array.from(protectedIds) : ["00000000-0000-0000-0000-000000000000"]);
+  const star = (kept ?? []).find((s) => s.full_name === STAR_NAME);
+  for (const s of kept ?? []) {
+    const cls = s === star ? STAR_CLASS : OTHER_ACCOUNTS_CLASS;
+    const patch = { class_id: classIdByName.get(cls), class_name: cls };
+    // Une date de naissance de l'année en cours ferait d'un élève de 4e un
+    // nouveau-né sur sa fiche.
+    if (s === star) patch.date_of_birth = `${today.getFullYear() - 9}-03-14`;
+    const { error } = await db.from("students").update(patch).eq("id", s.id);
+    if (error) fail(`classe de ${s.full_name}`, error);
+  }
+  console.log(
+    star
+      ? `· ${STAR_NAME} placé en ${STAR_CLASS}`
+      : `· « ${STAR_NAME} » introuvable parmi les élèves à compte`,
+  );
+
+  // ── 3. élèves : noms uniques, garçons et filles alternés ───────────────────
+  const taken = new Set((kept ?? []).map((s) => s.full_name));
+  const keptCount = new Map();
+  for (const s of kept ?? []) {
+    const cls = s === star ? STAR_CLASS : OTHER_ACCOUNTS_CLASS;
+    keptCount.set(cls, (keptCount.get(cls) ?? 0) + 1);
+  }
   const newStudents = [];
-  let seed = 0;
-  for (const cls of CLASSES) {
-    for (let k = 0; k < cls.size; k++) {
-      seed += 7;
-      const male = (seed + k) % 2 === 0;
-      const first = male ? pick(FIRST_M, seed) : pick(FIRST_F, seed + 3);
-      const last = pick(LAST, seed * 3 + k);
-      const year = today.getFullYear() - cls.age;
+  let n = 0;
+  for (const [ci, cls] of CLASSES.entries()) {
+    const size = cls.size - (keptCount.get(cls.name) ?? 0);
+    for (let k = 0; k < size; k++) {
+      let name;
+      do {
+        n++;
+        const first = (k + ci) % 2 === 0 ? pick(FIRST_M, n * 7) : pick(FIRST_F, n * 11);
+        name = `${first} ${pick(LAST, n * 13 + ci)}`;
+      } while (taken.has(name));
+      taken.add(name);
+      const year = today.getFullYear() - cls.age - (today.getMonth() < 8 ? 1 : 0);
       newStudents.push({
         school_id: schoolId,
-        full_name: `${first} ${last}`,
+        full_name: name,
         class_id: classIdByName.get(cls.name),
         class_name: cls.name,
-        date_of_birth: `${year}-${pad(((seed + k) % 12) + 1)}-${pad(((seed * 2 + k) % 27) + 1)}`,
+        date_of_birth: `${year}-${pad((n % 12) + 1)}-${pad((n * 3) % 27 + 1)}`,
       });
     }
   }
   await insertChunked("students", newStudents, "élèves créés");
 
-  // Les élèves à compte rejoignent une classe garnie, pour que la démo
-  // depuis leur session montre un emploi du temps et des devoirs.
-  const demoClass = "4ème année A";
-  if (protectedIds.size > 0) {
-    const { error: moveErr } = await db
-      .from("students")
-      .update({
-        class_id: classIdByName.get(demoClass),
-        class_name: demoClass,
-      })
-      .in("id", Array.from(protectedIds));
-    if (moveErr) {
-      console.error(`✗ replacement des élèves à compte : ${moveErr.message}`);
-      process.exit(1);
-    }
-    console.log(`· élèves à compte placés en ${demoClass}`);
-  }
-
-  const { data: students } = await db
+  const { data: studentRows } = await db
     .from("students")
     .select("id, full_name, class_id, class_name")
     .eq("school_id", schoolId)
     .order("full_name");
+  const students = studentRows ?? [];
+  const starId = star?.id;
 
-  // ── 3. emploi du temps : semaine complète par classe ───────────────────────
+  // ── 4. emploi du temps : un enseignant par matière et par classe ───────────
+  const { data: assignments } = await db
+    .from("teacher_assignments")
+    .select("teacher_id, class_id, subject")
+    .eq("school_id", schoolId);
+  const accountName = new Map(profiles.map((p) => [p.id, p.full_name]));
+
+  const teacherOf = (ci, cls, subject) => {
+    const classId = classIdByName.get(cls.name);
+    // Un enseignant à compte affecté à cette classe et cette matière apparaît
+    // sous son vrai nom : sa propre session et la grille disent la même chose.
+    const a = (assignments ?? []).find((x) => x.class_id === classId && x.subject === subject);
+    if (a && accountName.get(a.teacher_id)) return accountName.get(a.teacher_id);
+    if (cls.level === "Préscolaire") return pick(EDUCATRICES, ci);
+    if (SPECIALISTES[subject]) return SPECIALISTES[subject];
+    if (subject === "Français") return pick(FRANCAIS, ci);
+    return pick(MAITRES, ci - 2);
+  };
+  const weekOf = (cls) =>
+    cls.level === "Préscolaire" ? WEEK_PRESCHOOL : cls.age >= 8 ? WEEK_SENIOR : WEEK_PRIMARY;
+
   const schedules = [];
   for (const [ci, cls] of CLASSES.entries()) {
-    const classId = classIdByName.get(cls.name);
-    const subjects = [
-      ...SUBJECTS[cls.level],
-      ...(cls.age >= 8 ? SUBJECTS_SENIOR : []),
-    ];
-    for (let day = 0; day <= 4; day++) {
-      // Le préscolaire finit après la pause déjeuner : 3 créneaux.
-      const daySlots = cls.level === "Préscolaire" ? SLOTS.slice(0, 3) : SLOTS;
-      daySlots.forEach(([start, end], si) => {
+    weekOf(cls).forEach((subjects, day) => {
+      subjects.forEach((subject, si) => {
         schedules.push({
           school_id: schoolId,
-          class_id: classId,
+          class_id: classIdByName.get(cls.name),
           day_of_week: day,
-          start_time: start,
-          end_time: end,
-          subject: pick(subjects, ci * 11 + day * 5 + si),
-          teacher: pick(TEACHERS, ci * 3 + day + si),
-          room: pick(ROOMS, ci + si),
+          start_time: SLOTS[si][0],
+          end_time: SLOTS[si][1],
+          subject,
+          teacher: teacherOf(ci, cls, subject),
+          room: ROOM_OF[subject] ?? `Salle ${ci + 1}`,
         });
       });
-    }
+    });
   }
   await insertChunked("schedules", schedules, "créneaux d'emploi du temps");
 
-  // ── 4. devoirs : répartis sur deux semaines ───────────────────────────────
-  const HW_TITLES = [
-    "Exercices 4 à 7 page 52","Réciter la leçon","Rédaction : ma ville",
-    "Table de multiplication par 7","Lecture : chapitre 3","Dictée préparée",
-    "Problèmes 1 et 2 page 38","Apprendre la poésie","Fiche de conjugaison",
-    "Révision des sourates","Carte de l'Algérie à compléter","Exposé : les animaux",
-  ];
+  // ── 5. devoirs : aujourd'hui, demain, cette semaine, la suivante ──────────
   const homework = [];
   CLASSES.forEach((cls, ci) => {
-    const subjects = [
-      ...SUBJECTS[cls.level],
-      ...(cls.age >= 8 ? SUBJECTS_SENIOR : []),
-    ];
-    // 5 devoirs par classe, étalés du début de semaine à la fin de la suivante.
-    for (let k = 0; k < 5; k++) {
-      const offset = 1 + k * 2 + (ci % 3);
-      const due = addDays(sunday, offset);
-      if (due.getDay() === 5 || due.getDay() === 6) continue; // ni vendredi ni samedi
+    const subjects = [...new Set(weekOf(cls).flat())].filter((s) => HOMEWORK[s]);
+    const offsets = cls.name === STAR_CLASS ? [0, 1, 1, 2, 4, 6] : [0, 1, 3, 5];
+    offsets.forEach((off, k) => {
+      const subject = pick(subjects, ci + k * 3);
       homework.push({
         school_id: schoolId,
         class_id: classIdByName.get(cls.name),
-        subject: pick(subjects, ci + k * 2),
-        title: pick(HW_TITLES, ci * 5 + k),
-        description: "À rendre au début du cours.",
-        due_date: iso(due),
+        subject,
+        title: pick(HOMEWORK[subject], ci + k),
+        description: k % 2 === 0 ? "Sur le cahier de devoirs." : null,
+        due_date: iso(off === 0 ? today : schoolDays(off)),
+        created_at: clampPast(at(off === 0 ? 2 : 1, 15, 10 + k)),
       });
-    }
+    });
   });
-  await insertChunked("homework", homework, "devoirs");
+  // Un samedi ou un vendredi n'a pas de devoir « pour aujourd'hui ».
+  const hwRows = homework.filter((h) => isSchoolDay(new Date(`${h.due_date}T12:00:00`)));
+  await insertChunked("homework", hwRows, "devoirs");
 
-  // ── 5. examens : cette semaine et la suivante ─────────────────────────────
+  // ── 6. compositions du trimestre : une passée, les autres à venir ─────────
+  //
+  // La composition PASSÉE est la seule à porter une note : un relevé qui
+  // affiche la note d'un examen de jeudi prochain trahit la démo.
   const exams = [];
+  const pastExamSubject = new Map();
   CLASSES.forEach((cls, ci) => {
-    if (cls.level === "Préscolaire") return; // pas d'examen au préscolaire
-    const subjects = SUBJECTS[cls.level];
-    for (let k = 0; k < 3; k++) {
-      const offset = 2 + k * 4 + (ci % 3);
-      const d = addDays(sunday, offset);
-      if (d.getDay() === 5 || d.getDay() === 6) continue;
+    if (cls.level === "Préscolaire") return;
+    const plan = [
+      ["Français", -3],
+      ["Arabe", 2],
+      ["Mathématiques", 3],
+      ...(cls.age >= 8 ? [["Anglais", 6]] : [["Éveil scientifique", 6]]),
+    ];
+    plan.forEach(([subject, off]) => {
+      if (off < 0) pastExamSubject.set(cls.name, subject);
       exams.push({
         school_id: schoolId,
         class_id: classIdByName.get(cls.name),
-        subject: pick(subjects, ci * 2 + k),
-        exam_date: iso(d),
-        description: pick(
-          ["Devoir surveillé — 1h","Composition du trimestre","Évaluation continue"],
-          ci + k,
-        ),
+        subject,
+        exam_date: iso(schoolDays(off)),
+        description: "Composition du 1er trimestre — 1 h 30",
       });
-    }
+    });
   });
-  await insertChunked("exams", exams, "examens");
+  await insertChunked("exams", exams, "compositions");
 
-  // ── 6. échéances : 4 mois, impayés réalistes ──────────────────────────────
+  // ── 7. paiements : septembre → ce mois-ci, trois familles en retard ───────
+  //
+  // Le compteur « Impayés » du tableau de bord compte TOUT ce qui n'est pas
+  // payé, échéances futures comprises. On n'émet donc que les mois écoulés
+  // et le mois en cours : une école qui facture déjà juillet afficherait
+  // cent lignes « à payer » qui ne sont le retard de personne.
+  const startYear = today.getMonth() >= 8 ? today.getFullYear() : today.getFullYear() - 1;
+  const months = [];
+  for (let d = new Date(startYear, 8, 5); d <= today; d = new Date(d.getFullYear(), d.getMonth() + 1, 5)) {
+    months.push(d);
+  }
+  const lateIds = new Set(
+    students
+      .filter((s) => s.id !== starId && !protectedIds.has(s.id))
+      .filter((_, i) => i % 50 === 17)
+      .slice(0, 3)
+      .map((s) => s.id),
+  );
   const payments = [];
-  (students ?? []).forEach((st, i) => {
+  students.forEach((st, i) => {
     const fee = st.class_name?.startsWith("Préscolaire") ? 9000 : 12000;
-    for (let m = 3; m >= 0; m--) {
-      const due = new Date(today.getFullYear(), today.getMonth() - m, 5);
-      // Un élève sur cinq traîne un impayé sur les deux derniers mois.
-      const late = i % 5 === 0 && m <= 1;
-      const past = due < today;
+    months.forEach((due, m) => {
+      const current = m === months.length - 1;
+      const late = current && lateIds.has(st.id);
+      const paidAt = addDays(due, ((i + m * 3) % 9) - 3);
+      const paid = !late && paidAt <= now;
       payments.push({
         school_id: schoolId,
         student_id: st.id,
         amount: fee,
-        status: late ? "overdue" : past ? "paid" : "pending",
+        status: paid ? "paid" : due < today ? "overdue" : "pending",
         due_date: iso(due),
-        paid_at: !late && past ? new Date(due).toISOString() : null,
+        paid_at: paid ? new Date(paidAt.setHours(9 + (i % 7), (i * 7) % 60)).toISOString() : null,
+        method: paid ? ((i + m) % 5 === 0 ? "virement" : (i + m) % 7 === 0 ? "cheque" : "especes") : null,
         description: `Frais de scolarité — ${due.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}`,
       });
-    }
+    });
   });
+  // Numéros de reçu dans l'ordre des encaissements : `next_receipt_no()`
+  // compte les reçus existants, le prochain encaissement suivra la série.
+  // La série repart à 1 chaque année.
+  const perYear = {};
+  payments
+    .filter((p) => p.status === "paid")
+    .sort((a, b) => a.paid_at.localeCompare(b.paid_at))
+    .forEach((p) => {
+      const y = p.paid_at.slice(0, 4);
+      perYear[y] = (perYear[y] ?? 0) + 1;
+      p.receipt_no = `${y}-${String(perYear[y]).padStart(4, "0")}`;
+    });
   await insertChunked("payments", payments, "échéances");
 
-  // ── 7. absences ───────────────────────────────────────────────────────────
+  // ── 8. absences : une à deux par jour pour toute l'école ──────────────────
+  const yesterday = schoolDays(-1);
   const absences = [];
-  (students ?? []).forEach((st, i) => {
-    if (i % 4 !== 0) return;
-    for (let k = 0; k < (i % 3) + 1; k++) {
-      const d = addDays(today, -(2 + k * 4 + (i % 7)));
-      if (d.getDay() === 5 || d.getDay() === 6) continue;
-      absences.push({
-        school_id: schoolId,
-        student_id: st.id,
-        date: iso(d),
-        justified: k % 2 === 0,
-        reason: k % 2 === 0 ? "Certificat médical" : null,
-      });
-    }
+  const absRow = (st, d, justified, reason) => ({
+    school_id: schoolId,
+    student_id: st.id,
+    date: iso(d),
+    justified,
+    reason: reason ?? (justified ? "Certificat médical" : null),
+  });
+  if (star) absences.push(absRow(star, yesterday, true, "Certificat médical"));
+  const others = students.filter((s) => s.id !== starId);
+  // Deux élèves à trois absences sur le mois : l'alerte du tableau de bord.
+  [23, 98].forEach((idx) => {
+    const st = others[idx % others.length];
+    [-2, -9, -15].forEach((off, k) => absences.push(absRow(st, schoolDays(off), k === 0)));
+  });
+  // Absences isolées, dont deux aujourd'hui pour l'appel du jour.
+  [5, 31, 47, 62, 77, 90, 109, 121, 133, 140, 12, 56, 84, 117].forEach((idx, k) => {
+    const st = others[idx % others.length];
+    const d = k < 2 && isSchoolDay(today) ? today : schoolDays(-(1 + (k % 18)));
+    absences.push(absRow(st, d, k % 3 === 0, k % 5 === 4 ? "Rendez-vous médical" : undefined));
   });
   await insertChunked("absences", absences, "absences");
 
-  // ── 8. annonces ───────────────────────────────────────────────────────────
-  await insertChunked(
-    "announcements",
-    [
-      { school_id: schoolId, title: "Réunion parents-enseignants",
-        body: "La réunion se tiendra jeudi à 14h dans la salle polyvalente. Votre présence est importante pour faire le point sur le trimestre." },
-      { school_id: schoolId, title: "Sortie pédagogique au Jardin d'Essai",
-        body: "Les 3ème, 4ème et 5ème années visiteront le Jardin d'Essai mardi prochain. Autorisation à rendre avant mercredi." },
-      { school_id: schoolId, title: "Vaccination scolaire",
-        body: "L'équipe de santé scolaire passera dimanche. Merci d'apporter le carnet de santé de votre enfant." },
-      { school_id: schoolId, title: "Rappel : frais de scolarité",
-        body: "Les frais du mois en cours sont à régler avant le 5. Un reçu vous sera remis à chaque encaissement." },
-      { school_id: schoolId, title: "Concours de lecture",
-        body: "Inscriptions ouvertes pour le concours de lecture en arabe et en français. Voir Mme Benatia." },
-    ],
-    "annonces",
-  );
+  // ── 9. annonces ───────────────────────────────────────────────────────────
+  const firstExam = schoolDays(-3);
+  const lastExam = schoolDays(6);
+  const meeting = schoolDays(2);
+  // Vacances : après les cours du jeudi qui suit la dernière composition.
+  let holiday = addDays(lastExam, 1);
+  while (holiday.getDay() !== 4) holiday = addDays(holiday, 1);
+  const back = addDays(holiday, 17);
+  const announcements = [
+    {
+      title: "Vaccination scolaire",
+      body: "L'équipe de santé scolaire passera dans les classes de 1ère et 2ème année. Merci de glisser le carnet de santé dans le cartable de votre enfant.",
+      created_at: at(12, 10, 30),
+    },
+    {
+      title: "Compositions du 1er trimestre",
+      body: `Les compositions se déroulent du ${dayMonth(firstExam)} au ${dayMonth(lastExam)}. Le calendrier de chaque classe est dans la rubrique Examens. Les élèves arrivent à 7 h 45.`,
+      created_at: at(8, 9, 0),
+    },
+    {
+      title: "Réunion parents-enseignants",
+      body: `Rendez-vous le ${dayMonth(meeting)} à 14 h dans la salle polyvalente, pour faire le point sur le trimestre avec l'équipe pédagogique.`,
+      created_at: at(3, 11, 15),
+    },
+    {
+      title: "Vacances d'hiver",
+      body: `Les vacances commencent après les cours du ${dayMonth(holiday)}. Reprise le ${dayMonth(back)} aux horaires habituels. Bonnes vacances à tous !`,
+      created_at: at(1, 16, 40),
+    },
+    {
+      title: "Herbier de la classe",
+      body: "Pour notre projet d'éveil scientifique, chaque élève apporte trois feuilles d'arbres différentes, glissées dans un cahier pour ne pas les abîmer.",
+      class_id: classIdByName.get(STAR_CLASS),
+      created_at: clampPast(at(0, 8, 20)),
+    },
+  ].map((a) => ({ school_id: schoolId, created_by: director?.id ?? null, class_id: null, ...a }));
+  await insertChunked("announcements", announcements, "annonces");
 
-  // ── 9. menus de la cantine : deux semaines complètes ──────────────────────
-  //
-  // `week_start` est le DIMANCHE, premier jour de la semaine scolaire — la
-  // même clé que celle calculée par la page. Un ancrage au lundi y rendait
-  // le menu du dimanche invisible.
-  //
-  // Dix jours distincts plutôt qu'une rotation de cinq plats : un parent qui
-  // ouvre la semaine prochaine doit y voir autre chose que cette semaine,
-  // sinon la page a l'air figée.
+  // ── 10. cantine : semaine passée, en cours, suivante ──────────────────────
   const MENUS = [
     ["Salade de carottes râpées", "Poulet rôti et pommes de terre", "Yaourt nature", null],
     ["Chorba frik", "Couscous aux légumes", "Fruit de saison", "Plat sans viande disponible sur demande"],
@@ -433,260 +554,166 @@ async function main() {
     ["Salade verte", "Boulettes de viande et purée", "Yaourt aux fruits", null],
     ["Harira", "Riz au poulet et petits pois", "Orange", null],
     ["Betteraves assaisonnées", "Gratin de pommes de terre", "Crème dessert", "Plat sans gluten sur demande"],
-    ["Potage de courgettes", "Chakhchoukha légère", "Banane", null],
+    ["Potage de courgettes", "Chakhchoukha", "Banane", null],
     ["Taboulé", "Omelette aux pommes de terre, salade", "Petit-suisse", "Repas végétarien"],
+    ["Salade de tomates", "Loubia et pain maison", "Clémentines", null],
+    ["Soupe de lentilles", "Escalope de poulet, haricots verts", "Yaourt à boire", null],
+    ["Salade de riz", "Berkoukes aux légumes", "Pomme", "Repas végétarien"],
+    ["Velouté de potiron", "Kefta et purée", "Gâteau au yaourt", null],
+    ["Carottes au cumin", "Poulet aux olives et riz", "Fruit de saison", null],
   ];
-
   const menus = [];
-  for (const w of [0, 1]) {
+  [-1, 0, 1].forEach((w, wi) => {
     const weekStart = addDays(sunday, w * 7);
     for (let day = 0; day <= 4; day++) {
-      const [starter, main, dessert, notes] = MENUS[w * 5 + day];
-      menus.push({
-        school_id: schoolId,
-        week_start: iso(weekStart),
-        day_of_week: day,
-        starter,
-        main,
-        dessert,
-        notes,
-      });
+      const [starter, main, dessert, notes] = MENUS[wi * 5 + day];
+      menus.push({ school_id: schoolId, week_start: iso(weekStart), day_of_week: day, starter, main, dessert, notes });
     }
-  }
+  });
   await insertChunked("canteen_menus", menus, "menus de cantine");
 
-  // ── 10. photos : vraies images, téléversées dans le bucket ────────────────
-  //
-  // Première version : des vignettes SVG en dégradé avec la légende. Posées
-  // dans la galerie, elles ne ressemblaient pas à des photos mais à des
-  // boutons colorés — elles montraient la grille sans rien montrer du
-  // produit. On téléverse donc de vraies images, rangées dans
-  // `scripts/demo-photos/` pour que la démonstration reste reproductible.
+  // ── 11. photos : les mêmes images, publiées dans chaque classe ────────────
   const DEMO_PHOTOS = [
-    ["sortie-scolaire.webp", "Sortie scolaire au Jardin d'Essai", "image/webp"],
-    ["rentree-des-classes.webp", "Rentrée des classes", "image/webp"],
+    ["rentree-des-classes.webp", "Rentrée des classes", new Date(startYear, 8, 21, 11).toISOString()],
+    ["sortie-scolaire.webp", "Sortie au Jardin d'Essai", at(9, 17, 30)],
   ];
-
   const photoRows = [];
-  for (const [i, [file, caption, mime]] of DEMO_PHOTOS.entries()) {
-    const local = new URL(`./demo-photos/${file}`, import.meta.url);
+  for (const [file, caption, created_at] of DEMO_PHOTOS) {
     let bytes;
     try {
-      bytes = readFileSync(local);
+      bytes = readFileSync(new URL(`./demo-photos/${file}`, import.meta.url));
     } catch {
       console.log(`· ${file} absent de scripts/demo-photos — photo ignorée`);
       continue;
     }
-
-    const cls = CLASSES[i % CLASSES.length];
     const path = `${schoolId}/demo-${file}`;
     const { error: upErr } = await db.storage
       .from("photos")
-      .upload(path, bytes, { contentType: mime, upsert: true });
+      .upload(path, bytes, { contentType: "image/webp", upsert: true });
     if (upErr) {
       console.log(`· ${file} non téléversé (${upErr.message})`);
       continue;
     }
     const { data: pub } = db.storage.from("photos").getPublicUrl(path);
-    photoRows.push({
-      school_id: schoolId,
-      class_id: classIdByName.get(cls.name),
-      student_id: null,
-      url: pub.publicUrl,
-      caption,
-    });
+    for (const cls of CLASSES) {
+      photoRows.push({
+        school_id: schoolId,
+        class_id: classIdByName.get(cls.name),
+        student_id: null,
+        url: pub.publicUrl,
+        caption,
+        uploaded_by: director?.id ?? null,
+        created_at,
+      });
+    }
   }
-  await insertChunked("photos", photoRows, "photos");
+  await insertChunked("photos", photoRows, "photos (par classe)");
 
-  // ── 10 bis. notes du trimestre ────────────────────────────────────────────
-  //
-  // Trois évaluations par matière et par classe : une interrogation, un
-  // devoir surveillé et une composition coefficient 2. Les notes suivent une
-  // courbe plausible plutôt qu'un tirage uniforme — une classe où tout le
-  // monde a 10 ne ressemble à aucune classe.
-  const EVALS = [
-    ["Interrogation", 1],
-    ["Devoir surveillé", 1],
-    ["Composition", 2],
-  ];
+  // ── 12. notes du trimestre ────────────────────────────────────────────────
   const term = (() => {
     const m = today.getMonth() + 1;
     return m >= 9 ? 1 : m <= 3 ? 2 : 3;
   })();
-
   const grades = [];
   CLASSES.forEach((cls, ci) => {
-    const classStudents = (students ?? []).filter(
-      (st) => st.class_name === cls.name,
-    );
-    // Trois matières notées par classe : assez pour un bulletin lisible,
-    // sans gonfler la base pour rien.
-    const subjects = SUBJECTS[cls.level].slice(0, 3);
-    subjects.forEach((subject, si) => {
-      EVALS.forEach(([kind, coef], ei) => {
-        classStudents.forEach((st, k) => {
-          // Un élève a un niveau propre, stable d'une matière à l'autre,
-          // plus une variation par évaluation : c'est ce qui rend une
-          // moyenne crédible.
-          const base = 8 + ((k * 7 + ci * 3) % 11); // 8 → 18
-          const wobble = ((k + si * 2 + ei * 3) % 5) - 2; // -2 → +2
-          const score = Math.max(2, Math.min(20, base + wobble));
+    if (cls.level === "Préscolaire") return; // pas de note sur 20 en préscolaire
+    const subjects = ["Arabe", "Français", "Mathématiques", "Éveil scientifique", ...(cls.age >= 8 ? ["Anglais"] : [])];
+    const classStudents = students.filter((s) => s.class_name === cls.name);
+    classStudents.forEach((st, k) => {
+      // Un niveau propre à l'élève, stable d'une matière à l'autre ; la
+      // vedette est une bonne élève, sans être parfaite.
+      const base = st.id === starId ? 14 : 9 + ((k * 7 + ci * 3) % 9); // 9 → 17
+      subjects.forEach((subject, si) => {
+        const evals = [
+          ["Interrogation", 1, schoolDays(-30 - si)],
+          ["Devoir surveillé", 1, schoolDays(-14 - si)],
+        ];
+        if (pastExamSubject.get(cls.name) === subject) {
+          evals.push(["Composition", 2, schoolDays(-3)]);
+        }
+        evals.forEach(([kind, coefficient, d], ei) => {
+          const wobble = ((k + si * 2 + ei * 3) % 5) - 2;
           grades.push({
             school_id: schoolId,
             student_id: st.id,
             subject,
             term,
-            score,
-            coefficient: coef,
+            score: Math.max(4, Math.min(19.5, base + wobble + (ei === 1 ? 0.5 : 0))),
+            coefficient,
             kind,
-            graded_on: iso(addDays(today, -(7 + ei * 9 + si))),
+            graded_on: iso(d),
           });
         });
       });
     });
   });
+  await insertChunked("grades", grades, `notes (trimestre ${term})`);
 
-  {
-    const { error } = await db.from("grades").insert(grades.slice(0, 0));
-    // Sonde : si la table n'existe pas, on passe au lieu d'échouer.
-    if (error?.message?.toLowerCase().includes("could not find the table")) {
-      console.log("· notes ignorées (migration v20 non appliquée)");
-    } else {
-      await insertChunked("grades", grades, `notes (trimestre ${term})`);
-    }
-  }
-
-  // ── 11. rattrapages ───────────────────────────────────────────────────────
-  const REMEDIAL_REASONS = [
-    "Retard en lecture",
-    "Soutien en mathématiques",
-    "Absences à rattraper",
-    "Révision avant composition",
-    "Difficultés en expression écrite",
-  ];
+  // ── 13. rattrapages : avant les compositions ──────────────────────────────
   const remedials = [];
-  (students ?? []).forEach((st, i) => {
-    if (i % 11 !== 0) return;
-    const d = addDays(sunday, 1 + (i % 9));
-    if (d.getDay() === 5 || d.getDay() === 6) return;
+  const remedialFor = students.filter((s, i) => s.id === starId || (i % 19 === 4 && !s.class_name?.startsWith("Préscolaire")));
+  remedialFor.forEach((st, i) => {
     remedials.push({
       school_id: schoolId,
       student_id: st.id,
-      session_date: iso(d),
-      duration_minutes: pick([45, 60, 90], i),
-      reason: pick(REMEDIAL_REASONS, i),
+      // La vedette révise AVANT sa composition de maths (3e jour de classe).
+      session_date: iso(schoolDays(st.id === starId ? 1 : 1 + (i % 4))),
+      duration_minutes: st.id === starId ? 60 : pick([45, 60, 90], i),
+      reason: st.id === starId ? "Révision avant la composition de mathématiques" : pick(
+        ["Soutien en lecture", "Soutien en mathématiques", "Rattrapage après absence", "Expression écrite"],
+        i,
+      ),
+      created_by: director?.id ?? null,
     });
   });
   await insertChunked("remedials", remedials, "séances de rattrapage");
 
-  // ── 12. conversations ─────────────────────────────────────────────────────
-  //
-  // On n'invente aucun compte : les fils se nouent avec les comptes qui
-  // existent déjà dans l'école. Sans parent ni élève inscrit, il reste les
-  // messages à toute l'école, qui remplissent la boîte d'envoi du directeur.
-  const { data: schoolProfiles } = await db
-    .from("profiles")
-    .select("id, full_name, role")
-    .eq("school_id", schoolId);
-
-  const director = (schoolProfiles ?? []).find((p) => p.role === "director");
-  const families = (schoolProfiles ?? []).filter(
-    (p) => p.role === "parent" || p.role === "student",
-  );
-
+  // ── 14. messages : des fils qui parlent de ce qu'il y a dans l'app ────────
   if (director) {
     const messages = [];
-    const ago = (h) => new Date(today.getTime() - h * 3600000).toISOString();
-
-    families.slice(0, 3).forEach((fam, i) => {
-      const subject = pick(
-        ["Absence de lundi", "Résultats du trimestre", "Rendez-vous"],
-        i,
-      );
+    const msg = (from, to, subject, body, created_at, read = true, allow_reply = true) => {
       messages.push({
         school_id: schoolId,
-        sender_id: director.id,
-        recipient_id: fam.id,
+        sender_id: from,
+        recipient_id: to,
         subject,
-        body: pick(
-          [
-            "Bonjour, votre enfant était absent lundi matin. Pouvez-vous nous confirmer le motif ?",
-            "Bonjour, les résultats du trimestre sont disponibles. Nous restons à votre disposition pour en discuter.",
-            "Bonjour, seriez-vous disponible jeudi à 15h pour un bref entretien ?",
-          ],
-          i,
-        ),
-        allow_reply: true,
-        created_at: ago(30 + i * 6),
-        read_at: ago(28 + i * 6),
+        body,
+        allow_reply,
+        created_at: clampPast(created_at),
+        read_at: read ? clampPast(created_at) : null,
       });
-      messages.push({
-        school_id: schoolId,
-        sender_id: fam.id,
-        recipient_id: director.id,
-        subject,
-        body: pick(
-          [
-            "Bonjour, il était chez le médecin. Je vous apporte le certificat demain.",
-            "Merci beaucoup, nous passerons les récupérer cette semaine.",
-            "Oui, jeudi 15h me convient. Merci.",
-          ],
-          i,
-        ),
-        allow_reply: true,
-        created_at: ago(26 + i * 6),
-      });
-    });
-
-    // Informations à toute l'école : pas de destinataire, pas de réponse.
-    messages.push({
-      school_id: schoolId,
-      sender_id: director.id,
-      recipient_id: null,
-      subject: "Fermeture exceptionnelle",
-      body: "L'école sera fermée jeudi après-midi pour une journée pédagogique. Les cours reprennent dimanche aux horaires habituels.",
-      allow_reply: false,
-      created_at: ago(48),
-    });
-    messages.push({
-      school_id: schoolId,
-      sender_id: director.id,
-      recipient_id: null,
-      subject: "Tenue de sport",
-      body: "Merci de prévoir une tenue de sport pour les séances d'éducation physique, y compris pour les classes de préscolaire.",
-      allow_reply: false,
-      created_at: ago(120),
-    });
-
-    // `allow_reply` et `created_at` peuvent manquer selon les migrations
-    // appliquées : on réessaie sans eux plutôt que de perdre les fils.
-    const { error: msgErr } = await db.from("messages").insert(messages);
-    if (msgErr) {
-      const stripped = messages.map(({ allow_reply, ...rest }) => rest);
-      const { error: retry } = await db.from("messages").insert(stripped);
-      console.log(
-        retry
-          ? `· conversations non créées (${retry.message})`
-          : `✓ ${messages.length} messages (sans allow_reply)`,
-      );
-    } else {
-      console.log(`✓ ${messages.length} messages`);
+    };
+    const starAccount = profiles.find((p) => p.role === "student" && p.student_id === starId);
+    const starFirst = STAR_NAME.split(" ")[0];
+    const arabe = schoolDays(2);
+    if (starAccount) {
+      msg(director.id, starAccount.id, "Exposé", `Bonjour ${starFirst}, ton exposé sur le cycle de l'eau était très réussi. Bravo !`, at(6, 15, 20));
+      msg(starAccount.id, director.id, "Exposé", "Merci beaucoup Madame !", at(6, 18, 5));
+      msg(director.id, starAccount.id, "Absence", `Bonjour ${starFirst}, tu étais ${STAR_GIRL ? "absente" : "absent"} aujourd'hui. Pense à apporter ton certificat médical demain matin.`, at(1, 16, 30));
+      msg(starAccount.id, director.id, "Absence", "Bonjour Madame, oui je l'apporte demain. Merci.", at(1, 19, 10));
+      msg(director.id, starAccount.id, "Absence", `C'est bien reçu, merci. Bon courage pour la composition d'arabe ${weekday(arabe)} !`, at(0, 9, 15), false);
     }
+    const starParents = profiles.filter((p) => p.role === "parent");
+    const { data: links } = await db.from("student_parents").select("parent_id").eq("student_id", starId ?? "");
+    const parent = starParents.find((p) => (links ?? []).some((l) => l.parent_id === p.id));
+    if (parent) {
+      msg(director.id, parent.id, "Réunion parents-enseignants", `Bonjour, nous serions heureux de vous accueillir à la réunion du ${dayMonth(meeting)} à 14 h. Pouvez-vous nous confirmer votre présence ?`, at(3, 11, 30));
+      msg(parent.id, director.id, "Réunion parents-enseignants", "Bonjour, oui je serai présent. Merci pour l'invitation.", at(3, 20, 45));
+    }
+    msg(director.id, null, "Tenue de sport", "Merci de prévoir une tenue de sport les jours d'éducation physique, indiqués dans l'emploi du temps.", at(10, 10, 0), true, false);
+    await insertChunked("messages", messages, "messages");
   }
 
-  const { count: total } = await db
-    .from("students")
-    .select("id", { count: "exact", head: true })
-    .eq("school_id", schoolId);
-
+  // ── bilan ─────────────────────────────────────────────────────────────────
+  const unpaid = payments.filter((p) => p.status !== "paid").length;
   console.log(`
 ─────────────────────────────────────────────
-${school.name} est prête pour la démonstration.
+${school.name} est prête.
 
-  ${total} élèves · ${CLASSES.length} classes
-  ${schedules.length} créneaux · ${homework.length} devoirs · ${exams.length} examens
-  ${payments.length} échéances · ${absences.length} absences
-  ${photoRows.length} photos · ${remedials.length} rattrapages · ${grades.length} notes
+  ${students.length} élèves · ${CLASSES.length} classes · ${schedules.length} créneaux
+  ${hwRows.length} devoirs · ${exams.length} compositions · ${grades.length} notes
+  ${payments.length} échéances dont ${unpaid} impayées · ${absences.length} absences
+  ${photoRows.length} photos · ${remedials.length} rattrapages · ${menus.length} menus
 
 Aucun compte créé, modifié ni supprimé.
 ─────────────────────────────────────────────`);

@@ -1,7 +1,10 @@
 import type { Config } from "tailwindcss";
 
 /**
- * Identité visuelle v40 — « le cahier ».
+ * Identité visuelle v40 — « le cahier », reprise en v51 avec la direction
+ * artistique du nouveau site (papier chaud, boutons « autocollant », titres
+ * arrondis en Nunito). Le site (`app/site.css`) et l'application partagent
+ * désormais les mêmes valeurs.
  *
  * L'application emprunte au cahier d'écolier : un papier chaud, une encre
  * bleu nuit, une marge rouge réservée à ce qui presse, des lignes Séyès
@@ -38,10 +41,11 @@ const config: Config = {
         bleu: "#2747D9",
         marge: { DEFAULT: "#D2432F", bg: "#FBE9E5" },
         seyes: "#DCE5F3",
-        papier: "#FAFAFA",
+        papier: "#FAF8F3",
+        creme: "#F5F1E8",
         carte: "#FFFFFF",
-        trait: "#E4E4E7",
-        texte: { DEFAULT: "#1C1C1E", 2: "#6B6B72" },
+        trait: { DEFAULT: "#E6E1D6", d: "#D3CCBC" },
+        texte: { DEFAULT: "#1C1C1A", 2: "#6B6860" },
 
         // ── Bleu : 600 = boutons et liens, 800 = encre (titres, actif) ─────
         brand: {
@@ -57,19 +61,20 @@ const config: Config = {
           900: "#182F63",
         },
 
-        // ── Gris neutres : 50 = fond discret, 200 = trait, 500 = texte-2, 900 = texte
+        // ── Gris du papier (v51, chauds comme le site) : 50 = fond discret,
+        //    200 = trait, 500 = texte-2, 900 = texte.
         slate: {
-          50: "#F7F7F8",
-          100: "#F1F1F3",
-          200: "#E4E4E7",
-          300: "#D1D1D6",
-          400: "#A1A1AA",
-          500: "#6B6B72",
-          600: "#55555C",
-          700: "#3F3F46",
-          800: "#2A2A2E",
-          900: "#1C1C1E",
-          950: "#121214",
+          50: "#F7F5EF",
+          100: "#F1EEE6",
+          200: "#E6E1D6",
+          300: "#D3CCBC",
+          400: "#A8A294",
+          500: "#6B6860",
+          600: "#57544D",
+          700: "#403E39",
+          800: "#2B2A27",
+          900: "#1C1C1A",
+          950: "#121210",
         },
 
         // ── Rouge : la marge. Seulement l'urgent — impayé, retard, examen. ──
@@ -97,22 +102,30 @@ const config: Config = {
           "system-ui",
           "sans-serif",
         ],
+        // Titres arrondis (v51). Nunito n'a pas d'arabe : l'arabe passe sur
+        // IBM Plex Sans Arabic. Réservée aux titres, jamais au texte courant.
+        display: [
+          "Nunito",
+          '"IBM Plex Sans"',
+          '"IBM Plex Sans Arabic"',
+          "system-ui",
+          "sans-serif",
+        ],
       },
       fontWeight: {
-        // La charte s'arrête au semi-gras (600). Les anciens `font-bold`
-        // suivent sans qu'il faille les réécrire un par un.
-        bold: "600",
-        extrabold: "600",
+        // v51 : le gras (700) revient pour les boutons et l'emphase, comme
+        // sur le site ; 800 ne sert qu'aux titres en Nunito.
+        bold: "700",
+        extrabold: "800",
       },
       borderRadius: {
-        // Rayons de la charte : 6 px boutons, 8 px cartes. Les anciennes
-        // classes 2xl / 3xl (20 et 24 px) étaient la signature « appli
-        // générique » qu'on retire.
-        md: "6px",
-        lg: "6px",
+        // v51 : 10 px pour les boutons, champs et petits contrôles (12 px
+        // pour les boutons principaux, voir .btn), 8 px pour les cartes.
+        md: "10px",
+        lg: "10px",
         xl: "8px",
         "2xl": "8px",
-        "3xl": "10px",
+        "3xl": "12px",
       },
       boxShadow: {
         // Plus d'ombre colorée. Une carte se détache par son trait, pas par

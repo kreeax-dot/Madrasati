@@ -174,7 +174,7 @@ export default async function PaymentsPage({
         <div className="card relative overflow-hidden p-5 ps-6">
           <span aria-hidden className="absolute inset-y-0 start-0 w-[3px] bg-marge" />
           <p className="section-title">{st("page.payments.nextDue")}</p>
-          <p className="mt-2 text-[26px] font-semibold leading-none tabular-nums text-encre">
+          <p className="mt-2 font-display text-[28px] font-extrabold leading-none tabular-nums text-encre">
             {formatCurrency(Number(next.amount))}
           </p>
           <p className="mt-2 text-sm text-texte">{next.description}</p>

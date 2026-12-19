@@ -23,6 +23,16 @@ import "@fontsource/ibm-plex-sans/600.css";
 import "@fontsource/ibm-plex-sans-arabic/400.css";
 import "@fontsource/ibm-plex-sans-arabic/500.css";
 import "@fontsource/ibm-plex-sans-arabic/600.css";
+// v51 — la nouvelle direction artistique : 700 pour les boutons « autocollant »,
+// Nunito (titres arrondis, latin seulement) et Plex Mono (codes d'accès).
+// Chargées à la demande grâce à unicode-range : une page qui ne les affiche
+// pas ne les télécharge pas.
+import "@fontsource/ibm-plex-sans/700.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
+import "@fontsource/nunito/800.css";
+import "@fontsource/nunito/900.css";
+import "@fontsource/nunito/900-italic.css";
+import "@fontsource/ibm-plex-mono/500.css";
 
 export const metadata: Metadata = {
   title: "Madrasati",
@@ -43,7 +53,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FAFAFA",
+  themeColor: "#FAF8F3",
   width: "device-width",
   initialScale: 1,
   maximumScale: 1,

@@ -124,7 +124,7 @@ function NotProvisioned({
       <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-700">
         <ShieldAlert className="h-7 w-7" />
       </div>
-      <h1 className="mt-5 text-xl font-bold text-slate-900">
+      <h1 className="mt-5 font-display text-[22px] font-extrabold text-encre">
         {st("app.notProvisioned")}
       </h1>
       <p className="mt-2 text-sm leading-relaxed text-slate-600">

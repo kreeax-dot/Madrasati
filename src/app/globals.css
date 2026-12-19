@@ -14,11 +14,14 @@
   --marge: #d2432f;
   --marge-bg: #fbe9e5;
   --seyes: #dce5f3;
-  --papier: #fafafa;
+  --papier: #faf8f3;
+  --creme: #f5f1e8;
   --carte: #ffffff;
-  --trait: #e4e4e7;
-  --texte: #1c1c1e;
-  --texte-2: #6b6b72;
+  --trait: #e6e1d6;
+  --trait-d: #d3ccbc;
+  --texte: #1c1c1a;
+  --texte-2: #6b6860;
+  --bleu-d: #1a2e9c;
 }
 
 * {
@@ -45,50 +48,77 @@ body {
 @layer components {
   /* Carte : blanche, un trait, 8 px. Pas d'ombre. */
   .card {
-    @apply rounded-xl border border-trait bg-white;
+    @apply rounded-xl border-[1.5px] border-trait bg-white;
   }
+  /* Carte qu'on touche : posée comme un autocollant, elle s'enfonce au
+     toucher (v51, comme les modules du site). */
   .card-hover {
-    @apply transition hover:border-slate-300 active:bg-slate-50;
+    @apply transition-[border-color,box-shadow,transform] duration-100 hover:border-trait-d active:translate-y-[2px];
+    box-shadow: 0 2px 0 var(--trait);
+  }
+  .card-hover:active {
+    box-shadow: 0 0 0 var(--trait);
   }
 
   /* Étiquette 12 / 600, capitales espacées. */
   .section-title {
     @apply text-xs font-semibold uppercase tracking-[0.08em] text-texte-2;
   }
-  /* Titre de section 17 / 600. */
+  /* Titre de section : Nunito 800, encre (v51). */
   .section-heading {
-    @apply text-[17px] font-semibold leading-tight text-texte;
+    @apply font-display text-[18px] font-extrabold leading-tight tracking-[-0.01em] text-encre;
+  }
+  /* Titre de page : Nunito 800, encre. */
+  .page-title {
+    @apply font-display text-[28px] font-extrabold leading-tight tracking-[-0.02em] text-encre;
   }
 
+  /* Boutons « autocollant » (v51, d'après le site) : 12 px, gras, une
+     petite tranche dessous qui disparaît quand on appuie — le bouton
+     s'enfonce. Casse normale dans l'application : des libellés longs en
+     capitales deviendraient illisibles sur téléphone. */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-md px-4 py-2.5 text-sm font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-seyes focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-[12px] px-4 py-2.5 text-sm font-bold transition-[background-color,border-color,color,box-shadow,transform] duration-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-seyes focus-visible:ring-offset-1 active:translate-y-[3px] disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0;
   }
-  /* Bouton principal : bleu, à plat. */
   .btn-primary {
-    @apply btn bg-bleu text-white hover:bg-brand-700 active:bg-brand-800;
+    @apply btn bg-bleu text-white hover:bg-[#3355EE];
+    box-shadow: 0 3px 0 var(--bleu-d);
   }
-  /* Bouton secondaire : contour encre — « Justifier ». */
   .btn-secondary {
-    @apply btn border border-encre bg-white text-encre hover:bg-brand-50;
+    @apply btn border-2 border-trait bg-white text-encre hover:border-trait-d;
+    box-shadow: 0 3px 0 var(--trait);
   }
-  /* Bouton discret : sur papier, sans contour. */
   .btn-ghost {
-    @apply btn border border-trait bg-white text-slate-700 hover:bg-slate-50;
+    @apply btn border-2 border-trait bg-white text-slate-700 hover:border-trait-d;
+    box-shadow: 0 3px 0 var(--trait);
   }
   .btn-danger {
-    @apply btn bg-marge text-white hover:bg-red-600;
+    @apply btn bg-marge text-white hover:bg-red-400;
+    box-shadow: 0 3px 0 #a63220;
+  }
+  .btn-primary:active,
+  .btn-secondary:active,
+  .btn-ghost:active,
+  .btn-danger:active {
+    box-shadow: 0 0 0 transparent;
+  }
+  .btn-primary:disabled,
+  .btn-secondary:disabled,
+  .btn-ghost:disabled,
+  .btn-danger:disabled {
+    transform: none;
   }
 
   .input {
-    @apply w-full rounded-md border border-trait bg-white px-3.5 py-2.5 text-base text-texte outline-none transition placeholder:text-slate-400 focus:border-bleu focus:ring-2 focus:ring-seyes;
+    @apply w-full rounded-[10px] border-[1.5px] border-trait bg-white px-3.5 py-2.5 text-base text-texte outline-none transition placeholder:text-slate-400 focus:border-bleu focus:ring-2 focus:ring-seyes;
   }
   .label {
     @apply mb-1.5 block text-xs font-semibold uppercase tracking-[0.08em] text-texte-2;
   }
 
-  /* Étiquettes : rectangles à 4 px, jamais des pilules. */
+  /* Étiquettes : petits rectangles à 6 px, jamais des pilules. */
   .badge {
-    @apply inline-flex items-center rounded px-2 py-0.5 text-[11px] font-semibold;
+    @apply inline-flex items-center rounded-[6px] px-2 py-0.5 text-[11px] font-bold;
   }
   .badge-green {
     @apply badge bg-emerald-50 text-emerald-800;

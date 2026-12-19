@@ -16,7 +16,7 @@ export default async function NewSchoolPage() {
       </Link>
 
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Nouvelle école</h1>
+        <h1 className="page-title">Nouvelle école</h1>
         <p className="mt-1 text-sm text-slate-600">
           Créez une école et son directeur ensuite.
         </p>
