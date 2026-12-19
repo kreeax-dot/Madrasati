@@ -13,6 +13,7 @@ import { LocaleGuard } from "@/components/i18n/LocaleGuard";
 import { schoolsOfTeacher } from "@/lib/teaching";
 import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { AppSplash } from "@/components/brand/AppSplash";
 
 export default async function AppLayout({
   children,
@@ -68,6 +69,8 @@ export default async function AppLayout({
    */
   return (
     <div className="min-h-dvh bg-papier lg:flex">
+      {/* Animation de lancement, une fois par session (v51). */}
+      <AppSplash />
       {/* `no-print` : à l'impression d'un reçu, la navigation disparaît. */}
       {/* Langues de l'école : retire une langue désactivée, applique la
           langue par défaut à qui n'a rien choisi. */}

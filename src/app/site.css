@@ -150,13 +150,16 @@
 
 /* ---------- Logo ---------- */
 .mz .logo { --s: 34px; display: inline-flex; align-items: center; gap: calc(var(--s) * .36); direction: ltr; line-height: 1; }
-.mz .logo-mark { position: relative; width: var(--s); height: var(--s); background: var(--encre); overflow: hidden; flex: none; }
-.mz .logo-trait { position: absolute; top: 0; bottom: 0; left: 21.4%; width: max(1.5px, calc(var(--s) * .059)); background: var(--marge); }
-.mz .logo-m { position: absolute; left: 29%; bottom: 21.5%; font: 600 calc(var(--s) * .62)/1 "IBM Plex Sans", sans-serif; letter-spacing: -.02em; color: #F5F1E9; }
+.mz .logo-mark { position: relative; width: var(--s); height: var(--s); background: var(--encre); overflow: hidden; flex: none; border-radius: calc(var(--s) * .2); box-shadow: 0 max(2px, calc(var(--s) * .07)) 0 #14295A; }
+.mz .logo-trait { position: absolute; top: 0; bottom: 0; left: 21.4%; width: max(2px, calc(var(--s) * .055)); background: var(--marge); }
+.mz .logo-m { position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--s) * .66)/1 "Nunito", sans-serif; letter-spacing: -.03em; color: #F5F1E8; }
 .mz .logo-words { display: flex; flex-direction: column; align-items: flex-start; }
-.mz .logo-fr { font: 600 calc(var(--s) * .72)/1 "IBM Plex Sans", sans-serif; letter-spacing: -.02em; color: var(--encre); }
-.mz .logo-ar { font: 500 calc(var(--s) * .4)/1 var(--f-ar); margin-top: calc(var(--s) * .12); color: var(--encre); }
-.mz .logo--dark .logo-mark { background: var(--creme); }
+.mz .logo-fr { font: 900 calc(var(--s) * .74)/1 "Nunito", sans-serif; letter-spacing: -.025em; color: var(--encre); }
+.mz .logo-ar { font: 700 calc(var(--s) * .4)/1 var(--f-ar); margin-top: calc(var(--s) * .12); color: var(--encre); }
+/* Le point du « i » : un crayon jaune (logo v51). */
+.mz .logo-i { position: relative; display: inline-block; }
+.mz .logo-i::after { content: ""; position: absolute; left: 50%; top: calc(var(--s) * .05); width: calc(var(--s) * .15); height: calc(var(--s) * .15); border-radius: calc(var(--s) * .03); transform: translateX(-50%) rotate(8deg); background: #F2B200; }
+.mz .logo--dark .logo-mark { background: var(--creme); box-shadow: 0 max(2px, calc(var(--s) * .07)) 0 #C9BFA8; }
 .mz .logo--dark .logo-m { color: var(--encre); }
 .mz .logo--dark .logo-fr, .mz .logo--dark .logo-ar { color: var(--creme); }
 
@@ -223,7 +226,7 @@
 .mz .mmenu-langs [lang="ar"] { font-family: var(--f-ar); }
 .mz.menu-open .nav { background: transparent; box-shadow: none; }
 .mz.menu-open .nav .logo-fr, .mz.menu-open .nav .logo-ar { color: var(--creme); }
-.mz.menu-open .nav .logo-mark { background: var(--creme); }
+.mz.menu-open .nav .logo-mark { background: var(--creme); box-shadow: 0 max(2px, calc(var(--s) * .07)) 0 #C9BFA8; }
 .mz.menu-open .nav .logo-m { color: var(--encre); }
 
 /* ==========================================================================

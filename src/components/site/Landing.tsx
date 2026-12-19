@@ -42,7 +42,9 @@ function LogoInline({ dark, size, label }: { dark?: boolean; size?: number; labe
         <span className="logo-m">m</span>
       </span>
       <span className="logo-words" aria-hidden>
-        <span className="logo-fr">madrasati</span>
+        <span className="logo-fr">
+              madrasat<span className="logo-i">ı</span>
+            </span>
         <span className="logo-ar" lang="ar">
           مدرستي
         </span>
@@ -162,7 +164,9 @@ export function Landing({
             <span className="logo-m">m</span>
           </span>
           <span className="logo-words">
-            <span className="logo-fr">madrasati</span>
+            <span className="logo-fr">
+              madrasat<span className="logo-i">ı</span>
+            </span>
             <span className="logo-ar" lang="ar">
               مدرستي
             </span>

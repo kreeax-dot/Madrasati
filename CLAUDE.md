@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v51** (see `src/lib/version.ts` for the changelog).
+- Current version: **v52** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -33,9 +33,15 @@ Duolingo mais avec NOS couleurs). Tout nouvel écran la respecte.
   `.card-hover` en autocollant ; `font-bold` vaut de nouveau 700.
   Les crayons des matières sont ceux du site (`--c-*` de `app/site.css`).
 
-- **Logo** : `components/brand/Logo.tsx` (`LogoMark`, `Logo`), dessiné en
-  HTML. Fichiers d'origine dans `public/brand/`. Pas d'ombre, pas de dégradé,
-  24 px minimum. L'icône du store (papier ligné) est `public/brand/app-icon.png`.
+- **Logo (v52)** : `components/brand/Logo.tsx` (`LogoMark`, `Logo`), dessiné
+  en HTML : carré encre aux coins adoucis (20 %) avec une tranche dessous
+  (7 %, `flat` pour la retirer), marge rouge, « m » et nom en Nunito 900, le
+  point du « i » est un carré jaune `#F2B200` (le jaune ne sert qu'à ça).
+  Même dessin dans `app/site.css` (`.logo-*`) et dans l'animation de
+  lancement (`components/brand/AppSplash.tsx`, CSS dans `globals.css`, une
+  fois par session). Fichiers PNG, icônes, bannières, polices et charte :
+  `docs/kit-marque-v51/` ; sources des rendus : `docs/logo-v51/*.html`.
+  Icône d'app = carré encre plein (le système l'arrondit). 24 px minimum.
 - **Couleurs** : encre `#1E3A7B` (titres, actif), bleu `#2747D9` (boutons,
   liens), marge `#D2432F` **seulement l'urgent** (impayé, retard, examen),
   Séyès `#DCE5F3` (sélection, en cours), fond `#FAF8F3` (classe `papier`),

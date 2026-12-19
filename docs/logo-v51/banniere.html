@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Bannière Madrasati v51</title>
+<!-- banniere.html#facebook (1640×624) · #large (1500×500) · #carre (1080×1080) -->
+<style>
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../node_modules/@fontsource/nunito/files/nunito-latin-900-normal.woff2); }
+@font-face { font-family: Nunito; font-weight: 900; font-style: italic; src: url(../../node_modules/@fontsource/nunito/files/nunito-latin-900-italic.woff2); }
+@font-face { font-family: Plex; font-weight: 500; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-500-normal.woff2); }
+@font-face { font-family: Plex; font-weight: 700; src: url(../../node_modules/@fontsource/ibm-plex-sans/files/ibm-plex-sans-latin-700-normal.woff2); }
+@font-face { font-family: PlexAr; font-weight: 700; src: url(../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2); }
+:root { --encre:#1E3A7B; --encre-d:#14295A; --bleu:#2747D9; --bleu-d:#1A2E9C; --marge:#D2432F; --creme:#F5F1E8; --papier:#FAF8F3; --trait:#E6E1D6; --texte-2:#6B6860;
+  --jaune:#F2B200; --vert:#2E9E5B; --violet:#7B4FD6; --cyan:#1597C4; --rose:#E05297; --orange:#EE8A1F; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { width: 100vw; height: 100vh; overflow: hidden; }
+body { --u: calc(100vh / 624); background-color: var(--papier);
+  background-image: linear-gradient(to bottom, rgba(220,229,243,.85) 1px, transparent 1px), linear-gradient(to bottom, rgba(220,229,243,.38) 1px, transparent 1px), linear-gradient(to right, rgba(220,229,243,.55) 1px, transparent 1px);
+  background-size: 100% calc(var(--u) * 32), 100% calc(var(--u) * 8), calc(var(--u) * 32) 100%;
+  font-family: Plex, sans-serif; color: var(--encre); position: relative; }
+.margin { position: absolute; top: 0; bottom: 0; left: calc(var(--u) * 96); width: calc(var(--u) * 3); background: var(--marge); opacity: .85; }
+.wrap { position: absolute; inset: 0; display: flex; align-items: center; padding-left: calc(var(--u) * 150); gap: calc(var(--u) * 70); }
+
+.logo { --s: calc(var(--u) * 62); display: inline-flex; align-items: center; gap: calc(var(--s) * .32); }
+.mark { position: relative; width: var(--s); height: var(--s); background: var(--encre); overflow: hidden; flex: none; border-radius: calc(var(--s) * .2); box-shadow: 0 calc(var(--s) * .07) 0 var(--encre-d); }
+.mark .t { position: absolute; top: 0; bottom: 0; left: 21.4%; width: calc(var(--s) * .055); background: var(--marge); }
+.mark .m { position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--s) * .66)/1 Nunito; letter-spacing: -.03em; color: var(--creme); }
+.words { display: flex; flex-direction: column; align-items: flex-start; text-align: left; line-height: 1; }
+.fr { font: 900 calc(var(--s) * .74)/1 Nunito; letter-spacing: -.025em; white-space: nowrap; }
+.ar { font: 700 calc(var(--s) * .40)/1 PlexAr; margin-top: calc(var(--s) * .12); }
+.i { position: relative; display: inline-block; }
+.i::after { content: ""; position: absolute; left: 50%; top: calc(var(--s) * .05); width: calc(var(--s) * .15); height: calc(var(--s) * .15); border-radius: calc(var(--s) * .03); transform: translateX(-50%) rotate(8deg); background: var(--jaune); }
+
+.copy { max-width: calc(var(--u) * 820); }
+h1 { margin-top: calc(var(--u) * 30); font: 900 calc(var(--u) * 74)/1.02 Nunito; letter-spacing: -.025em; }
+h1 em { font-style: italic; color: var(--bleu); position: relative; white-space: nowrap; }
+h1 svg { position: absolute; left: 0; right: 0; bottom: calc(var(--u) * -14); width: 100%; height: calc(var(--u) * 22); }
+h1 svg path { fill: none; stroke: var(--bleu); stroke-width: 5; stroke-linecap: round; }
+.chips { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 10); margin-top: calc(var(--u) * 34); }
+.chip { display: inline-flex; align-items: center; gap: calc(var(--u) * 9); padding: calc(var(--u) * 9) calc(var(--u) * 14); background: #fff; border: calc(var(--u) * 2) solid var(--trait); border-radius: calc(var(--u) * 8); box-shadow: 0 calc(var(--u) * 3) 0 var(--trait); font: 700 calc(var(--u) * 15)/1 Plex; color: #1C1C1A; }
+.chip i { width: calc(var(--u) * 11); height: calc(var(--u) * 11); border-radius: calc(var(--u) * 3); background: var(--c); transform: rotate(45deg); }
+.cta { display: inline-flex; align-items: center; gap: calc(var(--u) * 14); margin-top: calc(var(--u) * 30); }
+.btn { padding: calc(var(--u) * 16) calc(var(--u) * 24); background: var(--bleu); color: #fff; border-radius: calc(var(--u) * 12); box-shadow: 0 calc(var(--u) * 4) 0 var(--bleu-d); font: 700 calc(var(--u) * 16)/1 Plex; letter-spacing: .053em; text-transform: uppercase; }
+.url { font: 700 calc(var(--u) * 18)/1 Plex; color: var(--encre); }
+
+/* Le côté droit de la couverture Facebook est caché par la photo de profil
+   sur mobile à gauche : tout le contenu reste dans la zone sûre centrale. */
+/* Couverture Facebook : contenu centré (la photo de profil couvre le bas à
+   gauche sur ordinateur, le téléphone rogne les côtés). */
+body.facebook .wrap { justify-content: center; padding-left: 0; }
+body.facebook .copy { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: calc(var(--u) * 1100); }
+body.facebook .chips, body.facebook .cta { justify-content: center; }
+body.facebook h1 { font-size: calc(var(--u) * 66); margin-top: calc(var(--u) * 22); }
+body.large .wrap { justify-content: center; padding-left: 0; }
+body.large .copy { display: flex; flex-direction: column; align-items: center; text-align: center; max-width: none; }
+body.large .chips, body.large .cta { justify-content: center; }
+body.large { --u: calc(100vh / 560); }
+body.large h1 { font-size: calc(var(--u) * 66); }
+body.carre { --u: calc(100vh / 1080); }
+body.carre .wrap { flex-direction: column; align-items: flex-start; justify-content: center; padding: 0 calc(var(--u) * 150); gap: 0; }
+body.carre .logo { --s: calc(var(--u) * 90); }
+body.carre h1 { margin-top: calc(var(--u) * 80); font-size: calc(var(--u) * 104); }
+body.carre .chip { font-size: calc(var(--u) * 18); padding: calc(var(--u) * 9) calc(var(--u) * 12); }
+body.carre .copy { max-width: none; }
+body.carre .chips { gap: calc(var(--u) * 8); max-width: calc(var(--u) * 440); }
+body.carre h1 { max-width: calc(var(--u) * 800); }
+body.carre .btn { font-size: calc(var(--u) * 20); }
+body.carre .url { font-size: calc(var(--u) * 24); }
+</style>
+</head>
+<body>
+<div class="margin"></div>
+<div class="wrap">
+  <div class="copy">
+    <span class="logo"><span class="mark"><span class="t"></span><span class="m">m</span></span><span class="words"><span class="fr">madrasat<span class="i">ı</span></span><span class="ar">مدرستي</span></span></span>
+    <h1>L'école et les familles, au même <em>endroit<svg viewBox="0 0 300 24" preserveAspectRatio="none"><path d="M4 15 C 60 5, 130 6, 185 11 S 268 19, 296 7"/></svg></em>.</h1>
+    <div class="chips">
+      <span class="chip"><i style="--c:var(--cyan)"></i>Emploi du temps</span>
+      <span class="chip"><i style="--c:var(--jaune)"></i>Devoirs</span>
+      <span class="chip"><i style="--c:var(--violet)"></i>Notes</span>
+      <span class="chip"><i style="--c:var(--vert)"></i>Absences</span>
+      <span class="chip"><i style="--c:var(--rose)"></i>Messages</span>
+      <span class="chip"><i style="--c:var(--orange)"></i>Paiements</span>
+    </div>
+    <div class="cta"><span class="btn">Essai gratuit</span><span class="url">madrasatidz.com</span></div>
+  </div>
+</div>
+<script>
+const n = location.hash.slice(1);
+if (n === 'large') document.body.classList.add('large');
+if (n === 'facebook') document.body.classList.add('facebook');
+if (n === 'carre') document.body.classList.add('carre');
+</script>
+</body>
+</html>

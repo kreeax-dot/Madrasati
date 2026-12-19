@@ -413,7 +413,7 @@ export function SiteMotion() {
         .addLabel("out", "+=0.35")
         .to(loader, { clipPath: "inset(100% 0% 0% 0%)", duration: 1.1, ease: "expo.inOut" }, "out")
         .to(lLogo, { x: 0, y: 0, scale: 1, duration: 1.1, ease: "expo.inOut" }, "out")
-        .to(mark, { backgroundColor: "#1E3A7B", duration: 0.7, ease: "power2.inOut" }, "out+=0.25")
+        .to(mark, { backgroundColor: "#1E3A7B", boxShadow: "0 2.4px 0 #14295A", duration: 0.7, ease: "power2.inOut" }, "out+=0.25")
         .to(m, { color: "#F5F1E9", duration: 0.7, ease: "power2.inOut" }, "out+=0.25")
         .to($$(".logo-fr, .logo-ar", lLogo), { color: "#1E3A7B", duration: 0.7, ease: "power2.inOut" }, "out+=0.25")
         .add(heroIn(), "out+=0.35")

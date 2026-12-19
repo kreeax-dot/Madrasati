@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Export logo Madrasati v51</title>
+<!--
+  Génère chaque fichier du logo v51. Usage (Chrome sans interface) :
+    export.html#<nom>  avec une fenêtre de la taille du fichier.
+  Voir README.md à côté pour la commande complète.
+-->
+<style>
+@font-face { font-family: Nunito; font-weight: 900; src: url(../../node_modules/@fontsource/nunito/files/nunito-latin-900-normal.woff2); }
+@font-face { font-family: PlexAr; font-weight: 700; src: url(../../node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-700-normal.woff2); }
+:root { --encre:#1E3A7B; --encre-d:#14295A; --marge:#D2432F; --creme:#F5F1E8; --papier:#FAF8F3; --jaune:#F2B200; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html, body { background: transparent; overflow: hidden; }
+.stage { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+
+.logo { --s: 64px; display: inline-flex; align-items: center; gap: calc(var(--s) * .32); }
+.mark { position: relative; width: var(--s); height: var(--s); background: var(--encre); overflow: hidden; flex: none; border-radius: calc(var(--s) * .2); box-shadow: 0 calc(var(--s) * .07) 0 var(--encre-d); }
+.flat .mark { box-shadow: none; }
+.mark .t { position: absolute; top: 0; bottom: 0; left: 21.4%; width: max(2px, calc(var(--s) * .055)); background: var(--marge); }
+.mark .m { position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--s) * .66)/1 Nunito; letter-spacing: -.03em; color: var(--creme); }
+.words { display: flex; flex-direction: column; line-height: 1; color: var(--encre); }
+.fr { font: 900 calc(var(--s) * .74)/1 Nunito; letter-spacing: -.025em; white-space: nowrap; }
+.ar { font: 700 calc(var(--s) * .40)/1 PlexAr; margin-top: calc(var(--s) * .12); }
+.i { position: relative; display: inline-block; }
+.i::after { content: ""; position: absolute; left: 50%; top: calc(var(--s) * .05); width: calc(var(--s) * .15); height: calc(var(--s) * .15); border-radius: calc(var(--s) * .03); transform: translateX(-50%) rotate(8deg); background: var(--jaune); }
+.dark .mark { background: var(--creme); box-shadow: 0 calc(var(--s) * .07) 0 #C9BFA8; }
+.dark.flat .mark { box-shadow: none; }
+.dark .mark .m { color: var(--encre); }
+.dark .words { color: var(--creme); }
+
+/* Icône d'application : carré plein, le système arrondit lui-même. */
+.app { position: absolute; inset: 0; background: var(--encre); overflow: hidden; }
+.app .t { position: absolute; top: 0; bottom: 0; left: 21.4%; width: 5.5%; background: var(--marge); }
+.app .m { position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--w) * .66)/1 Nunito; letter-spacing: -.03em; color: var(--creme); }
+/* Version « maskable » : le « m » rentre dans la zone sûre (80 %). */
+.app.mask .t { left: 30%; width: 4.4%; }
+.app.mask .m { left: 35%; bottom: 25%; font-size: calc(var(--w) * .5); }
+</style>
+</head>
+<body>
+<div class="stage" id="stage"></div>
+<script>
+const W = innerWidth, H = innerHeight;
+const mark = '<span class="mark"><span class="t"></span><span class="m">m</span></span>';
+const words = '<span class="words"><span class="fr">madrasat<span class="i">ı</span></span><span class="ar">مدرستي</span></span>';
+const name = location.hash.slice(1);
+const st = document.getElementById('stage');
+const page = (bg) => { document.body.style.background = bg; };
+if (name.startsWith('app')) {
+  st.innerHTML = `<div class="app${name.includes('mask') ? ' mask' : ''}" style="--w:${W}px"><span class="t"></span><span class="m">m</span></div>`;
+} else if (name.startsWith('mark')) {
+  // carré avec tranche (ou à plat), fond transparent ; la tranche tient dans le cadre
+  const flat = name.includes('flat');
+  const dark = name.includes('dark');
+  const s = Math.floor(flat ? W * 0.98 : W * 0.92);
+  st.innerHTML = `<span class="logo${flat ? ' flat' : ''}${dark ? ' dark' : ''}" style="--s:${s}px; margin-top:${flat ? 0 : -s * 0.07}px">${mark}</span>`;
+} else {
+  // logo complet : logo[-dark][-flat][-bg]
+  const dark = name.includes('dark'), flat = name.includes('flat'), bg = name.includes('bg');
+  if (bg) page(dark ? '#1E3A7B' : '#FAF8F3');
+  const s = Math.floor(Math.min(H * (bg ? 0.42 : 0.55), W / (bg ? 7 : 5.6)));
+  st.innerHTML = `<span class="logo${dark ? ' dark' : ''}${flat ? ' flat' : ''}" style="--s:${s}px">${mark}${words}</span>`;
+}
+</script>
+</body>
+</html>

@@ -218,3 +218,72 @@ body {
     margin: 12mm;
   }
 }
+
+/* ───────────────────────────────────────────────────────────────────────────
+   LANCEMENT DE L'APPLICATION (v51) — voir components/brand/AppSplash.tsx.
+   Tout est en CSS : le rideau se lève seul, même si le JavaScript tarde.
+   ─────────────────────────────────────────────────────────────────────────── */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  background-color: var(--papier);
+  background-image:
+    linear-gradient(to right, transparent 31px, var(--marge) 31px, var(--marge) 33px, transparent 33px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(220, 229, 243, 0.85) 31px, rgba(220, 229, 243, 0.85) 32px);
+  pointer-events: none;
+  animation: splash-out 0.45s cubic-bezier(0.7, 0, 0.3, 1) 1.3s forwards;
+}
+.app-splash-logo { --s: clamp(40px, 11vw, 64px); display: inline-flex; align-items: center; gap: calc(var(--s) * 0.32); }
+.app-splash-mark {
+  position: relative; width: var(--s); height: var(--s); flex: none; overflow: hidden;
+  border-radius: calc(var(--s) * 0.2); background: var(--encre);
+  box-shadow: 0 calc(var(--s) * 0.07) 0 #14295a;
+  animation: splash-fill 0.55s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.app-splash-trait {
+  position: absolute; top: 0; bottom: 0; left: 21.4%; width: calc(var(--s) * 0.055); background: var(--marge);
+  transform-origin: 50% 0; animation: splash-drop 0.45s cubic-bezier(0.7, 0, 0.3, 1) 0.2s both;
+}
+.app-splash-m {
+  position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--s) * 0.66) / 1 Nunito, sans-serif;
+  letter-spacing: -0.03em; color: #f5f1e8; animation: splash-rise 0.5s cubic-bezier(0.16, 1, 0.3, 1) 0.3s both;
+}
+.app-splash-words { display: flex; flex-direction: column; align-items: flex-start; line-height: 1; color: var(--encre); }
+.app-splash-fr {
+  font: 900 calc(var(--s) * 0.74) / 1 Nunito, sans-serif; letter-spacing: -0.025em; white-space: nowrap;
+  animation: splash-rise 0.55s cubic-bezier(0.16, 1, 0.3, 1) 0.38s both;
+}
+.app-splash-ar {
+  font: 700 calc(var(--s) * 0.4) / 1 "IBM Plex Sans Arabic", sans-serif; margin-top: calc(var(--s) * 0.12);
+  animation: splash-fade 0.5s ease 0.55s both;
+}
+.app-splash-i { position: relative; display: inline-block; }
+.app-splash-i::after {
+  content: ""; position: absolute; left: 50%; top: calc(var(--s) * 0.05);
+  width: calc(var(--s) * 0.15); height: calc(var(--s) * 0.15); border-radius: calc(var(--s) * 0.03);
+  background: #f2b200; transform: translateX(-50%) rotate(8deg);
+  animation: splash-dot 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.6s both;
+}
+@keyframes splash-fill { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes splash-drop { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+@keyframes splash-rise { from { opacity: 0; transform: translateY(40%); } to { opacity: 1; transform: none; } }
+@keyframes splash-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-dot {
+  from { opacity: 0; transform: translateX(-50%) translateY(-220%) rotate(-30deg); }
+  to { opacity: 1; transform: translateX(-50%) rotate(8deg); }
+}
+@keyframes splash-out { to { opacity: 0; visibility: hidden; } }
+[dir="rtl"] .app-splash {
+  background-image:
+    linear-gradient(to left, transparent 31px, var(--marge) 31px, var(--marge) 33px, transparent 33px),
+    repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(220, 229, 243, 0.85) 31px, rgba(220, 229, 243, 0.85) 32px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .app-splash { display: none; }
+}
+@media print {
+  .app-splash { display: none; }
+}
