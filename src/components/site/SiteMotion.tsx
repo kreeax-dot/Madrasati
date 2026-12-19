@@ -391,6 +391,8 @@ export function SiteMotion() {
         y: innerHeight / 2 - (r.top + r.height / 2),
         scale: sc,
         transformOrigin: "50% 50%",
+        // Révélé seulement une fois centré (il est caché par site.css).
+        visibility: "visible",
       });
       const mark = $(".logo-mark", lLogo);
       const m = $(".logo-m", lLogo);
@@ -410,6 +412,7 @@ export function SiteMotion() {
         .from(m, { yPercent: 130, duration: 0.8 }, 0.7)
         .from(chars, { yPercent: 110, duration: 0.8, stagger: 0.035 }, 0.75)
         .from($(".logo-ar", lLogo), { autoAlpha: 0, y: 8, duration: 0.6 }, 1.05)
+        .add(() => lLogo.classList.add("dot-in"), 1.05)
         .addLabel("out", "+=0.35")
         .to(loader, { clipPath: "inset(100% 0% 0% 0%)", duration: 1.1, ease: "expo.inOut" }, "out")
         .to(lLogo, { x: 0, y: 0, scale: 1, duration: 1.1, ease: "expo.inOut" }, "out")

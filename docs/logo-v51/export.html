@@ -49,7 +49,14 @@ const words = '<span class="words"><span class="fr">madrasat<span class="i">ı</
 const name = location.hash.slice(1);
 const st = document.getElementById('stage');
 const page = (bg) => { document.body.style.background = bg; };
-if (name.startsWith('app')) {
+if (name.startsWith('pp')) {
+  // Photo de profil (Instagram, Facebook, WhatsApp) : carré plein, symbole centré
+  // à 56 % pour que le recadrage en rond ne coupe ni la tranche ni les coins.
+  const dark = name.includes('encre');
+  document.body.style.background = dark ? '#1E3A7B' : '#FAF8F3';
+  const s = Math.floor(W * 0.56);
+  st.innerHTML = `<span class="logo${dark ? ' dark' : ''}" style="--s:${s}px; margin-top:${-s * 0.035}px">${mark}</span>`;
+} else if (name.startsWith('app')) {
   st.innerHTML = `<div class="app${name.includes('mask') ? ' mask' : ''}" style="--w:${W}px"><span class="t"></span><span class="m">m</span></div>`;
 } else if (name.startsWith('mark')) {
   // carré avec tranche (ou à plat), fond transparent ; la tranche tient dans le cadre

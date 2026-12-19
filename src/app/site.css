@@ -172,7 +172,9 @@
 .mz .loader-lines { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-evenly; }
 .mz .loader-lines i { display: block; height: 1px; background: rgba(220, 229, 243, .12); }
 .mz .loader-margin { position: absolute; top: 0; bottom: 0; left: max(10px, calc((100vw - 1200px) / 2 - 24px)); width: 2px; background: var(--marge); }
-.mz .loader-logo { position: fixed; z-index: 210; left: 0; top: 0; --s: 34px; pointer-events: none; }
+/* Invisible tant que SiteMotion ne l'a pas placé au centre : sans ça, il
+   apparaissait en haut à gauche le temps que les polices chargent. */
+.mz .loader-logo { position: fixed; z-index: 210; left: 0; top: 0; --s: 34px; pointer-events: none; visibility: hidden; }
 
 /* ---------- Navigation ---------- */
 .mz .nav {
@@ -873,3 +875,12 @@ html.lenis, html.lenis body { height: auto; }
 .mz .feat-phone,
 .mz .roles-track { will-change: transform; }
 .mz .hero-phone { transform: translateZ(0); }
+
+/* Intro : le point jaune n'arrive qu'après les lettres, en tombant sur le
+   « i » (classe posée par SiteMotion) — sinon il flottait seul au début. */
+.mz .loader-logo .logo-i::after { opacity: 0; }
+.mz .loader-logo.dot-in .logo-i::after { animation: mz-dot .45s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes mz-dot {
+  from { opacity: 0; transform: translateX(-50%) translateY(-220%) rotate(-30deg); }
+  to { opacity: 1; transform: translateX(-50%) rotate(8deg); }
+}
