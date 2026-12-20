@@ -13,6 +13,7 @@ const STORAGE_PREFIX = "madrasati:notif:lastSeen:";
 const READ_PREFIX = "madrasati:notif:read:";
 const OPENED_PREFIX = "madrasati:notif:opened:";
 const HIDDEN_PREFIX = "madrasati:notif:hidden:";
+const UNREAD_PREFIX = "madrasati:notif:unread:";
 
 /*
  * v57 — la cloche suit enfin ce qu'on a vu.
@@ -41,10 +42,14 @@ export function NotificationBell({
   const [lastOpened, setLastOpened] = useState<string>("");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
+  // Remises en non lu à la main : elles comptent dans le chiffre de la
+  // cloche même si elles sont plus anciennes que la dernière ouverture.
+  const [forcedUnread, setForcedUnread] = useState<Set<string>>(new Set());
   const storageKey = STORAGE_PREFIX + userId;
   const readKey = READ_PREFIX + userId;
   const openedKey = OPENED_PREFIX + userId;
   const hiddenKey = HIDDEN_PREFIX + userId;
+  const unreadKey = UNREAD_PREFIX + userId;
 
   useEffect(() => {
     setMounted(true);
@@ -64,11 +69,12 @@ export function NotificationBell({
       }
       setReadIds(read);
       setHiddenIds(new Set(JSON.parse(localStorage.getItem(hiddenKey) ?? "[]") as string[]));
+      setForcedUnread(new Set(JSON.parse(localStorage.getItem(unreadKey) ?? "[]") as string[]));
     } catch {
       /* ignore */
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [storageKey, readKey, openedKey, hiddenKey]);
+  }, [storageKey, readKey, openedKey, hiddenKey, unreadKey]);
 
   const persistRead = useCallback(
     (next: Set<string>) => {
@@ -95,8 +101,11 @@ export function NotificationBell({
   // Le chiffre de la cloche : les non-lues arrivées depuis la dernière
   // ouverture du panneau.
   const badge = useMemo(
-    () => visibleItems.filter((n) => !isRead(n) && (!lastOpened || n.timestamp > lastOpened)).length,
-    [visibleItems, isRead, lastOpened],
+    () =>
+      visibleItems.filter(
+        (n) => !isRead(n) && (forcedUnread.has(n.id) || !lastOpened || n.timestamp > lastOpened),
+      ).length,
+    [visibleItems, isRead, lastOpened, forcedUnread],
   );
 
   const openPanel = useCallback(() => {
@@ -110,14 +119,32 @@ export function NotificationBell({
     }
   }, [openedKey]);
 
+  const persistForced = useCallback(
+    (next: Set<string>) => {
+      setForcedUnread(next);
+      try {
+        const keep = Array.from(next).filter((x) => items.some((i) => i.id === x));
+        localStorage.setItem(unreadKey, JSON.stringify(keep.slice(-300)));
+      } catch {
+        /* ignore */
+      }
+    },
+    [items, unreadKey],
+  );
+
   const markOne = useCallback(
     (id: string) => {
+      if (forcedUnread.has(id)) {
+        const f = new Set(forcedUnread);
+        f.delete(id);
+        persistForced(f);
+      }
       if (readIds.has(id)) return;
       const next = new Set(readIds);
       next.add(id);
       persistRead(next);
     },
-    [readIds, persistRead],
+    [readIds, persistRead, forcedUnread, persistForced],
   );
 
   const markUnread = useCallback(
@@ -125,8 +152,9 @@ export function NotificationBell({
       const next = new Set(readIds);
       next.delete(id);
       persistRead(next);
+      persistForced(new Set(forcedUnread).add(id));
     },
-    [readIds, persistRead],
+    [readIds, persistRead, forcedUnread, persistForced],
   );
 
   const hideOne = useCallback(
@@ -158,6 +186,7 @@ export function NotificationBell({
   // on every received message in DB.
   const markAllRead = useCallback(() => {
     persistRead(new Set([...Array.from(readIds), ...items.map((i) => i.id)]));
+    persistForced(new Set());
     startMark(async () => {
       try {
         await markAllNotificationsRead();
@@ -165,7 +194,7 @@ export function NotificationBell({
         /* non bloquant : l'état local est déjà à jour */
       }
     });
-  }, [items, readIds, persistRead]);
+  }, [items, readIds, persistRead, persistForced]);
 
   useEffect(() => {
     if (!open) return;
