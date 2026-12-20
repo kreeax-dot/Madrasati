@@ -3,13 +3,28 @@
 import { timeAgo } from "@/lib/time-ago";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Bell, Inbox, Loader2, X } from "lucide-react";
+import { Bell, Check, Inbox, Loader2, X } from "lucide-react";
 import { features } from "@/lib/features";
 import { markAllNotificationsRead } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { NotifItem } from "@/lib/notifications";
 
 const STORAGE_PREFIX = "madrasati:notif:lastSeen:";
+const READ_PREFIX = "madrasati:notif:read:";
+const OPENED_PREFIX = "madrasati:notif:opened:";
+
+/*
+ * v57 — la cloche suit enfin ce qu'on a vu.
+ *
+ * - Le CHIFFRE rouge compte les nouveautés arrivées depuis la dernière
+ *   ouverture du panneau : ouvrir le panneau le remet à zéro.
+ * - Dans la liste, chaque notification est « non lue » (point bleu, texte
+ *   gras) jusqu'à ce qu'on la touche, ou qu'on appuie sur ✓, ou sur « Tout
+ *   marquer comme lu ». Les lues restent visibles, en gris : on peut y
+ *   revenir.
+ * - Tout est rangé sur le téléphone (localStorage), par compte. Les
+ *   messages, eux, sont aussi marqués lus en base.
+ */
 
 
 export function NotificationBell({
@@ -23,26 +38,71 @@ export function NotificationBell({
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [lastSeen, setLastSeen] = useState<string>("");
+  const [lastOpened, setLastOpened] = useState<string>("");
+  const [readIds, setReadIds] = useState<Set<string>>(new Set());
   const storageKey = STORAGE_PREFIX + userId;
+  const readKey = READ_PREFIX + userId;
+  const openedKey = OPENED_PREFIX + userId;
 
   useEffect(() => {
     setMounted(true);
     try {
       setLastSeen(localStorage.getItem(storageKey) ?? "");
+      setLastOpened(localStorage.getItem(openedKey) ?? "");
+      const raw = localStorage.getItem(readKey);
+      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
     } catch {
       /* ignore */
     }
-  }, [storageKey]);
+  }, [storageKey, readKey, openedKey]);
 
-  // Permanent dismiss: once lastSeen advances, any item whose timestamp
-  // is older than lastSeen is HIDDEN from the panel entirely. Only items
-  // strictly newer than lastSeen are visible.
-  const visibleItems = useMemo(
-    () =>
-      lastSeen ? items.filter((i) => i.timestamp > lastSeen) : items,
-    [items, lastSeen],
+  const persistRead = useCallback(
+    (next: Set<string>) => {
+      setReadIds(next);
+      try {
+        // On ne garde que les identifiants encore présents dans le fil.
+        const keep = Array.from(next).filter((id) => items.some((i) => i.id === id));
+        localStorage.setItem(readKey, JSON.stringify(keep.slice(-300)));
+      } catch {
+        /* ignore */
+      }
+    },
+    [items, readKey],
   );
-  const unread = visibleItems.length;
+
+  const isRead = useCallback(
+    (n: NotifItem) => readIds.has(n.id) || (!!lastSeen && n.timestamp <= lastSeen),
+    [readIds, lastSeen],
+  );
+  const visibleItems = items;
+  const unreadCount = useMemo(() => items.filter((n) => !isRead(n)).length, [items, isRead]);
+  // Le chiffre de la cloche : les non-lues arrivées depuis la dernière
+  // ouverture du panneau.
+  const badge = useMemo(
+    () => items.filter((n) => !isRead(n) && (!lastOpened || n.timestamp > lastOpened)).length,
+    [items, isRead, lastOpened],
+  );
+
+  const openPanel = useCallback(() => {
+    setOpen(true);
+    const now = new Date().toISOString();
+    setLastOpened(now);
+    try {
+      localStorage.setItem(openedKey, now);
+    } catch {
+      /* ignore */
+    }
+  }, [openedKey]);
+
+  const markOne = useCallback(
+    (id: string) => {
+      if (readIds.has(id)) return;
+      const next = new Set(readIds);
+      next.add(id);
+      persistRead(next);
+    },
+    [readIds, persistRead],
+  );
 
   const [pendingMark, startMark] = useTransition();
 
@@ -57,24 +117,15 @@ export function NotificationBell({
   // from the panel (no reappearing), AND clears the unread `read_at` flag
   // on every received message in DB.
   const markAllRead = useCallback(() => {
-    // Set lastSeen slightly in the future so even items with timestamps
-    // exactly equal to "now" are dismissed.
-    const cutoff = new Date(Date.now() + 1000).toISOString();
-    try {
-      localStorage.setItem(storageKey, cutoff);
-      setLastSeen(cutoff);
-    } catch {
-      /* ignore */
-    }
+    persistRead(new Set([...Array.from(readIds), ...items.map((i) => i.id)]));
     startMark(async () => {
       try {
         await markAllNotificationsRead();
       } catch {
-        /* non-fatal — lastSeen already hides locally */
+        /* non bloquant : l'état local est déjà à jour */
       }
-      setOpen(false);
     });
-  }, [storageKey]);
+  }, [items, readIds, persistRead]);
 
   useEffect(() => {
     if (!open) return;
@@ -153,9 +204,9 @@ export function NotificationBell({
             </p>
             <p className="text-base font-bold text-slate-900">
               {t("notif.title")}
-              {visibleItems.length > 0 && (
-                <span className="ml-1.5 text-xs font-medium text-slate-400">
-                  · {visibleItems.length}
+              {unreadCount > 0 && (
+                <span className="ms-1.5 text-xs font-semibold text-bleu">
+                  · {unreadCount} {t("notif.new").toLowerCase()}
                 </span>
               )}
             </p>
@@ -184,12 +235,16 @@ export function NotificationBell({
               {visibleItems.map((n) => {
                 const f = features[n.feature];
                 const Icon = f.icon;
+                const read = isRead(n);
                 return (
-                  <li key={n.id}>
+                  <li key={n.id} className={read ? "relative opacity-60" : "relative"}>
                     <a
                       href={n.href}
-                      onClick={() => setOpen(false)}
-                      className="flex w-full items-start gap-3 px-5 py-3.5 text-left active:bg-slate-50"
+                      onClick={() => {
+                        markOne(n.id);
+                        setOpen(false);
+                      }}
+                      className="flex w-full items-start gap-3 py-3.5 pe-14 ps-5 text-start active:bg-slate-50"
                     >
                       <div
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
@@ -199,7 +254,7 @@ export function NotificationBell({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex items-baseline justify-between gap-2">
-                          <p className="truncate text-sm font-semibold text-slate-900">
+                          <p className={`truncate text-sm text-slate-900 ${read ? "font-medium" : "font-bold"}`}>
                             {n.title}
                           </p>
                           <span className="shrink-0 text-[11px] text-slate-400">
@@ -212,8 +267,22 @@ export function NotificationBell({
                           </p>
                         )}
                       </div>
-                      <span className="mt-2 h-2 w-2 shrink-0 rounded-[2px] bg-bleu" />
                     </a>
+                    {read ? (
+                      <span className="absolute end-5 top-4 grid h-7 w-7 place-items-center text-slate-300" aria-hidden>
+                        <Check className="h-4 w-4" strokeWidth={2} />
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => markOne(n.id)}
+                        className="absolute end-4 top-3.5 grid h-8 w-8 place-items-center rounded-lg border-[1.5px] border-trait bg-white text-bleu active:translate-y-px"
+                        aria-label={t("notif.markRead")}
+                        title={t("notif.markRead")}
+                      >
+                        <span className="h-2 w-2 rounded-[2px] bg-bleu" />
+                      </button>
+                    )}
                   </li>
                 );
               })}
@@ -221,7 +290,7 @@ export function NotificationBell({
           )}
         </div>
 
-        {visibleItems.length > 0 && (
+        {unreadCount > 0 && (
           <div
             className="shrink-0 border-t border-slate-100 bg-white px-5 py-3"
             style={{
@@ -247,7 +316,7 @@ export function NotificationBell({
     <>
       <button
         type="button"
-        onClick={() => setOpen(true)}
+        onClick={openPanel}
         data-tour="bell"
         className="relative flex h-9 w-9 items-center justify-center rounded-md border border-trait bg-white text-encre active:bg-slate-50"
         aria-label={t("notif.title")}
@@ -255,9 +324,9 @@ export function NotificationBell({
         aria-expanded={open}
       >
         <Bell className="h-[18px] w-[18px]" strokeWidth={1.6} />
-        {unread > 0 && (
+        {badge > 0 && (
           <span className="absolute -top-1.5 -end-1.5 flex h-4 min-w-[16px] items-center justify-center rounded-[3px] bg-marge px-1 text-[10px] font-semibold text-white">
-            {unread > 9 ? "9+" : unread}
+            {badge > 9 ? "9+" : badge}
           </span>
         )}
       </button>

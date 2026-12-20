@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
 import { getStaffScope } from "@/lib/teaching";
 import type { FeatureKey } from "@/lib/features";
+import { st } from "@/lib/i18n/server";
 
 export interface NotifItem {
   id: string;
@@ -29,6 +30,9 @@ export interface NotifItem {
  * This function is rendered on EVERY authenticated page (AppHeader), so
  * it MUST NEVER throw.
  */
+/** Au-delà de trois semaines, une nouveauté n'en est plus une. */
+const WINDOW_DAYS = 21;
+
 export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
   try {
     const { profile } = await getSessionProfile();
@@ -36,12 +40,15 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
 
     const supabase = createClient();
     const meId = profile.id;
+    const since = new Date(Date.now() - WINDOW_DAYS * 864e5).toISOString();
+    const isDirector = profile.role === "director";
 
     const settled = await Promise.allSettled([
       safe(() =>
         supabase
           .from("homework")
           .select("id, subject, title, created_at, created_by, class_id")
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
@@ -51,6 +58,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
           .from("messages")
           .select("id, sender_id, recipient_id, subject, body, created_at")
           .eq("recipient_id", meId)
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
@@ -58,6 +66,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
         supabase
           .from("payments")
           .select("id, description, amount, status, created_at, student_id")
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
@@ -65,20 +74,19 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
         supabase
           .from("absences")
           .select("id, date, reason, created_at, student_id")
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
-      safe(() =>
-        supabase
-          .from("schedules")
-          .select("id, subject, day_of_week, created_at, class_id")
-          .order("created_at", { ascending: false })
-          .limit(limit),
-      ),
+      // Plus de « cours ajouté » (v57) : saisir une grille créait des
+      // centaines de notifications d'un coup, pour une information qui ne
+      // change pas de l'année.
+      Promise.resolve([] as any[]),
       safe(() =>
         supabase
           .from("exams")
           .select("id, subject, exam_date, created_at, created_by, class_id")
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
@@ -88,6 +96,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
           .select(
             "id, session_date, duration_minutes, reason, created_at, created_by, student_id",
           )
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
@@ -95,14 +104,19 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
         supabase
           .from("announcements")
           .select("id, title, body, created_at, created_by")
+          .gte("created_at", since)
           .order("created_at", { ascending: false })
           .limit(limit),
       ),
     ]);
 
-    let [hw, msg, pay, abs, sch, ex, rem, ann] = settled.map((r) =>
+    let [hw, msg, pay, abs, , ex, rem, ann] = settled.map((r) =>
       r.status === "fulfilled" ? r.value : [],
     );
+
+    // La direction saisit elle-même les échéances : se notifier de ses
+    // propres factures n'a aucun sens.
+    if (isDirector) pay = [];
 
     // Enseignant : ni messages, ni paiements, ni rattrapages, ni annonces
     // (ces pages lui sont fermées), et seulement ses classes pour le reste.
@@ -110,7 +124,6 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       const mine = new Set((await getStaffScope())?.classIds ?? []);
       const inMine = (x: any) => mine.has(x.class_id);
       hw = (hw as any[]).filter(inMine);
-      sch = (sch as any[]).filter(inMine);
       ex = (ex as any[]).filter(inMine);
       msg = pay = abs = rem = ann = [];
     }
@@ -132,6 +145,28 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       }
     }
 
+    const studentIds = Array.from(
+      new Set(
+        [...(abs as any[]), ...(rem as any[])].map((x: any) => x.student_id).filter(Boolean),
+      ),
+    );
+    const studentName = new Map<string, string>();
+    if (studentIds.length > 0) {
+      try {
+        const { data: kids } = await supabase
+          .from("students")
+          .select("id, full_name")
+          .in("id", studentIds);
+        (kids ?? []).forEach((k: any) =>
+          studentName.set(k.id, String(k.full_name ?? "").split(/\s+/)[0]),
+        );
+      } catch {
+        /* sans prénom */
+      }
+    }
+    const withName = (base: string, sid: string | null) =>
+      sid && studentName.get(sid) ? `${base} · ${studentName.get(sid)}` : base;
+
     const out: NotifItem[] = [];
 
     (hw as any[]).forEach((h) => {
@@ -139,7 +174,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `hw-${h.id}`,
         feature: "homework",
-        title: `Nouveau devoir · ${h.subject}`,
+        title: `${st("notif.t.homework")} · ${h.subject}`,
         body: `${h.title}`,
         timestamp: h.created_at,
         href: "/homework",
@@ -150,7 +185,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `msg-${m.id}`,
         feature: "messages",
-        title: `Message · ${senderName.get(m.sender_id) ?? "Système"}`,
+        title: `${st("notif.t.message")} · ${senderName.get(m.sender_id) ?? "Madrasati"}`,
         body: m.subject ?? m.body ?? "",
         timestamp: m.created_at,
         href: m.sender_id ? `/messages/${m.sender_id}` : "/messages",
@@ -161,7 +196,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `pay-${p.id}`,
         feature: "payments",
-        title: p.status === "paid" ? "Paiement reçu" : "Nouveau paiement",
+        title: p.status === "paid" ? st("notif.t.paymentPaid") : st("notif.t.paymentDue"),
         body: `${p.description ?? ""}`,
         timestamp: p.created_at,
         href: "/payments",
@@ -172,21 +207,10 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `abs-${a.id}`,
         feature: "absences",
-        title: "Absence enregistrée",
-        body: `${a.reason ?? "sans motif"}`,
+        title: withName(st("notif.t.absence"), a.student_id),
+        body: a.reason ?? "",
         timestamp: a.created_at,
         href: "/absences",
-      });
-    });
-
-    (sch as any[]).forEach((s) => {
-      out.push({
-        id: `sch-${s.id}`,
-        feature: "schedule",
-        title: `Cours ajouté · ${s.subject}`,
-        body: "",
-        timestamp: s.created_at,
-        href: "/schedule",
       });
     });
 
@@ -195,7 +219,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `ex-${e.id}`,
         feature: "exams",
-        title: `Examen · ${e.subject}`,
+        title: `${st("notif.t.exam")} · ${e.subject}`,
         body: `${e.exam_date ?? ""}`,
         timestamp: e.created_at,
         href: "/exams",
@@ -207,7 +231,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `rem-${r.id}`,
         feature: "remedials",
-        title: "Rattrapage programmé",
+        title: withName(st("notif.t.remedial"), r.student_id),
         body: `${r.reason ?? ""}${r.session_date ? ` — ${r.session_date}` : ""}`,
         timestamp: r.created_at,
         href: "/remedials",
@@ -219,7 +243,7 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
       out.push({
         id: `ann-${a.id}`,
         feature: "announcements",
-        title: `Annonce · ${a.title}`,
+        title: `${st("notif.t.announcement")} · ${a.title}`,
         body: a.body ?? "",
         timestamp: a.created_at,
         href: "/announcements",

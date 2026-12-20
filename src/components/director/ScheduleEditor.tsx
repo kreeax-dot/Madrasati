@@ -137,7 +137,7 @@ export function ScheduleEditor({
         >
           <div>
             <label className="label">Matière</label>
-            <input name="subject" required className="input" placeholder="Mathématiques" />
+            <input name="subject" required autoComplete="off" className="input" placeholder="Mathématiques" />
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
@@ -155,7 +155,7 @@ export function ScheduleEditor({
             </div>
             <div>
               <label className="label">Salle</label>
-              <input name="room" className="input" placeholder="A12" />
+              <input name="room" autoComplete="off" className="input" placeholder="A12" />
             </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -182,7 +182,7 @@ export function ScheduleEditor({
           </div>
           <div>
             <label className="label">Enseignant</label>
-            <input name="teacher" className="input" placeholder="M. Belkacem" />
+            <input name="teacher" autoComplete="off" className="input" placeholder="M. Belkacem" />
           </div>
           {error && (
             <div className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">

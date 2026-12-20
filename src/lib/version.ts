@@ -2,6 +2,10 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v57 — CLOCHE : le chiffre se remet à zéro à l'ouverture, chaque
+//         notification est lue/non lue (toucher ou ✓), plus de « cours
+//         ajouté » ni d'échéances de la direction, 3 semaines max, titres
+//         traduits. Plus de suggestions du navigateur sur « matière ».
 //   v56 — École de démonstration (features.demo) : pas d'alerte « familles
 //         sans compte parent », qui n'y a pas de sens.
 //   v55 — NOTIFICATIONS SUR LE TÉLÉPHONE (Web Push) : absence (le jour même,
@@ -423,7 +427,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v56";
+export const APP_VERSION = "v57";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

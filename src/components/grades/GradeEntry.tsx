@@ -117,6 +117,7 @@ export function GradeEntry({
                   <input
                     name="subject"
                     required
+                    autoComplete="off"
                     list="subjects-list"
                     className="input"
                     placeholder="Mathématiques"

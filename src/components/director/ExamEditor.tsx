@@ -112,7 +112,7 @@ export function ExamEditor({
                   ))}
                 </select>
               ) : (
-                <input name="subject" required className="input" placeholder="Math" />
+                <input name="subject" required autoComplete="off" className="input" placeholder="Math" />
               )}
             </div>
             <div>

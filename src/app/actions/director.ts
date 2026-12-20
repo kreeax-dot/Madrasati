@@ -2487,7 +2487,7 @@ export async function markMessageRead(
  * clears the unread badge in DB, not just localStorage.
  */
 export async function markAllNotificationsRead() {
-  const { profile } = await requireRole(["director", "parent", "student"]);
+  const { profile } = await requireRole(["director", "teacher", "parent", "student"]);
   const { error } = await adminWriter()
     .from("messages")
     .update({ read_at: new Date().toISOString() })

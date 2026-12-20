@@ -657,6 +657,16 @@ export const fr = {
   "push.n.message": "Nouveau message de {name}",
   "push.n.homework": "Nouveau devoir · {subject}",
   "push.n.grade": "Nouvelle note · {subject}",
+  "notif.t.homework": "Nouveau devoir",
+  "notif.t.message": "Message",
+  "notif.t.paymentPaid": "Paiement reçu",
+  "notif.t.paymentDue": "Nouvelle échéance",
+  "notif.t.absence": "Absence",
+  "notif.t.exam": "Examen",
+  "notif.t.remedial": "Rattrapage",
+  "notif.t.announcement": "Annonce",
+  "notif.markRead": "Marquer comme lu",
+  "notif.new": "Nouveau",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -1312,6 +1322,16 @@ export const ar: Partial<Dictionary> = {
   "push.n.message": "رسالة جديدة من {name}",
   "push.n.homework": "واجب جديد · {subject}",
   "push.n.grade": "نقطة جديدة · {subject}",
+  "notif.t.homework": "واجب جديد",
+  "notif.t.message": "رسالة",
+  "notif.t.paymentPaid": "تم استلام الدفع",
+  "notif.t.paymentDue": "قسط جديد",
+  "notif.t.absence": "غياب",
+  "notif.t.exam": "امتحان",
+  "notif.t.remedial": "حصة استدراك",
+  "notif.t.announcement": "إعلان",
+  "notif.markRead": "تعليم كمقروء",
+  "notif.new": "جديد",
 };
 
 import { en } from "./en";
