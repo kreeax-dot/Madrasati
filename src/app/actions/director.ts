@@ -1000,6 +1000,7 @@ export async function createAbsence(
       await pushToProfiles(fam, {
         key: justified ? "push.n.absenceJustified" : "push.n.absence",
         vars: { name: String((target as any).full_name ?? "").split(/\s+/)[0] },
+        body: await classLabel(targetClass),
         url: "/absences",
         tag: `absence-${studentId}-${date}`,
       });
@@ -1116,6 +1117,7 @@ export async function recordAttendance(
       .filter((id) => !alreadyAbsent.has(id));
     if (newlyAbsent.length > 0 && date === algiersNow().iso) {
       const fam = await familyAccounts(newlyAbsent);
+      const classText = await classLabel(classId);
       const nameOf = new Map<string, string>(
         ((roster as any[]) ?? []).map((r) => [r.id, String(r.full_name ?? "").split(/\s+/)[0]]),
       );
@@ -1124,6 +1126,7 @@ export async function recordAttendance(
           pushToProfiles(fam.get(sid) ?? [], {
             key: justifiedIds.has(sid) ? "push.n.absenceJustified" : "push.n.absence",
             vars: { name: nameOf.get(sid) ?? "" },
+            body: classText,
             url: "/absences",
             tag: `absence-${sid}-${date}`,
           }),

@@ -2,6 +2,9 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v59 — Notification d'absence plus courte (« Absence de Lina
+//         aujourd'hui », classe en seconde ligne) : l'ancienne était coupée
+//         sur l'écran verrouillé.
 //   v58 — Une famille ne voit plus que les devoirs et examens de SA classe
 //         (accueil, liste des devoirs, cloche) ; case « fait » animée : la
 //         carte reste barrée un instant puis glisse vers « Faits ».
@@ -430,7 +433,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v58";
+export const APP_VERSION = "v59";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

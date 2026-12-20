@@ -19,7 +19,7 @@ import { isLocale, type Locale } from "@/lib/i18n/locales";
  */
 
 export type PushEvent =
-  | { key: "push.n.absence" | "push.n.absenceJustified"; vars: { name: string } }
+  | { key: "push.n.absence" | "push.n.absenceJustified"; vars: { name: string }; body?: string }
   | { key: "push.n.message"; vars: { name: string }; body?: string }
   | { key: "push.n.announcement"; body?: string }
   | { key: "push.n.homework" | "push.n.grade"; vars: { subject: string }; body?: string };
