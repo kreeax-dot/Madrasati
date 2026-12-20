@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth";
 import { getStaffScope } from "@/lib/teaching";
 import type { FeatureKey } from "@/lib/features";
+import { familyClassIds } from "@/lib/children";
 import { st } from "@/lib/i18n/server";
 
 export interface NotifItem {
@@ -113,6 +114,13 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
     let [hw, msg, pay, abs, , ex, rem, ann] = settled.map((r) =>
       r.status === "fulfilled" ? r.value : [],
     );
+
+    // Une famille ne reçoit que les devoirs et examens de SA classe.
+    if (profile.role === "student" || profile.role === "parent") {
+      const mine = new Set(await familyClassIds(profile as any));
+      hw = (hw as any[]).filter((x) => mine.has(x.class_id));
+      ex = (ex as any[]).filter((x) => mine.has(x.class_id));
+    }
 
     // La direction saisit elle-même les échéances : se notifier de ses
     // propres factures n'a aucun sens.

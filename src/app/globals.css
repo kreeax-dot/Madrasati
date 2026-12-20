@@ -288,3 +288,15 @@ body {
 @media print {
   .app-splash { display: none; }
 }
+
+/* Devoir coché (v58) : la case « rebondit », puis la carte glisse vers
+   « Faits » après un court instant pendant lequel on la voit barrée. */
+.hw-pop { animation: hw-pop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.hw-leaving { animation: hw-leave 0.35s ease 0.4s forwards; }
+@keyframes hw-pop { from { transform: scale(0.6); } to { transform: scale(1); } }
+@keyframes hw-leave { to { opacity: 0; transform: translateX(28px); } }
+[dir="rtl"] .hw-leaving { animation-name: hw-leave-rtl; }
+@keyframes hw-leave-rtl { to { opacity: 0; transform: translateX(-28px); } }
+@media (prefers-reduced-motion: reduce) {
+  .hw-pop, .hw-leaving { animation: none; }
+}

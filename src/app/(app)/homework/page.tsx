@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { requireRole } from "@/lib/auth";
 import { getStaffScope } from "@/lib/teaching";
 import { NoClasses } from "@/components/teacher/NoClasses";
-import { NO_MATCH } from "@/lib/children";
+import { NO_MATCH, familyClassIds } from "@/lib/children";
 import { algiersNow } from "@/lib/week";
 import { HomeworkList } from "@/components/homework/HomeworkList";
 import { HomeworkEditor } from "@/components/director/HomeworkEditor";
@@ -33,6 +33,11 @@ export default async function HomeworkPage() {
   if (teacher) {
     classesQuery = classesQuery.in("id", myClassIds);
     homeworkQuery = homeworkQuery.in("class_id", myClassIds);
+  } else if (profile.role === "student" || profile.role === "parent") {
+    // Une famille ne voit que les devoirs de la classe de ses enfants.
+    const mine = await familyClassIds(profile as any);
+    classesQuery = classesQuery.in("id", mine);
+    homeworkQuery = homeworkQuery.in("class_id", mine);
   }
   const [{ data: classesRaw }, { data: homeworkRaw }] = await Promise.all([
     classesQuery,

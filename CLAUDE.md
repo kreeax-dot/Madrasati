@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v57** (see `src/lib/version.ts` for the changelog).
+- Current version: **v58** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -307,6 +307,12 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   pas encore vu sur ce téléphone (`localStorage`), relance par `startTour()`
   depuis le menu du compte. Tout nouvel onglet du bas pour ces rôles doit
   avoir son explication dans `NAV_BODY`.
+- **Devoirs et examens d'une famille** (v58) → la RLS laisse lire devoirs,
+  examens et emploi du temps à l'échelle de l'école (choix v19 : pas des
+  données personnelles). Toute requête d'élève ou de parent DOIT donc se
+  limiter à ses classes avec `familyClassIds()` (`lib/children.ts`) : page
+  devoirs, accueil, fil de la cloche. Oublié, un élève de 4ème A voyait les
+  devoirs de la 1ère et de la 2ème année.
 - **Devoirs (élève / parent)** → `HomeworkList` : groupés par échéance (En
   retard, Pour aujourd'hui, Pour demain, Plus tard). La case « fait » est un
   pense-bête rangé dans le `localStorage`, PAS en base — ne pas la promouvoir

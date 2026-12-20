@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient, hasServiceRoleKey } from "@/lib/supabase/admin";
 import { getSessionProfile } from "@/lib/auth";
 import { getCurrentSchool } from "@/lib/school";
-import { childIdsOf, NO_MATCH } from "@/lib/children";
+import { childIdsOf, familyClassIds, NO_MATCH } from "@/lib/children";
 import type { FeatureKey } from "@/lib/features";
 import { formatCurrency, formatDate } from "@/lib/utils";
 import { Realtime } from "@/components/Realtime";
@@ -117,6 +117,9 @@ export default async function DashboardPage() {
 
   const now = algiersNow();
 
+  // Devoirs : seulement ceux de la classe de la famille (voir children.ts).
+  const familyClasses = isDirector ? null : await familyClassIds(profile as any, parentChildIds);
+
   const [
     { count: studentsCount },
     { count: pendingPayments },
@@ -135,12 +138,16 @@ export default async function DashboardPage() {
       .select("id", { count: "exact", head: true })
       .eq("recipient_id", profile.id)
       .is("read_at", null),
-    supabase
-      .from("homework")
-      .select("id, subject, title, due_date, class_id")
-      .gte("due_date", new Date().toISOString().slice(0, 10))
-      .order("due_date")
-      .limit(2),
+    (() => {
+      let q = supabase
+        .from("homework")
+        .select("id, subject, title, due_date, class_id")
+        .gte("due_date", now.iso)
+        .order("due_date")
+        .limit(2);
+      if (familyClasses) q = q.in("class_id", familyClasses);
+      return q;
+    })(),
     supabase
       .from("payments")
       .select("id, amount, status, due_date, description, student_id")
@@ -153,6 +160,7 @@ export default async function DashboardPage() {
       : supabase
           .from("homework")
           .select("id", { count: "exact", head: true })
+          .in("class_id", familyClasses ?? [NO_MATCH])
           .gte("due_date", now.iso),
   ]);
 

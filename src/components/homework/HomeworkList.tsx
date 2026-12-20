@@ -62,6 +62,10 @@ export function HomeworkList({
   const storageKey = `madrasati:hw-done:${ownerId}`;
   const [done, setDone] = useState<Set<string>>(new Set());
   const [tab, setTab] = useState<"todo" | "done">("todo");
+  // Devoirs qu'on vient de cocher : ils restent une demi-seconde à leur place,
+  // case cochée et titre barré, avant de glisser vers « Faits ». Sans ça la
+  // carte disparaissait d'un coup, sans que rien ne dise que ça avait marché.
+  const [leaving, setLeaving] = useState<Set<string>>(new Set());
 
   useEffect(() => {
     try {
@@ -73,6 +77,18 @@ export function HomeworkList({
   }, [storageKey]);
 
   function toggle(id: string) {
+    if (!done.has(id)) {
+      setLeaving((p) => new Set(p).add(id));
+      setTimeout(
+        () =>
+          setLeaving((p) => {
+            const n = new Set(p);
+            n.delete(id);
+            return n;
+          }),
+        750,
+      );
+    }
     setDone((prev) => {
       const next = new Set(prev);
       if (next.has(id)) next.delete(id);
@@ -102,8 +118,9 @@ export function HomeworkList({
           ? "tomorrow"
           : "later";
 
-  const todo = items.filter((i) => !done.has(i.id));
-  const finished = items.filter((i) => done.has(i.id));
+  const todo = items.filter((i) => !done.has(i.id) || leaving.has(i.id));
+  const finished = items.filter((i) => done.has(i.id) && !leaving.has(i.id));
+  const todoCount = items.filter((i) => !done.has(i.id)).length;
 
   const groups = useMemo(() => {
     const order: Group[] = ["past", "today", "tomorrow", "later"];
@@ -133,7 +150,10 @@ export function HomeworkList({
   const renderCard = (it: HomeworkItem, urgent?: boolean, showDate = true) => {
     const checked = done.has(it.id);
     return (
-      <li key={it.id} className="card flex items-start gap-3 px-3.5 py-3">
+      <li
+        key={it.id}
+        className={cn("card flex items-start gap-3 px-3.5 py-3", leaving.has(it.id) && "hw-leaving")}
+      >
         <button
           type="button"
           onClick={() => toggle(it.id)}
@@ -142,7 +162,7 @@ export function HomeworkList({
           className={cn(
             "mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded border transition",
             checked
-              ? "border-encre bg-encre text-white"
+              ? "hw-pop border-encre bg-encre text-white"
               : "border-slate-300 bg-white hover:border-encre",
           )}
         >
@@ -186,7 +206,7 @@ export function HomeworkList({
       <div className="flex gap-5 border-b border-trait text-sm">
         {(["todo", "done"] as const).map((k) => {
           const active = tab === k;
-          const n = k === "todo" ? todo.length : finished.length;
+          const n = k === "todo" ? todoCount : finished.length + leaving.size;
           return (
             <button
               key={k}
