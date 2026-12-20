@@ -2,6 +2,8 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v60 — Cloche : retirer une notification de la liste, la remettre en
+//         non lu (le bouton lu/non lu bascule dans les deux sens).
 //   v59 — Notification d'absence plus courte (« Absence de Lina
 //         aujourd'hui », classe en seconde ligne) : l'ancienne était coupée
 //         sur l'écran verrouillé.
@@ -433,7 +435,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v59";
+export const APP_VERSION = "v60";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

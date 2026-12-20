@@ -667,4 +667,6 @@ export const en: Partial<Record<DictionaryKey, string>> = {
   "notif.t.announcement": "Announcement",
   "notif.markRead": "Mark as read",
   "notif.new": "New",
+  "notif.markUnread": "Mark as unread",
+  "notif.remove": "Remove from list",
 };

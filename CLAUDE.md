@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v59** (see `src/lib/version.ts` for the changelog).
+- Current version: **v60** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -261,8 +261,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   sans « cours ajouté », sans échéances pour la direction, titres `notif.t.*`
   traduits) ; `NotificationBell` : le chiffre compte les non-lues arrivées
   depuis la dernière OUVERTURE du panneau ; lu/non lu par notification
-  (toucher, ✓, « Tout marquer comme lu »), rangé dans le `localStorage` par
-  compte. Un champ nommé `subject` reçoit `autoComplete="off"` : sinon le
+  (toucher, bouton lu/non lu qui bascule, « Tout marquer comme lu »), et
+  « Retirer de la liste » (v60) ; tout est rangé dans le `localStorage` par
+  compte et par téléphone. Un champ nommé `subject` reçoit `autoComplete="off"` : sinon le
   navigateur propose des objets d'e-mails (« Convocation »).
 - **Notifications sur le téléphone** (v55, Web Push) → envoi dans
   `lib/push.ts` (`pushToProfiles`, `familyAccounts`, `classFamilyAccounts`,

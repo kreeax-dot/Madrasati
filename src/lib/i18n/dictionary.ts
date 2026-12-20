@@ -667,6 +667,8 @@ export const fr = {
   "notif.t.announcement": "Annonce",
   "notif.markRead": "Marquer comme lu",
   "notif.new": "Nouveau",
+  "notif.markUnread": "Marquer comme non lu",
+  "notif.remove": "Retirer de la liste",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -1332,6 +1334,8 @@ export const ar: Partial<Dictionary> = {
   "notif.t.announcement": "إعلان",
   "notif.markRead": "تعليم كمقروء",
   "notif.new": "جديد",
+  "notif.markUnread": "تعليم كغير مقروء",
+  "notif.remove": "إزالة من القائمة",
 };
 
 import { en } from "./en";

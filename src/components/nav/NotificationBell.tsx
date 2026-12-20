@@ -3,7 +3,7 @@
 import { timeAgo } from "@/lib/time-ago";
 import { useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
-import { Bell, Check, Inbox, Loader2, X } from "lucide-react";
+import { Bell, Check, Inbox, Loader2, Trash2, X } from "lucide-react";
 import { features } from "@/lib/features";
 import { markAllNotificationsRead } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
@@ -12,6 +12,7 @@ import type { NotifItem } from "@/lib/notifications";
 const STORAGE_PREFIX = "madrasati:notif:lastSeen:";
 const READ_PREFIX = "madrasati:notif:read:";
 const OPENED_PREFIX = "madrasati:notif:opened:";
+const HIDDEN_PREFIX = "madrasati:notif:hidden:";
 
 /*
  * v57 — la cloche suit enfin ce qu'on a vu.
@@ -37,24 +38,37 @@ export function NotificationBell({
   const { t, locale } = useTranslation();
   const [open, setOpen] = useState(false);
   const [mounted, setMounted] = useState(false);
-  const [lastSeen, setLastSeen] = useState<string>("");
   const [lastOpened, setLastOpened] = useState<string>("");
   const [readIds, setReadIds] = useState<Set<string>>(new Set());
+  const [hiddenIds, setHiddenIds] = useState<Set<string>>(new Set());
   const storageKey = STORAGE_PREFIX + userId;
   const readKey = READ_PREFIX + userId;
   const openedKey = OPENED_PREFIX + userId;
+  const hiddenKey = HIDDEN_PREFIX + userId;
 
   useEffect(() => {
     setMounted(true);
     try {
-      setLastSeen(localStorage.getItem(storageKey) ?? "");
       setLastOpened(localStorage.getItem(openedKey) ?? "");
-      const raw = localStorage.getItem(readKey);
-      if (raw) setReadIds(new Set(JSON.parse(raw) as string[]));
+      const read = new Set<string>(JSON.parse(localStorage.getItem(readKey) ?? "[]") as string[]);
+      // Ancien « tout marquer comme lu » (date limite, avant v60) : on le
+      // convertit en notifications lues, une par une, pour pouvoir en
+      // remettre une en non lu.
+      const legacy = localStorage.getItem(storageKey);
+      if (legacy) {
+        items.forEach((n) => {
+          if (n.timestamp <= legacy) read.add(n.id);
+        });
+        localStorage.removeItem(storageKey);
+        localStorage.setItem(readKey, JSON.stringify(Array.from(read).slice(-300)));
+      }
+      setReadIds(read);
+      setHiddenIds(new Set(JSON.parse(localStorage.getItem(hiddenKey) ?? "[]") as string[]));
     } catch {
       /* ignore */
     }
-  }, [storageKey, readKey, openedKey]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storageKey, readKey, openedKey, hiddenKey]);
 
   const persistRead = useCallback(
     (next: Set<string>) => {
@@ -70,17 +84,19 @@ export function NotificationBell({
     [items, readKey],
   );
 
-  const isRead = useCallback(
-    (n: NotifItem) => readIds.has(n.id) || (!!lastSeen && n.timestamp <= lastSeen),
-    [readIds, lastSeen],
+  const isRead = useCallback((n: NotifItem) => readIds.has(n.id), [readIds]);
+  // Les notifications supprimées de la liste disparaissent pour de bon (sur
+  // ce téléphone).
+  const visibleItems = useMemo(() => items.filter((n) => !hiddenIds.has(n.id)), [items, hiddenIds]);
+  const unreadCount = useMemo(
+    () => visibleItems.filter((n) => !isRead(n)).length,
+    [visibleItems, isRead],
   );
-  const visibleItems = items;
-  const unreadCount = useMemo(() => items.filter((n) => !isRead(n)).length, [items, isRead]);
   // Le chiffre de la cloche : les non-lues arrivées depuis la dernière
   // ouverture du panneau.
   const badge = useMemo(
-    () => items.filter((n) => !isRead(n) && (!lastOpened || n.timestamp > lastOpened)).length,
-    [items, isRead, lastOpened],
+    () => visibleItems.filter((n) => !isRead(n) && (!lastOpened || n.timestamp > lastOpened)).length,
+    [visibleItems, isRead, lastOpened],
   );
 
   const openPanel = useCallback(() => {
@@ -102,6 +118,30 @@ export function NotificationBell({
       persistRead(next);
     },
     [readIds, persistRead],
+  );
+
+  const markUnread = useCallback(
+    (id: string) => {
+      const next = new Set(readIds);
+      next.delete(id);
+      persistRead(next);
+    },
+    [readIds, persistRead],
+  );
+
+  const hideOne = useCallback(
+    (id: string) => {
+      const next = new Set(hiddenIds);
+      next.add(id);
+      setHiddenIds(next);
+      try {
+        const keep = Array.from(next).filter((x) => items.some((i) => i.id === x));
+        localStorage.setItem(hiddenKey, JSON.stringify(keep.slice(-300)));
+      } catch {
+        /* ignore */
+      }
+    },
+    [hiddenIds, items, hiddenKey],
   );
 
   const [pendingMark, startMark] = useTransition();
@@ -244,7 +284,7 @@ export function NotificationBell({
                         markOne(n.id);
                         setOpen(false);
                       }}
-                      className="flex w-full items-start gap-3 py-3.5 pe-14 ps-5 text-start active:bg-slate-50"
+                      className="flex w-full items-start gap-3 py-3.5 pe-24 ps-5 text-start active:bg-slate-50"
                     >
                       <div
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg"
@@ -268,21 +308,31 @@ export function NotificationBell({
                         )}
                       </div>
                     </a>
-                    {read ? (
-                      <span className="absolute end-5 top-4 grid h-7 w-7 place-items-center text-slate-300" aria-hidden>
-                        <Check className="h-4 w-4" strokeWidth={2} />
-                      </span>
-                    ) : (
+                    <div className="absolute end-4 top-3.5 flex gap-1.5">
+                      {/* Lu / non lu : le même bouton bascule dans les deux sens. */}
                       <button
                         type="button"
-                        onClick={() => markOne(n.id)}
-                        className="absolute end-4 top-3.5 grid h-8 w-8 place-items-center rounded-lg border-[1.5px] border-trait bg-white text-bleu active:translate-y-px"
-                        aria-label={t("notif.markRead")}
-                        title={t("notif.markRead")}
+                        onClick={() => (read ? markUnread(n.id) : markOne(n.id))}
+                        className="grid h-8 w-8 place-items-center rounded-lg border-[1.5px] border-trait bg-white active:translate-y-px"
+                        aria-label={t(read ? "notif.markUnread" : "notif.markRead")}
+                        title={t(read ? "notif.markUnread" : "notif.markRead")}
                       >
-                        <span className="h-2 w-2 rounded-[2px] bg-bleu" />
+                        {read ? (
+                          <Check className="h-4 w-4 text-slate-400" strokeWidth={2} />
+                        ) : (
+                          <span className="h-2 w-2 rounded-[2px] bg-bleu" />
+                        )}
                       </button>
-                    )}
+                      <button
+                        type="button"
+                        onClick={() => hideOne(n.id)}
+                        className="grid h-8 w-8 place-items-center rounded-lg border-[1.5px] border-trait bg-white text-slate-400 hover:text-marge active:translate-y-px"
+                        aria-label={t("notif.remove")}
+                        title={t("notif.remove")}
+                      >
+                        <Trash2 className="h-4 w-4" strokeWidth={1.8} />
+                      </button>
+                    </div>
                   </li>
                 );
               })}
