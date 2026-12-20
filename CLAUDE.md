@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v54** (see `src/lib/version.ts` for the changelog).
+- Current version: **v55** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -133,6 +133,7 @@ without a restart.
 | v23 | photos_select qualifiée : chaque famille ne voit que ses photos |
 | v24 | storage : plus de policy de lecture ouverte (on ne liste plus les fichiers) |
 | v25 | demo_requests — demandes de démonstration du site public |
+| v26 | push_subscriptions — téléphones abonnés aux notifications (Web Push) |
 
 (v40 n'a pas de migration : c'est une refonte visuelle seule.)
 
@@ -256,6 +257,20 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - **Appel de classe** → `recordAttendance` + `AttendanceRoll` sur `/absences`.
   L'action REMPLACE l'appel du jour pour la classe (suppression puis
   réinsertion), donc refaire l'appel corrige au lieu de dupliquer.
+- **Notifications sur le téléphone** (v55, Web Push) → envoi dans
+  `lib/push.ts` (`pushToProfiles`, `familyAccounts`, `classFamilyAccounts`,
+  `schoolAccounts`), JAMAIS bloquant ni levant d'erreur, plafonné à 4 s ;
+  abonnements dans `push_subscriptions` (v26, écrite seulement par le
+  serveur via `actions/push.ts`) ; réception et clic dans `public/sw.js` ;
+  carte d'activation `components/push/PushOptIn.tsx` sur l'accueil (iPhone :
+  seulement si l'app est sur l'écran d'accueil). Branché dans `director.ts` :
+  devoir, absence (date = aujourd'hui à Alger), appel (NOUVEAUX absents
+  seulement, pour qu'un appel refait ne renvoie rien), notes, messages,
+  annonces. Textes `push.*` dans les trois langues, langue enregistrée avec
+  chaque téléphone. Clés sur Vercel : `NEXT_PUBLIC_VAPID_PUBLIC_KEY`,
+  `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (dans `.env.local` en local). Le
+  service worker n'est installé qu'en production : en `next dev`, la carte
+  ne peut pas s'abonner.
 - **Demandes de démo** (v47) → `/demo` (public, `DemoForm`) →
   `submitDemoRequest` (`actions/demo.ts`) → table `demo_requests` (v25) →
   console `/adash/demandes`. Email via Resend seulement si `RESEND_API_KEY`

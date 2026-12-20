@@ -2,6 +2,10 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v55 — NOTIFICATIONS SUR LE TÉLÉPHONE (Web Push) : absence (le jour même,
+//         nouveaux absents seulement), annonce, message, devoir, note.
+//         Carte d'activation sur l'accueil, texte dans la langue du
+//         téléphone. Migration v26 + clés VAPID sur Vercel.
 //   v54 — Le logo n'est plus coupé en bas dans les animations (le masque
 //         d'apparition rognait la tranche du carré).
 //   v53 — Intro du site : le logo n'apparaît plus en haut à gauche avant
@@ -417,7 +421,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v54";
+export const APP_VERSION = "v55";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

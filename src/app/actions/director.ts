@@ -7,6 +7,8 @@ import { requireRole } from "@/lib/auth";
 import { generateCode } from "@/lib/codes";
 import { getStaffScope, type StaffScope } from "@/lib/teaching";
 import { logActivity } from "@/lib/activity";
+import { classFamilyAccounts, familyAccounts, pushToProfiles, schoolAccounts } from "@/lib/push";
+import { algiersNow } from "@/lib/week";
 import {
   actionCatch,
   actionError,
@@ -902,6 +904,15 @@ export async function createHomework(
       subject,
     });
 
+    // Notification aux familles de la classe (au mieux, ne bloque rien).
+    await pushToProfiles(await classFamilyAccounts(classId, schoolId), {
+      key: "push.n.homework",
+      vars: { subject },
+      body: title,
+      url: "/homework",
+      tag: `homework-${classId}`,
+    });
+
     revalidatePath("/homework");
     return { ok: true };
   } catch (err) {
@@ -984,6 +995,16 @@ export async function createAbsence(
       classId: targetClass,
     });
 
+    if (date === algiersNow().iso) {
+      const fam = (await familyAccounts([studentId])).get(studentId) ?? [];
+      await pushToProfiles(fam, {
+        key: justified ? "push.n.absenceJustified" : "push.n.absence",
+        vars: { name: String((target as any).full_name ?? "").split(/\s+/)[0] },
+        url: "/absences",
+        tag: `absence-${studentId}-${date}`,
+      });
+    }
+
     revalidatePath("/absences");
     revalidatePath(`/students/${studentId}`);
     return { ok: true };
@@ -1035,7 +1056,7 @@ export async function recordAttendance(
     // toucher une classe d'un autre établissement.
     const { data: roster, error: rosterErr } = await admin
       .from("students")
-      .select("id")
+      .select("id, full_name")
       .eq("class_id", classId)
       .eq("school_id", schoolId);
     if (rosterErr) return actionError(rosterErr.message, "roster");
@@ -1044,6 +1065,14 @@ export async function recordAttendance(
     if (rosterIds.length === 0) {
       return actionError("Cette classe n'a aucun élève.", "roster");
     }
+
+    // Absents déjà notés ce jour-là : ils ont déjà reçu leur notification.
+    const { data: before } = await admin
+      .from("absences")
+      .select("student_id")
+      .eq("date", date)
+      .in("student_id", rosterIds);
+    const alreadyAbsent = new Set(((before as any[]) ?? []).map((a) => a.student_id as string));
 
     const { error: delErr } = await admin
       .from("absences")
@@ -1081,6 +1110,26 @@ export async function recordAttendance(
           : `${rows.length} absent${rows.length > 1 ? "s" : ""}`),
       classId,
     });
+
+    const newlyAbsent = rows
+      .map((r) => r.student_id as string)
+      .filter((id) => !alreadyAbsent.has(id));
+    if (newlyAbsent.length > 0 && date === algiersNow().iso) {
+      const fam = await familyAccounts(newlyAbsent);
+      const nameOf = new Map<string, string>(
+        ((roster as any[]) ?? []).map((r) => [r.id, String(r.full_name ?? "").split(/\s+/)[0]]),
+      );
+      await Promise.all(
+        newlyAbsent.map((sid) =>
+          pushToProfiles(fam.get(sid) ?? [], {
+            key: justifiedIds.has(sid) ? "push.n.absenceJustified" : "push.n.absence",
+            vars: { name: nameOf.get(sid) ?? "" },
+            url: "/absences",
+            tag: `absence-${sid}-${date}`,
+          }),
+        ),
+      );
+    }
 
     revalidatePath("/absences");
     revalidatePath("/dashboard");
@@ -1200,6 +1249,14 @@ export async function saveGrades(
         `trimestre ${term} : ${rows.length} note${rows.length > 1 ? "s" : ""}`,
       classId,
       subject,
+    });
+
+    const graded = await familyAccounts(rows.map((r) => String(r.student_id)));
+    await pushToProfiles(Array.from(graded.values()).flat(), {
+      key: "push.n.grade",
+      vars: { subject },
+      url: "/grades",
+      tag: `grade-${classId}-${subject}`,
     });
 
     revalidatePath("/grades");
@@ -1946,6 +2003,19 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
       };
     }
 
+    await pushToProfiles(
+      scope === "broadcast" && profile.school_id
+        ? await schoolAccounts(profile.school_id, profile.id)
+        : finalRecipients,
+      {
+        key: "push.n.message",
+        vars: { name: profile.full_name ?? "" },
+        body: subject,
+        url: `/messages/${profile.id}`,
+        tag: `message-${profile.id}`,
+      },
+    );
+
     revalidatePath("/messages");
     return { ok: true, recipientCount: rows.length };
   } catch (err: any) {
@@ -2096,6 +2166,13 @@ export async function createAnnouncement(
         },
       };
     }
+
+    await pushToProfiles(
+      classId
+        ? await classFamilyAccounts(classId, profile.school_id!)
+        : await schoolAccounts(profile.school_id!, profile.id),
+      { key: "push.n.announcement", body: title, url: "/announcements", tag: "announcement" },
+    );
 
     revalidatePath("/announcements");
     revalidatePath("/dashboard");
@@ -2248,6 +2325,14 @@ export async function sendMessageInThread(
         },
       };
     }
+
+    await pushToProfiles([partnerId], {
+      key: "push.n.message",
+      vars: { name: profile.full_name ?? "" },
+      body: trimmed,
+      url: `/messages/${profile.id}`,
+      tag: `message-${profile.id}`,
+    });
 
     revalidatePath("/messages");
     revalidatePath(`/messages/${partnerId}`);

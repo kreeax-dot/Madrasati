@@ -13,7 +13,7 @@
 //   • /icons/*, /manifest.json → cache-first.
 //   • Anything else           → network only.
 
-const VERSION = "v54";
+const VERSION = "v55";
 const STATIC_CACHE = `madrasati-static-${VERSION}`;
 const ICON_CACHE = `madrasati-icons-${VERSION}`;
 const ALL_CACHES = [STATIC_CACHE, ICON_CACHE];
@@ -114,3 +114,42 @@ async function cacheFirst(request, cacheName) {
     return new Response("", { status: 504, statusText: "offline" });
   }
 }
+
+// ─── Notifications sur le téléphone (v55) ──────────────────────────────────
+// Le serveur envoie { title, body, url, tag } (src/lib/push.ts). Un toucher
+// sur la notification ouvre la page concernée, ou ramène l'application au
+// premier plan si elle est déjà ouverte.
+self.addEventListener("push", (event) => {
+  let data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: "Madrasati", body: event.data ? event.data.text() : "" };
+  }
+  const title = data.title || "Madrasati";
+  const options = {
+    body: data.body || "",
+    icon: "/icons/icon-192.png",
+    badge: "/icons/favicon-48.png",
+    tag: data.tag || undefined,
+    renotify: !!data.tag,
+    data: { url: data.url || "/dashboard" },
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL((event.notification.data && event.notification.data.url) || "/dashboard", self.location.origin).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((list) => {
+      for (const client of list) {
+        if (client.url.startsWith(self.location.origin) && "focus" in client) {
+          client.navigate(url).catch(() => {});
+          return client.focus();
+        }
+      }
+      return self.clients.openWindow(url);
+    }),
+  );
+});
