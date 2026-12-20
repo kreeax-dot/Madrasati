@@ -381,10 +381,19 @@ async function main() {
   await insertChunked("schedules", schedules, "créneaux d'emploi du temps");
 
   // ── 5. devoirs : aujourd'hui, demain, cette semaine, la suivante ──────────
+  // HUIT devoirs au total (v56) : la liste du directeur doit tenir sur un
+  // écran, 38 lignes faisaient « faux » à l'image. La classe de la vedette en
+  // a cinq (c'est celle qu'on filme), trois autres classes en ont un chacune.
   const homework = [];
+  let otherClassesWithHw = 0;
   CLASSES.forEach((cls, ci) => {
     const subjects = [...new Set(weekOf(cls).flat())].filter((s) => HOMEWORK[s]);
-    const offsets = cls.name === STAR_CLASS ? [0, 1, 1, 2, 4, 6] : [0, 1, 3, 5];
+    let offsets;
+    if (cls.name === STAR_CLASS) offsets = [0, 1, 2, 4, 6];
+    else if (cls.level !== "Préscolaire" && otherClassesWithHw < 3) {
+      otherClassesWithHw++;
+      offsets = [1];
+    } else offsets = [];
     offsets.forEach((off, k) => {
       const subject = pick(subjects, ci + k * 3);
       homework.push({

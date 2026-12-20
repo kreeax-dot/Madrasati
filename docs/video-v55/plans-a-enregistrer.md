@@ -31,7 +31,7 @@ réseaux, en français et en darija).**
    en darija sur une interface en français, ça ne tient pas.
 
 **Comptes** (école « École Les Amandiers ») :
-D = Mme Camelia (direction) · Ens = M. Belkacem (enseignant) ·
+D = Yasmine Bouzid (direction) · Ens = M. Belkacem (enseignant) ·
 É = Lina Saïdi (élève, 4e A) · P = Karim Saïdi (parent)
 
 **Nom des fichiers** : `NN-nom-FR.mov` et `NN-nom-AR.mov`
