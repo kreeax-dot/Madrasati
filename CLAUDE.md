@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v61** (see `src/lib/version.ts` for the changelog).
+- Current version: **v62** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -240,7 +240,8 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   formulaire enchaîne avec « Ajouter un frère ou une sœur de X ».
 - **Compte famille** → `features.parentAccounts` (v17) : `true` = compte élève
   + compte parent distincts, `false` = un seul compte partagé.
-- **Messaging** (chat-thread model) → `/messages` list +
+- **Messaging** (chat-thread model) → `/messages` list (composeur direction :
+  Élève = l'élève ET sa famille, Parent = ce parent seul (v62), Classe) +
   `/messages/[partnerId]` thread + `sendMessageInThread` action
 - **Announcements** → `/announcements` + `createAnnouncement`. `class_id`
   NULL = toute l'école (défaut), sinon une classe : seuls ses élèves et leurs

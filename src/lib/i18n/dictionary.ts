@@ -669,6 +669,10 @@ export const fr = {
   "notif.new": "Nouveau",
   "notif.markUnread": "Marquer comme non lu",
   "notif.remove": "Retirer de la liste",
+  "msg.parentOf": "Parent de {names}",
+  "msg.searchParent": "Rechercher un parent ou un élève…",
+  "msg.noParent": "Aucun compte parent dans votre école pour l'instant.",
+  "msg.pickParent": "Choisissez un parent.",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -1336,6 +1340,10 @@ export const ar: Partial<Dictionary> = {
   "notif.new": "جديد",
   "notif.markUnread": "تعليم كغير مقروء",
   "notif.remove": "إزالة من القائمة",
+  "msg.parentOf": "ولي أمر {names}",
+  "msg.searchParent": "ابحث عن ولي أمر أو تلميذ…",
+  "msg.noParent": "لا يوجد حساب ولي أمر في مدرستك حاليًا.",
+  "msg.pickParent": "اختر ولي الأمر.",
 };
 
 import { en } from "./en";

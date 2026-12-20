@@ -78,6 +78,7 @@ export default async function MessagesPage() {
   // Director-only: prefetch class + student lists for the composer.
   let classes: { id: string; name: string }[] = [];
   let students: { id: string; full_name: string; class_id: string | null }[] = [];
+  let parents: { id: string; full_name: string; children: string[] }[] = [];
   if (isDirector && profile.school_id) {
     let reader: any = supabase;
     if (hasServiceRoleKey()) {
@@ -87,7 +88,7 @@ export default async function MessagesPage() {
         reader = supabase;
       }
     }
-    const [clsRes, stRes] = await Promise.all([
+    const [clsRes, stRes, parRes] = await Promise.all([
       reader
         .from("classes")
         .select("id, name")
@@ -95,12 +96,45 @@ export default async function MessagesPage() {
         .order("name"),
       reader
         .from("students")
-        .select("id, full_name, class_id")
+        .select("id, full_name, class_id, parent_id")
         .eq("school_id", profile.school_id)
+        .order("full_name"),
+      reader
+        .from("profiles")
+        .select("id, full_name")
+        .eq("school_id", profile.school_id)
+        .eq("role", "parent")
         .order("full_name"),
     ]);
     classes = (clsRes.data as any[]) ?? [];
-    students = (stRes.data as any[]) ?? [];
+    const allStudents = (stRes.data as any[]) ?? [];
+    students = allStudents.map((s) => ({ id: s.id, full_name: s.full_name, class_id: s.class_id }));
+
+    // Parents : on affiche à côté de chacun le nom de ses enfants, pour que
+    // la direction reconnaisse la famille. Les liens viennent de
+    // `student_parents` (les deux parents), complétés par `parent_id`.
+    const parentRows = ((parRes.data as any[]) ?? []).filter((p) => p.full_name);
+    const nameById = new Map<string, string>(allStudents.map((s) => [s.id, s.full_name]));
+    const kids = new Map<string, Set<string>>();
+    const link = (pid: string, sid: string) => {
+      const n = nameById.get(sid);
+      if (!n) return;
+      if (!kids.has(pid)) kids.set(pid, new Set());
+      kids.get(pid)!.add(n);
+    };
+    allStudents.forEach((s) => s.parent_id && link(s.parent_id, s.id));
+    if (parentRows.length > 0) {
+      const { data: sp } = await reader
+        .from("student_parents")
+        .select("parent_id, student_id")
+        .in("parent_id", parentRows.map((p) => p.id));
+      ((sp as any[]) ?? []).forEach((r) => link(r.parent_id, r.student_id));
+    }
+    parents = parentRows.map((p) => ({
+      id: p.id,
+      full_name: p.full_name,
+      children: Array.from(kids.get(p.id) ?? []),
+    }));
   }
 
   return (
@@ -118,7 +152,7 @@ export default async function MessagesPage() {
       />
 
       {isDirector && (
-        <MessageComposer classes={classes} students={students} />
+        <MessageComposer classes={classes} students={students} parents={parents} />
       )}
 
       {conversations.length === 0 ? (

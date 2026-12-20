@@ -2,6 +2,8 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v62 — Messages : la direction peut écrire à un PARENT précis (onglet
+//         Parent, avec le nom de ses enfants), pas seulement à un élève.
 //   v61 — Cloche : une notification remise en non lu compte de nouveau
 //         dans le chiffre de la cloche.
 //   v60 — Cloche : retirer une notification de la liste, la remettre en
@@ -437,7 +439,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v61";
+export const APP_VERSION = "v62";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

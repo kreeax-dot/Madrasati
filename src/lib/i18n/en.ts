@@ -669,4 +669,8 @@ export const en: Partial<Record<DictionaryKey, string>> = {
   "notif.new": "New",
   "notif.markUnread": "Mark as unread",
   "notif.remove": "Remove from list",
+  "msg.parentOf": "Parent of {names}",
+  "msg.searchParent": "Search a parent or a student…",
+  "msg.noParent": "No parent account in your school yet.",
+  "msg.pickParent": "Choose a parent.",
 };

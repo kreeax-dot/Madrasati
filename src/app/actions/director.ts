@@ -1906,6 +1906,7 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
     const scope = String(formData.get("scope") ?? "student");
     const studentId = String(formData.get("student_id") ?? "") || null;
     const classId = String(formData.get("class_id") ?? "") || null;
+    const parentId = String(formData.get("parent_id") ?? "") || null;
 
     // Réponse autorisée ou non. Seul un directeur peut fermer un fil : une
     // famille qui écrit à l'école attend forcément une réponse possible.
@@ -1919,9 +1920,10 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
 
     step = "resolve_recipients";
     const recipients = await resolveRecipients(admin, profile.school_id, {
-      scope,
+      scope: profile.role === "director" ? scope : scope === "parent" ? "none" : scope,
       studentId,
       classId,
+      parentId,
     });
     const finalRecipients = Array.from(new Set(recipients)).filter(
       (id) => id && id !== profile.id,
@@ -2039,9 +2041,27 @@ export async function sendMessage(formData: FormData): Promise<SendMessageResult
 async function resolveRecipients(
   client: any,
   schoolId: string,
-  opts: { scope: string; studentId: string | null; classId: string | null },
+  opts: {
+    scope: string;
+    studentId: string | null;
+    classId: string | null;
+    parentId?: string | null;
+  },
 ): Promise<string[]> {
   if (opts.scope === "broadcast") return [];
+
+  // Un parent précis : on vérifie qu'il appartient bien à CETTE école.
+  if (opts.scope === "parent") {
+    if (!opts.parentId) return [];
+    const { data: p } = await client
+      .from("profiles")
+      .select("id")
+      .eq("id", opts.parentId)
+      .eq("school_id", schoolId)
+      .eq("role", "parent")
+      .maybeSingle();
+    return p ? [p.id as string] : [];
+  }
 
   let studentIds: string[] = [];
   if (opts.scope === "student" && opts.studentId) {
