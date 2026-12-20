@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v55** (see `src/lib/version.ts` for the changelog).
+- Current version: **v56** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -393,6 +393,9 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   la veille d'un tournage. Les classes sont réutilisées (les
   `teacher_assignments` y sont accrochées). Les conversations se nouent
   avec les comptes déjà présents, jamais avec des comptes inventés.
+  L'école porte `features.demo = true` (v56) : l'accueil directeur y masque
+  l'alerte « familles sans compte parent », vraie par construction. M.
+  Belkacem (enseignant) y a Mathématiques en 4ème année A.
 - **Planning des examens** → `src/components/exams/ExamPlanner.tsx`, même
   grille que l'emploi du temps. La date de référence est passée en prop depuis
   le serveur (`todayIso`) : un composant client est aussi rendu côté serveur,

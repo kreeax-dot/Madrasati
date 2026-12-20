@@ -289,10 +289,15 @@ export default async function DashboardPage() {
       overdueCount: overdueRows.length,
       overdueTotal: overdueRows.reduce((sum, p) => sum + Number(p.amount), 0),
       repeatedAbsences: repeated,
+      // École de démonstration (features.demo) : ses familles n'ont pas de
+      // compte parent par construction (on n'en fabrique jamais), l'alerte
+      // n'y a pas de sens et polluerait les vidéos.
       familiesWithoutAccount:
-        noParentRes.status === "fulfilled"
-          ? ((noParentRes.value as any).count ?? 0)
-          : 0,
+        enabled.demo === true
+          ? 0
+          : noParentRes.status === "fulfilled"
+            ? ((noParentRes.value as any).count ?? 0)
+            : 0,
     };
   }
 
