@@ -6,10 +6,16 @@ import { AlertTriangle, Loader2, Send } from "lucide-react";
 import { sendMessageInThread } from "@/app/actions/director";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 
-export function ThreadComposer({ partnerId }: { partnerId: string }) {
+export function ThreadComposer({
+  partnerId,
+  initialBody,
+}: {
+  partnerId: string;
+  initialBody?: string;
+}) {
   const router = useRouter();
   const { t } = useTranslation();
-  const [body, setBody] = useState("");
+  const [body, setBody] = useState(initialBody ?? "");
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
 

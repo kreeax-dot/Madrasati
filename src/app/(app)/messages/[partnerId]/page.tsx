@@ -74,8 +74,18 @@ export default async function MessageThreadPage({
   const canReply =
     profile.role === "director" || lastFromPartner?.allow_reply !== false;
 
+  // TEMPORAIRE — tournage de la vidéo v55 (20 déc. 2026) : la réponse de
+  // Karim Saïdi (compte parent de démo) est pré-remplie tant que le dernier
+  // message du fil vient de la direction. À RETIRER après le tournage.
+  const lastMessage = messages[messages.length - 1];
+  const demoDraft =
+    profile.id === "054839e2-5e14-4b18-a6d2-0d147384a69e" &&
+    lastMessage?.sender_id === params.partnerId
+      ? "Bonjour, oui je serai présent. Merci pour l'invitation."
+      : undefined;
+
   return (
-    <div className="flex h-[calc(100dvh-72px)] flex-col">
+    <div className="thread-h flex flex-col">
       <Realtime tables={["messages"]} />
 
       <header className="flex items-center gap-3 pb-3">
@@ -143,7 +153,7 @@ export default async function MessageThreadPage({
 
       <div className="pt-3">
         {canReply ? (
-          <ThreadComposer partnerId={params.partnerId} />
+          <ThreadComposer partnerId={params.partnerId} initialBody={demoDraft} />
         ) : (
           <div className="flex items-center justify-center gap-2 rounded-2xl bg-slate-100 px-4 py-3 text-center text-xs leading-relaxed text-slate-500">
             <Lock className="h-3.5 w-3.5 shrink-0" />

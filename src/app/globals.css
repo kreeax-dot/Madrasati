@@ -189,6 +189,18 @@ body {
 .safe-bottom {
   padding-bottom: calc(env(safe-area-inset-bottom) + 0.5rem);
 }
+/* Fil de discussion : il tient entre l'en-tête et la barre du bas, pour
+   que le champ de saisie soit visible sans faire défiler (iPhone compris :
+   on retire aussi les zones de l'encoche et de la barre d'accueil). */
+.thread-h {
+  height: calc(100dvh - 164px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 320px;
+}
+@media (min-width: 1024px) {
+  .thread-h {
+    height: calc(100dvh - 72px);
+  }
+}
 .safe-top {
   padding-top: calc(env(safe-area-inset-top) + 0.5rem);
 }
