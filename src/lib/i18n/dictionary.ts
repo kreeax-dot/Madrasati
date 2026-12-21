@@ -694,6 +694,19 @@ export const fr = {
   "install.copied": "Adresse copiée",
   "install.doneTitle": "C'est fait",
   "install.doneBody": "Ouvrez Madrasati avec son icône, sur votre écran d'accueil.",
+  "tour.dir.welcome": "En une minute, voici comment gérer votre école ici. Vous pouvez passer ce guide à tout moment.",
+  "tour.dir.stats": "Vos élèves, les paiements en attente et les messages non lus. En rouge : ce qui demande votre attention.",
+  "tour.dir.alerts.title": "À traiter",
+  "tour.dir.alerts": "L'application vous signale les retards de paiement et les élèves souvent absents.",
+  "tour.dir.students": "La fiche de chaque élève : sa classe, ses absences, ses paiements et son bulletin à imprimer.",
+  "tour.dir.schedule": "La grille de chaque classe. Touchez une case vide pour ajouter un cours.",
+  "tour.dir.absences": "Faites l'appel d'une classe. La famille d'un élève absent peut être prévenue sur son téléphone.",
+  "tour.dir.grades": "Saisissez les notes. Les moyennes et le bulletin se calculent tout seuls.",
+  "tour.dir.payments": "Qui a payé, qui est en retard. Chaque paiement encaissé donne un reçu.",
+  "tour.dir.announcements": "Un seul message pour toute l'école, ou pour une seule classe.",
+  "tour.dir.messages": "Écrivez à un parent, à un élève ou à une classe. Vous décidez s'ils peuvent répondre.",
+  "tour.dir.teachers": "Donnez un accès à vos enseignants. Chacun ne voit que ses classes et ses matières.",
+  "tour.dir.end": "Pour commencer, touchez Absences et faites l'appel d'une classe. Ce guide reste disponible dans votre compte.",
 } as const;
 
 export type DictionaryKey = keyof typeof fr;
@@ -1386,6 +1399,19 @@ export const ar: Partial<Dictionary> = {
   "install.copied": "تم نسخ العنوان",
   "install.doneTitle": "تم الأمر",
   "install.doneBody": "افتحوا مدرستي من أيقونتها على الشاشة الرئيسية.",
+  "tour.dir.welcome": "في دقيقة واحدة، إليك كيف تدير مدرستك هنا. يمكنك تخطّي هذا الدليل في أي وقت.",
+  "tour.dir.stats": "التلاميذ والمدفوعات المعلّقة والرسائل غير المقروءة. بالأحمر: ما يحتاج انتباهك.",
+  "tour.dir.alerts.title": "للمعالجة",
+  "tour.dir.alerts": "ينبّهك التطبيق إلى تأخّر المدفوعات والتلاميذ كثيري الغياب.",
+  "tour.dir.students": "ملف كل تلميذ: قسمه وغياباته ومدفوعاته وكشف نقاطه للطباعة.",
+  "tour.dir.schedule": "جدول كل قسم. المس خانة فارغة لإضافة حصة.",
+  "tour.dir.absences": "سجّل حضور القسم. يمكن إشعار عائلة التلميذ الغائب على هاتفها.",
+  "tour.dir.grades": "أدخل النقاط. تُحسب المعدلات وكشف النقاط تلقائيًا.",
+  "tour.dir.payments": "من دفع ومن تأخّر. كل دفعة مستلمة لها وصل.",
+  "tour.dir.announcements": "رسالة واحدة لكل المدرسة أو لقسم واحد.",
+  "tour.dir.messages": "راسل وليًا أو تلميذًا أو قسمًا. أنت من يقرّر إن كان الرد ممكنًا.",
+  "tour.dir.teachers": "امنح أساتذتك حسابات. كل أستاذ يرى أقسامه ومواده فقط.",
+  "tour.dir.end": "للبدء، المس «الغيابات» وسجّل حضور قسم. يبقى هذا الدليل متاحًا في حسابك.",
 };
 
 import { en } from "./en";

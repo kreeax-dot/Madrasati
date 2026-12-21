@@ -2,6 +2,7 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v66 — Guide de première visite pour la direction.
 //   v65 — Guide iPhone corrigé sur un vrai iPhone, avec de vraies images.
 //   v64 — « Ajouter à l'accueil » : un bouton sur Android, un guide en
 //         images sur iPhone, et l'entrée dans le menu du profil.
@@ -444,7 +445,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v65";
+export const APP_VERSION = "v66";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

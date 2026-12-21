@@ -102,6 +102,7 @@ export function FeatureTile({ feature }: { feature: FeatureKey }) {
   return (
     <Link
       href={f.href}
+      data-tour={`tile:${f.href}`}
       className="card card-hover flex min-h-[96px] flex-col gap-2.5 p-3"
     >
       <span

@@ -105,8 +105,10 @@ export default async function AppLayout({
         </div>
         {/* « Ajouter à l'accueil » : ouvert par la carte ou le menu profil. */}
         <InstallGuide />
-        {/* Guide de première visite : familles et élèves seulement. */}
-        {(profile.role === "parent" || profile.role === "student") && (
+        {/* Guide de première visite : familles, élèves et direction. */}
+        {(profile.role === "parent" ||
+          profile.role === "student" ||
+          profile.role === "director") && (
           <OnboardingTour
             role={profile.role}
             userId={profile.id}

@@ -152,8 +152,8 @@ export function UserMenu({
             )}
             <div className="p-2">
               {/* Le guide de première visite peut être revu à tout moment
-                  par les familles et les élèves, à qui il s'adresse. */}
-              {(role === "parent" || role === "student") && (
+                  par les familles, les élèves et la direction. */}
+              {(role === "parent" || role === "student" || role === "director") && (
                 <button
                   type="button"
                   onClick={() => {

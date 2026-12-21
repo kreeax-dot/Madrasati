@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v65** (see `src/lib/version.ts` for the changelog).
+- Current version: **v66** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -313,7 +313,8 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   l'adresse à donner aux familles. Le manifeste démarre sur `/login`.
   Sélecteur de langue commun : `components/i18n/LanguageSwitch.tsx`.
 - **Guide de première visite** → `components/onboarding/OnboardingTour.tsx`,
-  monté dans `(app)/layout` pour parents et élèves. Cibles = attributs
+  monté dans `(app)/layout` pour parents, élèves et direction (v66 :
+  `DIRECTOR_STEPS`, qui vise les tuiles `tile:/href` et `alerts`). Cibles = attributs
   `data-tour` (`stats`, `today`, `modules`, `nav:/href`, `bell`, `profile`) ;
   une cible absente ou invisible saute l'étape. Auto si compte < 30 jours et
   pas encore vu sur ce téléphone (`localStorage`), relance par `startTour()`

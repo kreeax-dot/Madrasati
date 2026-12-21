@@ -457,7 +457,11 @@ export default async function DashboardPage() {
         <Stat value={unread ?? 0} label={st("dashboard.stat.messages")} />
       </section>
 
-      {alerts && <AlertsPanel alerts={alerts} />}
+      {alerts && (
+        <div data-tour="alerts" className="empty:hidden">
+          <AlertsPanel alerts={alerts} />
+        </div>
+      )}
 
       {isStudent && todaySlots.length > 0 && (
         <section data-tour="today">

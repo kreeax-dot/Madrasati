@@ -9,7 +9,7 @@ import { bottomItemsFor } from "@/components/nav/nav-items";
 import { cn } from "@/lib/utils";
 
 /**
- * Le guide de première visite, pour les familles et les élèves.
+ * Le guide de première visite : familles, élèves et direction (v66).
  *
  * L'application s'assombrit, un « projecteur » éclaire un élément à la fois
  * — les chiffres, la journée, les modules, chaque onglet du bas, les
@@ -56,6 +56,28 @@ const NAV_BODY: Record<string, DictionaryKey> = {
   "/payments": "tour.nav.payments",
 };
 
+/**
+ * Le guide de la direction. Il éclaire les tuiles de l'accueil plutôt que les
+ * onglets du bas : ce sont les gestes du quotidien (l'appel, les notes, les
+ * paiements) qui parlent à un directeur, et ils n'ont pas tous un onglet.
+ * Un module coupé pour l'école n'a pas de tuile : son étape saute.
+ */
+const DIRECTOR_STEPS: Step[] = [
+  { title: "tour.welcome.title", body: "tour.dir.welcome" },
+  { target: "stats", title: "tour.stats.title", body: "tour.dir.stats" },
+  { target: "alerts", title: "tour.dir.alerts.title", body: "tour.dir.alerts" },
+  { target: "nav:/students", title: "nav.students", body: "tour.dir.students" },
+  { target: "tile:/schedule", title: "nav.schedule", body: "tour.dir.schedule" },
+  { target: "tile:/absences", title: "nav.absences", body: "tour.dir.absences" },
+  { target: "tile:/grades", title: "nav.grades", body: "tour.dir.grades" },
+  { target: "tile:/payments", title: "nav.payments", body: "tour.dir.payments" },
+  { target: "tile:/announcements", title: "nav.announcements", body: "tour.dir.announcements" },
+  { target: "tile:/messages", title: "nav.messages", body: "tour.dir.messages" },
+  { target: "tile:/teachers", title: "nav.teachers", body: "tour.dir.teachers" },
+  { target: "profile", title: "tour.profile.title", body: "tour.profile.body" },
+  { title: "tour.end.title", body: "tour.dir.end" },
+];
+
 /** Premier élément VISIBLE portant cette cible (barre du bas OU latérale). */
 function findTarget(target: string): HTMLElement | null {
   const nodes = document.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`);
@@ -73,7 +95,7 @@ export function OnboardingTour({
   userId,
   accountCreatedAt,
 }: {
-  role: "parent" | "student";
+  role: "parent" | "student" | "director";
   userId: string;
   accountCreatedAt: string;
 }) {
@@ -90,6 +112,7 @@ export function OnboardingTour({
   const [viewport, setViewport] = useState({ w: 0, h: 0 });
 
   const allSteps = useMemo<Step[]>(() => {
+    if (role === "director") return DIRECTOR_STEPS;
     const nav = bottomItemsFor(role)
       .filter((i) => i.href !== "/dashboard" && NAV_BODY[i.href])
       .map<Step>((i) => ({
