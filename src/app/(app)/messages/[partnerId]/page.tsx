@@ -140,6 +140,8 @@ export default async function MessageThreadPage({
                     }`}
                   >
                     {new Date(m.created_at).toLocaleTimeString(localeTag(getServerLocale()), {
+                      // Le serveur est en UTC : sans fuseau, une heure de retard.
+                      timeZone: "Africa/Algiers",
                       hour: "2-digit",
                       minute: "2-digit",
                     })}

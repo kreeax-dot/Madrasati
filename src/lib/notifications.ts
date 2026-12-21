@@ -3,6 +3,7 @@ import { getSessionProfile } from "@/lib/auth";
 import { getStaffScope } from "@/lib/teaching";
 import type { FeatureKey } from "@/lib/features";
 import { familyClassIds } from "@/lib/children";
+import { resolvePartners } from "@/lib/partners";
 import { st } from "@/lib/i18n/server";
 
 export interface NotifItem {
@@ -143,11 +144,10 @@ export async function fetchNotifications(limit = 30): Promise<NotifItem[]> {
     let senderName = new Map<string, string>();
     if (senderIds.length > 0) {
       try {
-        const { data: senders } = await supabase
-          .from("profiles")
-          .select("id, full_name")
-          .in("id", senderIds);
-        (senders ?? []).forEach((s: any) => senderName.set(s.id, s.full_name));
+        // Une famille n'a pas le droit de lire le profil du directeur (RLS) :
+        // lu directement, l'expéditeur s'affichait « Madrasati ».
+        const senders = await resolvePartners(senderIds as string[]);
+        senders.forEach((s) => senderName.set(s.id, s.full_name));
       } catch {
         /* fallback to "Système" below */
       }

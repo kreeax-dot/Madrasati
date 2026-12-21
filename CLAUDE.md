@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v66** (see `src/lib/version.ts` for the changelog).
+- Current version: **v67** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -208,6 +208,10 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
 - Never hardcode UI strings — go through the dictionary.
 - Never throw in a server action if a `revalidatePath` follows. Return
   an error object.
+
+- Une HEURE affichée depuis le serveur porte toujours
+  `timeZone: "Africa/Algiers"` : Vercel tourne en UTC, une heure de retard
+  sinon (v67).
 
 ## Features inventory (where each lives)
 

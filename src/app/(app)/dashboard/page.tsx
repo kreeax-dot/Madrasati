@@ -17,7 +17,7 @@ import {
   type ChildToday,
 } from "@/components/parent/ChildTodayCard";
 import { st, getServerLocale } from "@/lib/i18n/server";
-import { algiersNow } from "@/lib/week";
+import { algiersNow, weekKeyOf } from "@/lib/week";
 import { subjectColor } from "@/lib/subject-color";
 import { TodayTimeline } from "@/components/schedule/TodayTimeline";
 import { Greeting, ModulesGrid, SchoolFollow, Stat } from "@/components/dashboard/parts";
@@ -354,8 +354,10 @@ export default async function DashboardPage() {
         supabase
           .from("canteen_menus")
           .select("starter, main, dessert, day_of_week")
+          // CETTE semaine : trier par semaine décroissante affichait le menu
+          // de la semaine prochaine dès qu'il était saisi à l'avance.
+          .eq("week_start", weekKeyOf(new Date(`${todayStr}T12:00:00`)))
           .eq("day_of_week", dow)
-          .order("week_start", { ascending: false })
           .limit(1),
       ]);
 
