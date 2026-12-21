@@ -50,8 +50,8 @@ function detect(): InstallMode {
     return "installed";
   }
   if (/FBAN|FBAV|FB_IAB|Instagram|Messenger|; wv\)/.test(ua)) return "inapp";
-  if (window.__mzInstall) return "prompt";
   if (isIos()) return "ios";
+  if (window.__mzInstall) return "prompt";
   try {
     if (localStorage.getItem(DONE_KEY) === "1") return "installed";
   } catch {}

@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v64** (see `src/lib/version.ts` for the changelog).
+- Current version: **v65** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -286,7 +286,9 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   invitation à la fois : installer, puis notifications) et `InstallGuide`
   (étapes dessinées). Android/Chrome/Edge : vraie demande du navigateur,
   gardée par le script de `lib/install-script.ts` posé dans `app/layout`.
-  iPhone : Apple interdit le bouton direct, d'où le guide. Les noms des
+  iPhone : Apple interdit le bouton direct, d'où le guide (v65 : bandes
+  d'écran réelles `public/install/`, iPhone en français sous Safari 26 ;
+  dessins ailleurs). Les noms des
   boutons suivent la langue DU TÉLÉPHONE. Aussi dans le menu du profil.
 - **Demandes de démo** (v47) → `/demo` (public, `DemoForm`) →
   `submitDemoRequest` (`actions/demo.ts`) → table `demo_requests` (v25) →

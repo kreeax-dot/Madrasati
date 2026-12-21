@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, Copy, MoreHorizontal, MoreVertical, Share, SquarePlus, X } from "lucide-react";
+import { ArrowDown, ChevronDown, Copy, MoreVertical, Share, SquarePlus, X } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import type { DictionaryKey } from "@/lib/i18n/dictionary";
 import { onOpenInstall, useInstallMode } from "@/lib/install";
@@ -22,7 +22,16 @@ const LABELS = {
   ar: { share: "مشاركة", home: "إضافة إلى الشاشة الرئيسية", add: "إضافة", android: "إضافة إلى الشاشة الرئيسية", install: "تثبيت" },
 } as const;
 
-type Step = { icon: React.ReactNode; text: DictionaryKey; label?: string; hint?: DictionaryKey };
+/** Vraie bande d'écran d'iPhone, avec le bouton à toucher entouré (en %). */
+type Shot = { src: string; w: number; h: number; x: number; ring: number };
+const SHOTS: Shot[] = [
+  { src: "/install/ios-1.jpg", w: 863, h: 120, x: 48.7, ring: 13 },
+  { src: "/install/ios-2.jpg", w: 845, h: 170, x: 85.4, ring: 19 },
+  { src: "/install/ios-3.jpg", w: 837, h: 112, x: 50, ring: 99 },
+  { src: "/install/ios-4.jpg", w: 923, h: 125, x: 84.8, ring: 24 },
+];
+
+type Step = { icon: React.ReactNode; text: DictionaryKey; label?: string; hint?: DictionaryKey; shot?: Shot };
 
 export function InstallGuide() {
   const { t } = useTranslation();
@@ -43,19 +52,28 @@ export function InstallGuide() {
   const ua = navigator.userAgent;
   const lang = navigator.language.slice(0, 2) as keyof typeof LABELS;
   const L = LABELS[lang] ?? LABELS.fr;
-  // Safari 26 range « Partager » derrière « ••• » ; avant, il est en bas.
+  // Depuis Safari 26, « Sur l'écran d'accueil » se cache derrière une flèche
+  // du menu Partager, et Partager lui-même parfois derrière « ••• » (selon
+  // le réglage de la barre, que la page ne peut pas connaître).
   const safari = /iPhone/.test(ua) && !/CriOS|FxiOS|EdgiOS|GSA/.test(ua);
   const newSafari = safari && Number(/Version\/(\d+)/.exec(ua)?.[1] ?? 0) >= 26;
+  // Les images viennent d'un iPhone en français : ailleurs, les dessins.
+  const shots = mode === "ios" && newSafari && L === LABELS.fr;
   const ic = "h-6 w-6";
 
-  const steps: Step[] =
+  const drawn: Step[] =
     mode === "ios"
       ? [
+          {
+            icon: <Share className={ic} strokeWidth={2} />,
+            text: safari ? "install.ios.shareBottom" : "install.touch",
+            label: L.share,
+            hint: newSafari ? "install.ios.moreHint" : undefined,
+          },
           ...(newSafari
-            ? [{ icon: <MoreHorizontal className={ic} strokeWidth={2.4} />, text: "install.ios.more", hint: "install.ios.moreHint" } as Step]
+            ? [{ icon: <ChevronDown className={ic} strokeWidth={2.4} />, text: "install.ios.arrow" } as Step]
             : []),
-          { icon: <Share className={ic} strokeWidth={2} />, text: newSafari || !safari ? "install.touch" : "install.ios.shareBottom", label: L.share },
-          { icon: <SquarePlus className={ic} strokeWidth={2} />, text: "install.ios.scroll", label: L.home },
+          { icon: <SquarePlus className={ic} strokeWidth={2} />, text: newSafari ? "install.touch" : "install.ios.scroll", label: L.home },
           { icon: <span className="text-sm font-bold">{L.add}</span>, text: "install.ios.add", label: L.add },
         ]
       : [
@@ -63,6 +81,8 @@ export function InstallGuide() {
           { icon: <SquarePlus className={ic} strokeWidth={2} />, text: "install.touch", label: L.android },
           { icon: <span className="text-sm font-bold">{L.install}</span>, text: "install.touch", label: L.install },
         ];
+
+  const steps = shots ? drawn.map((st, i) => ({ ...st, shot: SHOTS[i] })) : drawn;
 
   return createPortal(
     <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-labelledby="install-title">
@@ -108,17 +128,32 @@ export function InstallGuide() {
           </>
         ) : (
           <>
-            <ol className="mt-4 space-y-3">
+            <ol className="mt-4 space-y-2.5">
               {steps.map((s, i) => (
-                <li key={i} className="flex items-center gap-3 rounded-lg border-[1.5px] border-trait p-3">
-                  <span className="font-display text-xl font-extrabold text-encre">{i + 1}</span>
-                  <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-lg bg-seyes px-2 text-bleu">
-                    {s.icon}
-                  </span>
-                  <span className="min-w-0 text-base leading-snug text-texte">
-                    {t(s.text)} {s.label && <bdi className="font-bold">{s.label}</bdi>}
-                    {s.hint && <span className="mt-0.5 block text-[13px] text-texte-2">{t(s.hint)}</span>}
-                  </span>
+                <li key={i} className="rounded-lg border-[1.5px] border-trait p-3">
+                  <div className="flex items-center gap-3">
+                    <span className="font-display text-xl font-extrabold text-encre">{i + 1}</span>
+                    {!s.shot && (
+                      <span className="grid h-12 min-w-12 shrink-0 place-items-center rounded-lg bg-seyes px-2 text-bleu">
+                        {s.icon}
+                      </span>
+                    )}
+                    <span className="min-w-0 text-base leading-snug text-texte">
+                      {t(s.text)} {s.label && <bdi className="font-bold">{s.label}</bdi>}
+                    </span>
+                  </div>
+                  {s.shot && (
+                    <div dir="ltr" className="relative mt-2">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={s.shot.src} width={s.shot.w} height={s.shot.h} alt="" className="block h-auto w-full rounded-lg" />
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-0.5 rounded-lg border-[3px] border-bleu ring-2 ring-white"
+                        style={{ width: `${s.shot.ring}%`, left: `${s.shot.x - s.shot.ring / 2}%` }}
+                      />
+                    </div>
+                  )}
+                  {s.hint && <p className="mt-1.5 text-[13px] leading-snug text-texte-2">{t(s.hint)}</p>}
                 </li>
               ))}
             </ol>
@@ -129,8 +164,8 @@ export function InstallGuide() {
           {t(mode === "installed" ? "install.close" : "install.later")}
         </button>
         {/* Où regarder : la barre de Safari est juste sous cette feuille. */}
-        {mode === "ios" && safari && (
-          <div dir="ltr" className={`mt-3 flex text-bleu ${newSafari ? "justify-end pe-2" : "justify-center"}`} aria-hidden>
+        {mode === "ios" && safari && !newSafari && (
+          <div dir="ltr" className={`mt-3 flex text-bleu justify-center`} aria-hidden>
             <ArrowDown className="h-8 w-8 motion-safe:animate-bounce" strokeWidth={2.4} />
           </div>
         )}
