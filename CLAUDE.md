@@ -412,6 +412,12 @@ UNE SEULE SEMAINE : `schedules` n'a PAS de date et les écoles confirment
   L'école porte `features.demo = true` (v56) : l'accueil directeur y masque
   l'alerte « familles sans compte parent », vraie par construction. M.
   Belkacem (enseignant) y a Mathématiques en 4ème année A.
+- **École de démo pour un directeur** → `scripts/create-demo-school.mjs`
+  (école, logo, directeur + 3 comptes fictifs, mots de passe écrits seulement
+  dans `--out`, hors dépôt), puis `seed-school.mjs --cycles
+  --star="Inès Benali" --wipe` : préscolaire → lycée, 50 élèves, grille sans
+  professeur ni salle en double. Relancer le remplissage avant un rendez-vous
+  remet les dates à jour, mais efface ce que le directeur a saisi.
 - **Planning des examens** → `src/components/exams/ExamPlanner.tsx`, même
   grille que l'emploi du temps. La date de référence est passée en prop depuis
   le serveur (`todayIso`) : un composant client est aussi rendu côté serveur,

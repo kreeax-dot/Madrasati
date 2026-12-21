@@ -41,7 +41,23 @@ Décision à prendre sur maquette, pas en refactorisant d'abord.
 
 ---
 
-## 3. Règle de priorité
+## 3. À faire avec Nour (demandé le 21 déc. 2026, à ne pas oublier)
+
+- **E-mails automatiques depuis l'adresse pro** (nom de domaine
+  madrasatidz.com). Premier cas : une école est créée → son directeur reçoit
+  un e-mail avec son accès et le lien vers la vidéo tuto. À régler d'abord :
+  service d'envoi (Resend est déjà branché pour les demandes de démo),
+  domaine vérifié (SPF, DKIM, DMARC), adresse d'expédition. À décider : un
+  mot de passe temporaire dans l'e-mail (demande de Nour), ou le code à usage
+  unique existant (`director_codes`), plus sûr car rien de réutilisable ne
+  traîne dans une boîte mail. Autres envois possibles : code parent,
+  bienvenue, mot de passe oublié.
+- **Vidéo tuto** : troisième vidéo, posée, module par module, à partir des
+  mêmes rushes. Son lien ira dans l'e-mail ci-dessus.
+
+---
+
+## 4. Règle de priorité
 
 Tant qu'aucune école n'a signé : tout va au **fond**, pas à la **forme**.
 Ce fichier est là pour que la forme ne soit pas oubliée le jour où elle

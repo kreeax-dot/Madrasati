@@ -21,6 +21,10 @@
  *   node scripts/seed-school.mjs --school="…" --star="Lina Saïdi" --wipe
  *   (--gender=m pour une vedette garçon : accorde le message d'absence)
  *
+ *   --cycles : école du préscolaire au LYCÉE, 50 élèves en cinq classes
+ *   (au lieu d'une école primaire de 155 élèves). C'est le modèle des écoles
+ *   de démonstration remises à un directeur (scripts/create-demo-school.mjs).
+ *
  * Les dates partent du jour où l'on lance le script : le relancer la veille
  * d'un tournage remet « aujourd'hui », « demain » et « cette semaine » à
  * leur place.
@@ -70,8 +74,11 @@ const SCHOOL_NAME = args.school ?? "École Les Amandiers";
 const STAR_NAME = args.star ?? "Lina Saïdi";
 // Accords du message d'absence : la vedette par défaut est une fille.
 const STAR_GIRL = (args.gender ?? "f") !== "m";
-const STAR_CLASS = "4ème année A";
-const OTHER_ACCOUNTS_CLASS = "5ème année A";
+const CYCLES = !!args.cycles;
+const STAR_CLASS = CYCLES ? "5ème année primaire" : "4ème année A";
+const OTHER_ACCOUNTS_CLASS = CYCLES ? "5ème année primaire" : "5ème année A";
+// Le directeur d'une école de démo n'est pas forcément une dame.
+const MADAME = CYCLES ? "" : " Madame";
 
 const db = createClient(URL_, KEY, { auth: { persistSession: false } });
 
@@ -127,7 +134,13 @@ const LAST = [
 ];
 
 /** Classes d'une école primaire privée algérienne, du préscolaire à la 5e AP. */
-const CLASSES = [
+const CLASSES = CYCLES ? [
+  { name: "Préscolaire",         level: "Préscolaire", age: 5,  size: 10, fee: 9000 },
+  { name: "2ème année primaire", level: "Primaire",    age: 7,  size: 10, fee: 12000 },
+  { name: "5ème année primaire", level: "Primaire",    age: 10, size: 10, fee: 12000 },
+  { name: "4ème année moyenne",  level: "Moyen",       age: 14, size: 10, fee: 15000 },
+  { name: "3ème année secondaire", level: "Lycée",     age: 17, size: 10, fee: 18000 },
+] : [
   { name: "Préscolaire A", level: "Préscolaire", age: 5,  size: 16 },
   { name: "Préscolaire B", level: "Préscolaire", age: 5,  size: 15 },
   { name: "1ère année A",  level: "Primaire",    age: 6,  size: 18 },
@@ -165,6 +178,53 @@ const WEEK_PRESCHOOL = [
   ["Éveil", "Motricité", "Chant"],
   ["Langage", "Jeux éducatifs", "Graphisme"],
 ];
+/** 2ème année en mode --cycles : ateliers décalés de ceux de la 5ème. */
+const WEEK_PRIMARY_CYCLES = [
+  ["Arabe", "Mathématiques", "Français", "Éducation islamique", "Éveil scientifique"],
+  ["Arabe", "Mathématiques", "Français", "Éveil scientifique", "Éducation physique"],
+  ["Mathématiques", "Arabe", "Français", "Histoire-Géographie", "Musique"],
+  ["Arabe", "Mathématiques", "Français", "Dessin", "Éducation islamique"],
+  ["Mathématiques", "Arabe", "Français", "Éducation islamique", "Éveil scientifique"],
+];
+/** Collège et lycée : un professeur par matière, six heures par jour. */
+const WEEK_MOYEN = [
+  ["Mathématiques", "Arabe", "Physique", "Français", "Histoire-Géographie", "Éducation physique"],
+  ["Français", "Mathématiques", "SVT", "Arabe", "Anglais", "Éducation islamique"],
+  ["Arabe", "Physique", "Mathématiques", "Anglais", "Éducation civique", "Informatique"],
+  ["Mathématiques", "Français", "Arabe", "SVT", "Histoire-Géographie", "Dessin"],
+  ["Anglais", "Arabe", "Français", "Mathématiques", "Éducation islamique"],
+];
+const WEEK_LYCEE = [
+  ["Physique", "Mathématiques", "SVT", "Arabe", "Philosophie", "Anglais"],
+  ["Mathématiques", "SVT", "Physique", "Français", "Histoire-Géographie", "Arabe"],
+  ["SVT", "Mathématiques", "Anglais", "Philosophie", "Physique", "Français"],
+  ["Physique", "Arabe", "Mathématiques", "Français", "Éducation islamique", "SVT"],
+  ["Mathématiques", "Physique", "SVT", "Histoire-Géographie", "Anglais", "Éducation physique"],
+];
+const PROFS = {
+  "Moyen": {
+    "Arabe": "Mme Cherifi", "Mathématiques": "M. Mokrani", "Français": "Mme Belaid",
+    "Anglais": "M. Hadji", "Physique": "Mme Slimani", "SVT": "Mme Ferhat",
+    "Histoire-Géographie": "M. Touati", "Éducation islamique": "M. Hamdi",
+    "Éducation civique": "M. Touati", "Informatique": "M. Aissani",
+    "Éducation physique": "M. Kadri", "Dessin": "Mme Ziani",
+  },
+  "Lycée": {
+    "Arabe": "M. Bensalem", "Mathématiques": "Mme Kerrouche", "Français": "M. Yahi",
+    "Anglais": "Mme Derradji", "Physique": "M. Boudjemaa", "SVT": "Mme Lamri",
+    "Histoire-Géographie": "Mme Tahar", "Éducation islamique": "M. Hamdi",
+    "Philosophie": "M. Guessoum", "Éducation physique": "M. Kadri",
+  },
+};
+const isUpper = (cls) => cls.level === "Moyen" || cls.level === "Lycée";
+const SLOTS_UPPER = [
+  ["08:00", "09:00"],
+  ["09:00", "10:00"],
+  ["10:00", "11:00"],
+  ["11:00", "12:00"],
+  ["13:00", "14:00"],
+  ["14:00", "15:00"],
+];
 const SLOTS = [
   ["08:00", "09:00"],
   ["09:00", "10:00"],
@@ -199,6 +259,11 @@ const HOMEWORK = {
   "Langage": ["Apprendre la comptine des jours"],
   "Graphisme": ["Terminer la fiche des boucles"],
   "Éveil": ["Apporter une feuille d'arbre pour l'herbier"],
+};
+
+const HOMEWORK_UPPER = {
+  "Moyen": ["Mathématiques", "Théorème de Thalès : exercices 5 à 8 page 74"],
+  "Lycée": ["Physique", "Exercice de synthèse sur la radioactivité, sujet du bac 2024"],
 };
 
 const pick = (arr, i) => arr[Math.abs(i) % arr.length];
@@ -354,12 +419,16 @@ async function main() {
     const a = (assignments ?? []).find((x) => x.class_id === classId && x.subject === subject);
     if (a && accountName.get(a.teacher_id)) return accountName.get(a.teacher_id);
     if (cls.level === "Préscolaire") return pick(EDUCATRICES, ci);
+    if (isUpper(cls)) return PROFS[cls.level][subject];
     if (SPECIALISTES[subject]) return SPECIALISTES[subject];
     if (subject === "Français") return pick(FRANCAIS, ci);
     return pick(MAITRES, ci - 2);
   };
   const weekOf = (cls) =>
-    cls.level === "Préscolaire" ? WEEK_PRESCHOOL : cls.age >= 8 ? WEEK_SENIOR : WEEK_PRIMARY;
+    cls.level === "Préscolaire" ? WEEK_PRESCHOOL
+    : cls.level === "Moyen" ? WEEK_MOYEN
+    : cls.level === "Lycée" ? WEEK_LYCEE
+    : cls.age >= 8 ? WEEK_SENIOR : CYCLES ? WEEK_PRIMARY_CYCLES : WEEK_PRIMARY;
 
   const schedules = [];
   for (const [ci, cls] of CLASSES.entries()) {
@@ -369,14 +438,26 @@ async function main() {
           school_id: schoolId,
           class_id: classIdByName.get(cls.name),
           day_of_week: day,
-          start_time: SLOTS[si][0],
-          end_time: SLOTS[si][1],
+          start_time: (isUpper(cls) ? SLOTS_UPPER : SLOTS)[si][0],
+          end_time: (isUpper(cls) ? SLOTS_UPPER : SLOTS)[si][1],
           subject,
           teacher: teacherOf(ci, cls, subject),
           room: ROOM_OF[subject] ?? `Salle ${ci + 1}`,
         });
       });
     });
+  }
+  // Un professeur (ou une salle) dans deux classes à la même heure : c'est la
+  // première chose qu'un directeur remarque. En mode --cycles, on refuse.
+  if (CYCLES) {
+    const busy = new Map();
+    for (const s of schedules) {
+      for (const who of [s.teacher, s.room]) {
+        const k = `${s.day_of_week} ${s.start_time} ${who}`;
+        if (busy.has(k)) fail("emploi du temps", { message: `${k} : ${busy.get(k)} et ${s.subject}` });
+        busy.set(k, s.subject);
+      }
+    }
   }
   await insertChunked("schedules", schedules, "créneaux d'emploi du temps");
 
@@ -395,12 +476,13 @@ async function main() {
       offsets = [1];
     } else offsets = [];
     offsets.forEach((off, k) => {
-      const subject = pick(subjects, ci + k * 3);
+      const upper = HOMEWORK_UPPER[cls.level];
+      const subject = upper ? upper[0] : pick(subjects, ci + k * 3);
       homework.push({
         school_id: schoolId,
         class_id: classIdByName.get(cls.name),
         subject,
-        title: pick(HOMEWORK[subject], ci + k),
+        title: upper ? upper[1] : pick(HOMEWORK[subject], ci + k),
         description: k % 2 === 0 ? "Sur le cahier de devoirs." : null,
         due_date: iso(off === 0 ? today : schoolDays(off)),
         created_at: clampPast(at(off === 0 ? 2 : 1, 15, 10 + k)),
@@ -452,13 +534,13 @@ async function main() {
   const lateIds = new Set(
     students
       .filter((s) => s.id !== starId && !protectedIds.has(s.id))
-      .filter((_, i) => i % 50 === 17)
+      .filter((_, i) => (CYCLES ? i % 17 === 8 : i % 50 === 17))
       .slice(0, 3)
       .map((s) => s.id),
   );
   const payments = [];
   students.forEach((st, i) => {
-    const fee = st.class_name?.startsWith("Préscolaire") ? 9000 : 12000;
+    const fee = CLASSES.find((c) => c.name === st.class_name)?.fee ?? (st.class_name?.startsWith("Préscolaire") ? 9000 : 12000);
     months.forEach((due, m) => {
       const current = m === months.length - 1;
       const late = current && lateIds.has(st.id);
@@ -526,7 +608,7 @@ async function main() {
   const announcements = [
     {
       title: "Vaccination scolaire",
-      body: "L'équipe de santé scolaire passera dans les classes de 1ère et 2ème année. Merci de glisser le carnet de santé dans le cartable de votre enfant.",
+      body: `L'équipe de santé scolaire passera dans les classes ${CYCLES ? "de préscolaire et de primaire" : "de 1ère et 2ème année"}. Merci de glisser le carnet de santé dans le cartable de votre enfant.`,
       created_at: at(12, 10, 30),
     },
     {
@@ -626,7 +708,9 @@ async function main() {
   const grades = [];
   CLASSES.forEach((cls, ci) => {
     if (cls.level === "Préscolaire") return; // pas de note sur 20 en préscolaire
-    const subjects = ["Arabe", "Français", "Mathématiques", "Éveil scientifique", ...(cls.age >= 8 ? ["Anglais"] : [])];
+    const subjects = isUpper(cls)
+      ? ["Arabe", "Français", "Mathématiques", "Anglais", "Physique", "SVT", "Histoire-Géographie"]
+      : ["Arabe", "Français", "Mathématiques", "Éveil scientifique", ...(cls.age >= 8 ? ["Anglais"] : [])];
     const classStudents = students.filter((s) => s.class_name === cls.name);
     classStudents.forEach((st, k) => {
       // Un niveau propre à l'élève, stable d'une matière à l'autre ; la
@@ -660,7 +744,8 @@ async function main() {
 
   // ── 13. rattrapages : avant les compositions ──────────────────────────────
   const remedials = [];
-  const remedialFor = students.filter((s, i) => s.id === starId || (i % 19 === 4 && !s.class_name?.startsWith("Préscolaire")));
+  const graded = CYCLES ? students.filter((s) => s.class_name !== "Préscolaire") : students;
+  const remedialFor = graded.filter((s, i) => s.id === starId || (i % (CYCLES ? 9 : 19) === 4 && !s.class_name?.startsWith("Préscolaire")));
   remedialFor.forEach((st, i) => {
     remedials.push({
       school_id: schoolId,
@@ -669,7 +754,7 @@ async function main() {
       session_date: iso(schoolDays(st.id === starId ? 1 : 1 + (i % 4))),
       duration_minutes: st.id === starId ? 60 : pick([45, 60, 90], i),
       reason: st.id === starId ? "Révision avant la composition de mathématiques" : pick(
-        ["Soutien en lecture", "Soutien en mathématiques", "Rattrapage après absence", "Expression écrite"],
+        [CYCLES ? "Méthodologie" : "Soutien en lecture", "Soutien en mathématiques", "Rattrapage après absence", "Expression écrite"],
         i,
       ),
       created_by: director?.id ?? null,
@@ -697,9 +782,9 @@ async function main() {
     const arabe = schoolDays(2);
     if (starAccount) {
       msg(director.id, starAccount.id, "Exposé", `Bonjour ${starFirst}, ton exposé sur le cycle de l'eau était très réussi. Bravo !`, at(6, 15, 20));
-      msg(starAccount.id, director.id, "Exposé", "Merci beaucoup Madame !", at(6, 18, 5));
+      msg(starAccount.id, director.id, "Exposé", `Merci beaucoup${MADAME} !`, at(6, 18, 5));
       msg(director.id, starAccount.id, "Absence", `Bonjour ${starFirst}, tu étais ${STAR_GIRL ? "absente" : "absent"} aujourd'hui. Pense à apporter ton certificat médical demain matin.`, at(1, 16, 30));
-      msg(starAccount.id, director.id, "Absence", "Bonjour Madame, oui je l'apporte demain. Merci.", at(1, 19, 10));
+      msg(starAccount.id, director.id, "Absence", `Bonjour${MADAME}, oui je l'apporte demain. Merci.`, at(1, 19, 10));
       msg(director.id, starAccount.id, "Absence", `C'est bien reçu, merci. Bon courage pour la composition d'arabe ${weekday(arabe)} !`, at(0, 9, 15), false);
     }
     const starParents = profiles.filter((p) => p.role === "parent");
