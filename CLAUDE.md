@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v63** (see `src/lib/version.ts` for the changelog).
+- Current version: **v64** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -273,7 +273,7 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   abonnements dans `push_subscriptions` (v26, écrite seulement par le
   serveur via `actions/push.ts`) ; réception et clic dans `public/sw.js` ;
   carte d'activation `components/push/PushOptIn.tsx` sur l'accueil (iPhone :
-  seulement si l'app est sur l'écran d'accueil). Branché dans `director.ts` :
+  seulement si l'app est sur l'écran d'accueil), montée par `HomePrompts`. Branché dans `director.ts` :
   devoir, absence (date = aujourd'hui à Alger), appel (NOUVEAUX absents
   seulement, pour qu'un appel refait ne renvoie rien), notes, messages,
   annonces. Textes `push.*` dans les trois langues, langue enregistrée avec
@@ -281,6 +281,13 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` (dans `.env.local` en local). Le
   service worker n'est installé qu'en production : en `next dev`, la carte
   ne peut pas s'abonner.
+- **Ajouter à l'accueil** (v64) → `lib/install.ts` dit ce que l'appareil
+  permet ; `components/install/` : `HomePrompts` (carte de l'accueil, UNE
+  invitation à la fois : installer, puis notifications) et `InstallGuide`
+  (étapes dessinées). Android/Chrome/Edge : vraie demande du navigateur,
+  gardée par le script de `lib/install-script.ts` posé dans `app/layout`.
+  iPhone : Apple interdit le bouton direct, d'où le guide. Les noms des
+  boutons suivent la langue DU TÉLÉPHONE. Aussi dans le menu du profil.
 - **Demandes de démo** (v47) → `/demo` (public, `DemoForm`) →
   `submitDemoRequest` (`actions/demo.ts`) → table `demo_requests` (v25) →
   console `/adash/demandes`. Email via Resend seulement si `RESEND_API_KEY`

@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { PWARegister } from "@/components/PWARegister";
+import { INSTALL_SCRIPT } from "@/lib/install-script";
 import { LanguageProvider } from "@/lib/i18n/LanguageProvider";
 import { getServerLocale, serverDir } from "@/lib/i18n/server";
 
@@ -76,6 +77,8 @@ export default function RootLayout({
   return (
     <html lang={locale} dir={dir}>
       <body className="min-h-dvh bg-papier font-sans text-texte">
+        {/* Garde la demande d'installation du navigateur (lib/install.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: INSTALL_SCRIPT }} />
         <LanguageProvider initialLocale={locale}>{children}</LanguageProvider>
         <PWARegister />
       </body>

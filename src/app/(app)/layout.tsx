@@ -13,6 +13,7 @@ import { LocaleGuard } from "@/components/i18n/LocaleGuard";
 import { schoolsOfTeacher } from "@/lib/teaching";
 import { SchoolSwitcher } from "@/components/teacher/SchoolSwitcher";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { InstallGuide } from "@/components/install/InstallGuide";
 import { AppSplash } from "@/components/brand/AppSplash";
 
 export default async function AppLayout({
@@ -102,6 +103,8 @@ export default async function AppLayout({
         <div className="no-print">
           <BottomNav role={profile.role} disabled={offModules} />
         </div>
+        {/* « Ajouter à l'accueil » : ouvert par la carte ou le menu profil. */}
+        <InstallGuide />
         {/* Guide de première visite : familles et élèves seulement. */}
         {(profile.role === "parent" || profile.role === "student") && (
           <OnboardingTour

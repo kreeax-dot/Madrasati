@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Compass, Globe, X } from "lucide-react";
+import { Compass, Globe, Smartphone, X } from "lucide-react";
+import { startInstall, useInstallMode } from "@/lib/install";
 import { startTour } from "@/components/onboarding/OnboardingTour";
 import { LogoutButton } from "./LogoutButton";
 import { initials } from "@/lib/utils";
@@ -24,6 +25,7 @@ export function UserMenu({
 }) {
   const { locale, setLocale, t } = useTranslation();
   const [open, setOpen] = useState(false);
+  const installMode = useInstallMode();
   const ref = useRef<HTMLDivElement>(null);
   // Référence du panneau lui-même : il vit dans `document.body`, pas sous
   // `ref`. Sans elle, un clic DANS le panneau est vu comme un clic dehors.
@@ -162,6 +164,20 @@ export function UserMenu({
                 >
                   <Compass className="h-4 w-4 text-encre" strokeWidth={1.6} />
                   {t("tour.replay")}
+                </button>
+              )}
+              {/* Toujours disponible ici, même après « Plus tard ». */}
+              {!["loading", "installed", "none"].includes(installMode) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    startInstall();
+                  }}
+                  className="flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm font-medium text-texte transition hover:bg-slate-50"
+                >
+                  <Smartphone className="h-4 w-4 text-encre" strokeWidth={1.6} />
+                  {t("install.button")}
                 </button>
               )}
               <LogoutButton variant="menu" />

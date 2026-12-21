@@ -23,7 +23,7 @@ import { TodayTimeline } from "@/components/schedule/TodayTimeline";
 import { Greeting, ModulesGrid, SchoolFollow, Stat } from "@/components/dashboard/parts";
 import { getStaffScope } from "@/lib/teaching";
 import { NoClasses } from "@/components/teacher/NoClasses";
-import { PushOptIn } from "@/components/push/PushOptIn";
+import { HomePrompts } from "@/components/install/HomePrompts";
 
 export default async function DashboardPage() {
   const { profile } = await getSessionProfile();
@@ -51,7 +51,7 @@ export default async function DashboardPage() {
       <div className="space-y-6">
         <Greeting name={profile.full_name} />
 
-        <PushOptIn />
+        <HomePrompts />
 
         {classIds.length === 0 ? (
           <NoClasses />
@@ -442,8 +442,8 @@ export default async function DashboardPage() {
 
       <Greeting name={studentAvatar?.name ?? profile.full_name} />
 
-      {/* Notifications sur le téléphone (v55). */}
-      <PushOptIn />
+      {/* Ajouter à l'accueil (v64), puis notifications (v55). */}
+      <HomePrompts />
 
       {/* Trois chiffres sur une ligne. Le rouge n'apparaît que s'il y a
           vraiment des impayés : c'est la marge, réservée à l'urgent. */}

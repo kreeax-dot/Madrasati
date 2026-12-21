@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Bell, BellOff, Share } from "lucide-react";
+import { Bell, BellOff } from "lucide-react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { removePushSubscription, savePushSubscription } from "@/app/actions/push";
 
@@ -11,14 +11,15 @@ import { removePushSubscription, savePushSubscription } from "@/app/actions/push
  * - Pas encore activées → une carte qui explique pourquoi AVANT la demande
  *   du téléphone (une demande sèche se fait refuser, et un refus est
  *   définitif pour le site).
- * - iPhone hors écran d'accueil → la marche à suivre : Apple n'autorise les
- *   notifications qu'aux applications ajoutées à l'écran d'accueil.
+ * - iPhone hors écran d'accueil → rien : Apple n'autorise les notifications
+ *   qu'aux applications ajoutées à l'écran d'accueil, et c'est la carte
+ *   « Ajouter à l'accueil » (HomePrompts) qui s'en charge.
  * - Activées → une ligne discrète avec « Désactiver ».
  * - Refusées ou non prises en charge → rien : on n'insiste pas.
  *
  * « Plus tard » masque la carte 14 jours sur ce téléphone.
  */
-type State = "loading" | "hidden" | "ask" | "ios" | "on" | "denied";
+type State = "loading" | "hidden" | "ask" | "on" | "denied";
 
 const LATER_KEY = "madrasati:push-later";
 const LATER_MS = 14 * 24 * 3600 * 1000;
@@ -61,7 +62,7 @@ export function PushOptIn() {
         const later = Number(localStorage.getItem(LATER_KEY) ?? 0);
         const snoozed = Date.now() - later < LATER_MS;
 
-        if (ios && !standalone) return alive && setState(snoozed ? "hidden" : "ios");
+        if (ios && !standalone) return alive && setState("hidden");
         if (!supported) return alive && setState("hidden");
         if (Notification.permission === "denied") return alive && setState("denied");
 
@@ -166,12 +167,12 @@ export function PushOptIn() {
           className="grid h-10 w-10 shrink-0 place-items-center rounded-lg"
           style={{ color: "#2747D9", backgroundColor: "color-mix(in srgb, #2747D9 12%, white)" }}
         >
-          {state === "ios" ? <Share className="h-5 w-5" strokeWidth={1.8} /> : <Bell className="h-5 w-5" strokeWidth={1.8} />}
+          <Bell className="h-5 w-5" strokeWidth={1.8} />
         </span>
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-[17px] font-extrabold leading-tight text-encre">{t("push.title")}</h2>
           <p className="mt-1 text-[13px] leading-relaxed text-texte-2">
-            {state === "ios" ? t("push.iosInstall") : t("push.body")}
+            {t("push.body")}
           </p>
           {error && <p className="mt-2 text-xs font-semibold text-marge">{t("push.error")}</p>}
           <div className="mt-3 flex flex-wrap items-center gap-2">
