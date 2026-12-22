@@ -12,6 +12,36 @@ import { BulkPaymentSheet } from "@/components/payments/BulkPaymentSheet";
 /** Lignes par page côté directeur. */
 const PAGE_SIZE = 100;
 
+type AmountRow = { amount: number | string; status: string };
+
+function sumPayments(rows: AmountRow[]) {
+  const acc = { paid: 0, pending: 0 };
+  for (const p of rows) {
+    if (p.status === "paid") acc.paid += Number(p.amount);
+    else acc.pending += Number(p.amount);
+  }
+  return acc;
+}
+
+/** Supabase plafonne une réponse à 1000 lignes : on lit par paquets. */
+async function allPaymentAmounts(
+  supabase: ReturnType<typeof createClient>,
+  schoolId: string,
+): Promise<AmountRow[]> {
+  const CHUNK = 1000;
+  const rows: AmountRow[] = [];
+  for (let from = 0; ; from += CHUNK) {
+    const { data } = await supabase
+      .from("payments")
+      .select("amount, status")
+      .eq("school_id", schoolId)
+      .order("id")
+      .range(from, from + CHUNK - 1);
+    rows.push(...((data as AmountRow[] | null) ?? []));
+    if (!data || data.length < CHUNK) return rows;
+  }
+}
+
 export default async function PaymentsPage({
   searchParams,
 }: {
@@ -47,6 +77,11 @@ export default async function PaymentsPage({
   // Un parent n'a que les échéances de ses enfants : pas de pagination, la
   // liste tient sur un écran et couper l'historique serait une régression.
   if (isDirectorView) paymentsQuery = paymentsQuery.range(from, to);
+
+  // Lancé en même temps que la liste, pour ne pas ajouter une vague.
+  const allAmounts = isDirectorView
+    ? allPaymentAmounts(supabase, profile.school_id ?? "")
+    : null;
 
   let { data: paymentsRaw, count: totalCount, error: paymentsErr } =
     await paymentsQuery;
@@ -93,14 +128,10 @@ export default async function PaymentsPage({
       ? { full_name: studentNameById.get(p.student_id) ?? "—" }
       : null,
   }));
-  const totals = list.reduce(
-    (acc, p) => {
-      if (p.status === "paid") acc.paid += Number(p.amount);
-      else acc.pending += Number(p.amount);
-      return acc;
-    },
-    { paid: 0, pending: 0 },
-  );
+  // Côté directeur, `list` n'est qu'une PAGE de 100 lignes, éventuellement
+  // filtrée : l'encaissé se calcule sur toute l'école, sinon il baisse dès
+  // qu'on facture une classe.
+  const totals = sumPayments(allAmounts ? await allAmounts : list);
 
   const isDirector = isDirectorView;
 

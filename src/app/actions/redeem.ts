@@ -223,6 +223,14 @@ export async function redeemCode(
     const found = await lookupCode(code);
     if (!found.ok) return actionError(found.error, "lookup");
 
+    // `label` est le nom de l'ENFANT pour un code parent : le compte porte le
+    // nom que le parent vient de saisir, jamais celui de l'élève.
+    const typedName = String(formData.get("full_name") ?? "").trim().slice(0, 80);
+    if (found.kind === "parent" && !typedName) {
+      return actionError("Nom requis.", "validate");
+    }
+    const fullName = found.kind === "parent" ? typedName : found.label;
+
     const email = found.email ?? typedEmail;
     if (!email.includes("@")) return actionError("Email invalide.", "validate");
 
@@ -308,7 +316,7 @@ export async function redeemCode(
       const profile: Record<string, unknown> = {
         id: userId,
         email,
-        full_name: found.label,
+        full_name: fullName,
         role,
         school_id: row.school_id,
       };
