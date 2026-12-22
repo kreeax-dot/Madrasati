@@ -2,6 +2,7 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v69 — Accueil : « Bonjour M. Belkacem » au lieu de « Bonjour M. ».
 //   v68 — Code parent : le compte porte le nom du PARENT, plus celui de
 //         l'enfant. Paiements : l'encaissé compte toute l'école. Une rafale
 //         de changements ne déclenche plus qu'un seul rechargement.
@@ -450,7 +451,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v68";
+export const APP_VERSION = "v69";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

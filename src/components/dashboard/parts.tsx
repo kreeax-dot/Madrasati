@@ -21,7 +21,12 @@ export function Greeting({ name }: { name: string }) {
     timeZone: "Africa/Algiers",
     numberingSystem: "latn",
   } as Intl.DateTimeFormatOptions);
-  const first = name.trim().split(/\s+/)[0] ?? name;
+  // « M. Belkacem » se salue en entier : le premier mot seul donnait
+  // « Bonjour M. ». Sinon, le prénom suffit.
+  const trimmed = name.trim();
+  const first = /^(m|mr|mme|mlle|dr|pr|mrs|ms|السيد|السيدة|الأستاذ|الأستاذة)\.?\s/i.test(trimmed)
+    ? trimmed
+    : trimmed.split(/\s+/)[0];
   return (
     <section>
       <p className="text-sm text-texte-2 first-letter:uppercase">{date}</p>
