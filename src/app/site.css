@@ -154,7 +154,7 @@
 .mz .logo-trait { position: absolute; top: 0; bottom: 0; left: 21.4%; width: max(2px, calc(var(--s) * .055)); background: var(--marge); }
 .mz .logo-m { position: absolute; left: 27%; bottom: 17%; font: 900 calc(var(--s) * .66)/1 "Nunito", sans-serif; letter-spacing: -.03em; color: #F5F1E8; }
 .mz .logo-words { display: flex; flex-direction: column; align-items: flex-start; }
-.mz .logo-fr { font: 900 calc(var(--s) * .74)/1 "Nunito", sans-serif; letter-spacing: -.025em; color: var(--encre); }
+.mz .logo-fr { white-space: nowrap; font: 900 calc(var(--s) * .74)/1 "Nunito", sans-serif; letter-spacing: -.025em; color: var(--encre); }
 .mz .logo-ar { font: 700 calc(var(--s) * .4)/1 var(--f-ar); margin-top: calc(var(--s) * .12); color: var(--encre); }
 /* Le point du « i » : un crayon jaune (logo v51). */
 .mz .logo-i { position: relative; display: inline-block; }
@@ -184,11 +184,13 @@
 }
 .mz .nav.is-scrolled { background: rgba(250, 248, 243, .97); box-shadow: 0 2px 0 var(--trait); }
 .mz .nav.is-hidden { transform: translateY(-100%); }
-.mz .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.mz .nav-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+/* Le logo ne se coupe ni ne rétrécit jamais (« madrasat / i » sinon). */
+.mz .nav-logo { flex: none; }
 .mz .nav-logo .logo { opacity: 0; }
 .mz .nav-links { display: flex; gap: 4px; }
 .mz .nav-links a {
-  position: relative; padding: 10px 14px; border-radius: var(--r-btn);
+  position: relative; padding: 10px; border-radius: var(--r-btn);
   font: 700 13px/1 var(--f-sans); text-transform: uppercase; letter-spacing: .053em; color: var(--texte-2);
   white-space: nowrap;
   transition: color .2s, background-color .2s;
