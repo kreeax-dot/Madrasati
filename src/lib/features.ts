@@ -33,7 +33,7 @@ export type FeatureKey =
  * Les modules, tels que les montrent l'accueil et les notifications.
  *
  * Une icône PAR module. Depuis la v51, chaque module a aussi son « crayon »
- * (les couleurs du site public, `--c-*` de app/site.css) : l'icône prend la
+ * (les mêmes que sur le site public) : l'icône prend la
  * couleur, posée sur un carré teinté du même ton — exactement comme les
  * écrans d'exemple du site. Jamais de rouge : le rouge reste la marge,
  * réservée à l'urgent.

@@ -2,6 +2,9 @@
 // renders this string + the short git SHA from Vercel so a screenshot is
 // enough to know which build is live.
 //
+//   v71 — Site public plus sobre, pour les directeurs : vraies captures de
+//         l'application, textes courts, plus d'intro ni d'animations au
+//         défilement (GSAP et Lenis retirés).
 //   v70 — Site : le logo de l'en-tête ne se coupe plus en deux lignes.
 //         L'adresse ne garde plus « ?_v=… » et la première visite ne
 //         recharge plus la page.
@@ -454,7 +457,7 @@
 //
 // Vercel sets VERCEL_GIT_COMMIT_SHA at build time for every deployment. We
 // expose it as NEXT_PUBLIC_* via next.config (or fall back if running locally).
-export const APP_VERSION = "v70";
+export const APP_VERSION = "v71";
 
 export const APP_BUILD_SHA =
   process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local";

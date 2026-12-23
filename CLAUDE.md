@@ -13,7 +13,7 @@ for small private schools and daycares in Algeria. Multi-tenant via
 
 - Live: deployed on Vercel from `main`, auto-deploy on push.
 - Repo: https://github.com/kreeax-dot/Madrasati
-- Current version: **v70** (see `src/lib/version.ts` for the changelog).
+- Current version: **v71** (see `src/lib/version.ts` for the changelog).
 - Ce qui est **volontairement** reporté (nav desktop horizontale, exports,
   WhatsApp) est dans `docs/backlog.md`. Ne rien y implémenter sans demande
   explicite.
@@ -31,14 +31,13 @@ Duolingo mais avec NOS couleurs). Tout nouvel écran la respecte.
   titres en **Nunito 800** (`.page-title`, `.section-heading`, classe
   `font-display`) — jamais pour le texte courant ; cartes cliquables
   `.card-hover` en autocollant ; `font-bold` vaut de nouveau 700.
-  Les crayons des matières sont ceux du site (`--c-*` de `app/site.css`).
+  Les crayons des matières : `lib/subject-color.ts` et `lib/features.ts`.
 
 - **Logo (v52)** : `components/brand/Logo.tsx` (`LogoMark`, `Logo`), dessiné
   en HTML : carré encre aux coins adoucis (20 %) avec une tranche dessous
   (7 %, `flat` pour la retirer), marge rouge, « m » et nom en Nunito 900, le
   point du « i » est un carré jaune `#F2B200` (le jaune ne sert qu'à ça).
-  Même dessin dans `app/site.css` (`.logo-*`) et dans l'animation de
-  lancement (`components/brand/AppSplash.tsx`, CSS dans `globals.css`, une
+  Même dessin dans l'animation de lancement (`components/brand/AppSplash.tsx`, CSS dans `globals.css`, une
   fois par session). Fichiers PNG, icônes, bannières, polices et charte :
   `docs/kit-marque-v51/` ; sources des rendus : `docs/logo-v51/*.html`.
   Icône d'app = carré encre plein (le système l'arrondit). 24 px minimum.
@@ -303,18 +302,16 @@ Keep it ≥ 600 seconds (default 3600 = 1h is fine).
   console `/adash/demandes`. Email via Resend seulement si `RESEND_API_KEY`
   et `DEMO_NOTIFY_EMAIL` existent sur Vercel ; l'adresse de réception n'est
   JAMAIS écrite dans le code. Réseaux de Madrasati : `lib/site.ts`.
-- **Site public et entrée de l'app** (v45, refait en v51) → `/` est le site
-  public : textes `lib/i18n/site-copy.ts` (trois langues, type tiré du
-  français), balisage serveur `components/site/Landing.tsx`, animations
-  `components/site/SiteMotion.tsx` (GSAP + ScrollTrigger + SplitText +
-  Lenis, tout est défait au démontage, intro une fois par session), style
-  `app/site.css` ENTIÈREMENT préfixé `.mz` (il réutilise `.btn`, `.badge`…
-  qui existent dans l'app). Ce CSS est importé par le composant CLIENT
-  SiteMotion, pas par page.tsx : importé par la page serveur, il cassait le
-  chargement des composants client (« reading 'call' »). Écrans d'exemple
-  = école de démo (Lina Saïdi, 4e A, aucun impayé) ; photos dans
-  `public/site/`. Les anciennes clés `site.*` du dictionnaire ne servent
-  plus qu'à /demo. Depuis la
+- **Site public et entrée de l'app** (v45, sobre depuis la v71) → `/` est le
+  site public, pour un DIRECTEUR (B2B) : six blocs courts, un message chacun,
+  aucune animation à l'arrivée ni au défilement (demande de Nour : ne pas
+  remettre d'autocollants flottants, de ruban, d'intro). Textes
+  `lib/i18n/site-copy.ts` (trois langues, type tiré du français), page serveur
+  `components/site/Landing.tsx` en Tailwind avec les composants de l'app
+  (`Logo`, `btn-*`, `features`) ; menu téléphone `SiteMenu`, langues
+  `SiteLang`. Captures réelles de l'école de démo dans `public/site/app/`
+  (ordinateur : français seulement ; accueil parent : français et arabe).
+  Les anciennes clés `site.*` du dictionnaire ne servent plus qu'à /demo. Depuis la
   v50 un compte connecté y a accès aussi : « Se connecter » devient « Mon
   espace » (→ `/dashboard`, qui renvoie le super-admin sur `/adash`).
   `/connect` et `/app` redirigent vers `/login` (`next.config.mjs`) : c'est

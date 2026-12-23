@@ -13,7 +13,7 @@
  *
  * Pas de rouge dans la palette : le rouge est la marge, réservée à l'urgent.
  */
-// v51 : les mêmes crayons que le site public (app/site.css, --c-*), pour
+// v51 : les mêmes crayons que le site public, pour
 // qu'une matière ait la même couleur sur le site, dans les vidéos et dans
 // l'application.
 const CRAYONS = [

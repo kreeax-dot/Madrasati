@@ -1,107 +1,36 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "@/lib/i18n/LanguageProvider";
 import { LOCALES, LOCALE_LABELS, type Locale } from "@/lib/i18n/locales";
+import { cn } from "@/lib/utils";
+
+const SHORT: Record<Locale, string> = { fr: "FR", ar: "ع", en: "EN" };
 
 /**
- * Sélecteur de langue du site public, dans le style de la maquette.
- * Les trois langues sont réelles : `setLocale` pose le cookie et recharge
- * la page, comme partout ailleurs dans l'application.
+ * Les trois langues en un seul contrôle court, qui tient dans l'en-tête
+ * d'un téléphone. `setLocale` pose le cookie et recharge la page.
  */
-export function SiteLang({ variant, label }: { variant: "menu" | "inline" | "quick"; label: string }) {
+export function SiteLang({ label }: { label: string }) {
   const { locale, setLocale } = useTranslation();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (e: MouseEvent) => {
-      if (!ref.current?.contains(e.target as Node)) setOpen(false);
-    };
-    const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
-    document.addEventListener("click", close);
-    document.addEventListener("keydown", esc);
-    return () => {
-      document.removeEventListener("click", close);
-      document.removeEventListener("keydown", esc);
-    };
-  }, [open]);
-
-  const choose = (l: Locale) => {
-    setOpen(false);
-    if (l !== locale) setLocale(l);
-  };
-
-  // Bascule directe français / arabe, à côté du menu : les deux langues des
-  // familles en un toucher. L'anglais reste dans le menu.
-  if (variant === "quick") {
-    const quick: Locale[] = ["fr", "ar"];
-    return (
-      <div className="lang-quick" role="group" aria-label={label}>
-        {quick.map((l) => (
-          <button
-            key={l}
-            type="button"
-            lang={l}
-            aria-pressed={l === locale}
-            className={l === locale ? "is-active" : undefined}
-            onClick={() => choose(l)}
-          >
-            {l === "fr" ? "FR" : "ع"}
-          </button>
-        ))}
-      </div>
-    );
-  }
-
-  if (variant === "inline") {
-    return (
-      <div className="mmenu-langs" role="group" aria-label={label}>
-        {LOCALES.map((l) =>
-          l === locale ? (
-            <span key={l} className="is-active" lang={l}>
-              {LOCALE_LABELS[l]}
-            </span>
-          ) : (
-            <button key={l} type="button" lang={l} onClick={() => choose(l)}>
-              {LOCALE_LABELS[l]}
-            </button>
-          ),
-        )}
-      </div>
-    );
-  }
-
   return (
-    <div ref={ref} className={open ? "lang is-open" : "lang"}>
-      <button
-        className="pill lang-btn"
-        type="button"
-        aria-haspopup="true"
-        aria-expanded={open}
-        aria-label={label}
-        onClick={() => setOpen((v) => !v)}
-      >
-        {locale.toUpperCase()}
-        <svg className="ico ico-sm" aria-hidden>
-          <use href="#i-chevron" />
-        </svg>
-      </button>
-      <div className="lang-menu" role="menu">
-        {LOCALES.map((l) => (
-          <button
-            key={l}
-            type="button"
-            role="menuitem"
-            lang={l}
-            className={l === locale ? "is-active" : undefined}
-            onClick={() => choose(l)}
-          >
-            {LOCALE_LABELS[l]}
-          </button>
-        ))}
-      </div>
+    <div role="group" aria-label={label} className="inline-flex rounded-[10px] border-[1.5px] border-trait bg-white p-0.5">
+      {LOCALES.map((l) => (
+        <button
+          key={l}
+          type="button"
+          lang={l}
+          aria-label={LOCALE_LABELS[l]}
+          aria-pressed={l === locale}
+          onClick={() => l !== locale && setLocale(l)}
+          className={cn(
+            "h-8 min-w-[34px] rounded-[7px] px-1.5 max-[350px]:min-w-[27px] max-[350px]:px-1 font-semibold transition-colors",
+            l === "ar" ? "text-base leading-none" : "text-[13px]",
+            l === locale ? "bg-encre text-white" : "text-texte-2 hover:text-encre",
+          )}
+        >
+          {SHORT[l]}
+        </button>
+      ))}
     </div>
   );
 }

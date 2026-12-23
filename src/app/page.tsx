@@ -1,12 +1,11 @@
 import type { Metadata, Viewport } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getServerLocale } from "@/lib/i18n/server";
-import { localeTag } from "@/lib/i18n/locales";
 import { siteCopy } from "@/lib/i18n/site-copy";
 import { Landing } from "@/components/site/Landing";
 
 /**
- * Le site public, à la racine (v51, d'après la maquette « Madrasati 2 »).
+ * Le site public, à la racine (v51, refait plus sobre en v71).
  *
  * Volontairement court : une promesse, ce que fait l'application, qu'elle
  * s'adapte à l'établissement, à qui elle sert, comment on démarre. Pas de
@@ -17,8 +16,7 @@ import { Landing } from "@/components/site/Landing";
  * connecter ». L'application installée démarre sur /login.
  *
  * Les textes sont dans `lib/i18n/site-copy.ts` (trois langues), le balisage
- * dans `components/site/Landing.tsx`, le style dans `app/site.css`
- * (préfixé `.mz`, pour ne jamais toucher l'application).
+ * dans `components/site/Landing.tsx`.
  */
 
 export function generateMetadata(): Metadata {
@@ -26,7 +24,7 @@ export function generateMetadata(): Metadata {
   return { title: t.metaTitle, description: t.metaDescription };
 }
 
-export const viewport: Viewport = { themeColor: "#1E3A7B" };
+export const viewport: Viewport = { themeColor: "#FAF8F3" };
 
 export default async function HomePage() {
   const locale = getServerLocale();
@@ -42,24 +40,16 @@ export default async function HomePage() {
     signedIn = false;
   }
 
-  const now = new Date();
-  const today = now.toLocaleDateString(localeTag(locale), {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "Africa/Algiers",
-  });
-
   return (
     <Landing
       copy={t}
+      locale={locale}
       account={
         signedIn
-          ? { href: "/dashboard", label: t.nav.mySpace, signedIn: true }
-          : { href: "/login", label: t.nav.signin, signedIn: false }
+          ? { href: "/dashboard", label: t.nav.mySpace }
+          : { href: "/login", label: t.nav.signin }
       }
-      today={today}
-      year={now.getFullYear()}
+      year={new Date().getFullYear()}
     />
   );
 }

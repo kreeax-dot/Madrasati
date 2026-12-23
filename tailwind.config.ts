@@ -3,7 +3,7 @@ import type { Config } from "tailwindcss";
 /**
  * Identité visuelle v40 — « le cahier », reprise en v51 avec la direction
  * artistique du nouveau site (papier chaud, boutons « autocollant », titres
- * arrondis en Nunito). Le site (`app/site.css`) et l'application partagent
+ * arrondis en Nunito). Le site public et l'application partagent
  * désormais les mêmes valeurs.
  *
  * L'application emprunte au cahier d'écolier : un papier chaud, une encre
